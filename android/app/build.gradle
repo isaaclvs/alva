@@ -55,8 +55,8 @@ android {
         applicationId 'net.ts.taild80ca0.atlas.twa'
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 11
-        versionName '2.0.6'
+        versionCode 12
+        versionName '2.0.7'
 
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
