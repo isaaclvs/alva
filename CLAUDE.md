@@ -8,10 +8,10 @@ workflow para o Claude Code.
 ## Como trabalhar neste repositório
 
 - O rastreamento está descrito em AGENTS.md ("Produto atual e destino nativo"):
-  o app Android nativo online, com paridade com a PWA, é acompanhado no GitHub
-  (issue #92); o offline (#33) está pausado; o Linear fica como histórico do
-  MVP/PWA. Antes de implementar, busque a
-  task correspondente (GitHub para a migração, Linear para o histórico) e leia
+  o trabalho atual é acompanhado no GitHub; o app Android nativo online já está
+  publicado (#92, concluída); o offline (#33) está pausado; o Linear fica como
+  histórico do MVP/PWA. Antes de implementar, busque a
+  task correspondente (GitHub para o trabalho atual, Linear para o histórico) e leia
   contexto, critério de aceite e notas técnicas — não implemente a partir de
   suposição quando a task já documenta o escopo.
 - Uma task = um escopo fechado. Não adiante trabalho de tasks futuras (ex.:
@@ -41,9 +41,11 @@ bin/rails db:seed        # popula categorias e dicionário de itens (idempotente
 
 ## PWA
 
-App é instalável direto do browser ("adicionar à tela inicial"), sem app nativo
-por enquanto — decisão tomada na SHO-1 depois de avaliar Ruby Native (SaaS pago)
-e Hotwire Native (toolchain Android pesada pra meta atual de teste rápido).
+A PWA é instalável direto do browser ("adicionar à tela inicial") — decisão tomada
+na SHO-1 depois de avaliar Ruby Native (SaaS pago) e Hotwire Native (toolchain
+Android pesada pra meta de teste rápido da época). Ela continua disponível junto
+com o app Android nativo (`android/`), publicado depois; ver
+`docs/deployment/android-apk.md`.
 Manifest e service worker vêm do gerador padrão do Rails (`rails/pwa`), rotas em
 `config/routes.rb` e views em `app/views/pwa/`.
 
