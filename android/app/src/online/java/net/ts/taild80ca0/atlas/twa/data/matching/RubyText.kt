@@ -17,8 +17,7 @@ internal object RubyText {
     /**
      * ActiveSupport's `String#squish`, which is what Rails applies to a typed name before creating the item:
      * every run of Unicode white space (`[[:space:]]`, NBSP and the ideographic space included) becomes one
-     * ASCII space, then `strip`. Not [TextNormalizer]'s squish, which runs after transliteration and so only
-     * ever sees ASCII.
+     * ASCII space, then `strip`.
      */
     fun squish(text: String): String {
         val out = StringBuilder(text.length)
