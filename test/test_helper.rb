@@ -29,6 +29,9 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
+    # The house-wide password budget lives in the process, like the tests do.
+    setup { PasswordAttempts::STORE.clear }
+
     # turbo-rails only mixes this in once ActionCable loads, which depends on
     # test order; include it up front so every test can use it.
     include Turbo::Broadcastable::TestHelper
