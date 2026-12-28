@@ -95,4 +95,23 @@ class ShoppingHistoryTest < ApplicationSystemTestCase
     assert_selector "#history_empty", text: "Nenhuma compra registrada ainda."
     assert_no_selector "#history_month"
   end
+
+  test "a failed Adicionar tudo de novo can be tried again" do
+    visit shopping_history_path
+    find("[data-history-trip='#{@trip.public_id}'] summary").click
+    page.execute_script(<<~JS)
+      const originalFetch = window.fetch.bind(window)
+      window.fetch = async () => {
+        window.fetch = originalFetch
+        throw new TypeError("Failed to fetch")
+      }
+    JS
+
+    click_button "Adicionar tudo de novo"
+    assert_text "Falha ao salvar. Confira a conexão e tente novamente."
+
+    click_button "Adicionar tudo de novo"
+    assert_selector "#history_feedback", text: "2 itens adicionados"
+    assert_no_text "Falha ao salvar"
+  end
 end
