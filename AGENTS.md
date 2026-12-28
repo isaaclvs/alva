@@ -189,7 +189,8 @@ nada, se não havia itens comprados). Nome, categoria e `purchased_at` dos
 arquivados ficam intactos.
 
 **Vários itens de uma vez:** o campo de adicionar aceita nomes separados por
-vírgula, ponto e vírgula ou quebra de linha (`ItemNameSplitter`, máx. 30,
+vírgula, ponto e vírgula ou quebra de linha (`ItemNameSplitter`, máx. 30
+por envio — os que passam disso ficam no campo, com aviso, para o próximo —,
 sem repetidos, cada nome com no máximo `ListItem::MAX_NAME_LENGTH` = 100
 caracteres — o mesmo limite de `HabitualItem` e de `ListItem.name`).
 `Household#add_items(texto)` passa cada nome por `add_item` e
