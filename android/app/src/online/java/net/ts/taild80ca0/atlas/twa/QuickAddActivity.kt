@@ -114,7 +114,7 @@ class QuickAddActivity : ComponentActivity() {
                         current.busy -> "Enviando…"
                         else -> getString(R.string.quick_add_submit_label)
                     }
-                    status.text = current.error ?: if (!current.connected && !current.loading) "Conecte este aparelho à casa pelo app principal." else ""
+                    status.text = current.error ?: current.notice ?: if (!current.connected && !current.loading) "Conecte este aparelho à casa pelo app principal." else ""
                     status.visibility = if (status.text.isEmpty()) View.GONE else View.VISIBLE
                     status.setTextColor(if (current.error != null) colors.danger.toArgb() else colors.inkSoft.toArgb())
                     findViewById<View>(R.id.quick_add_form).visibility = if (current.success == null) View.VISIBLE else View.GONE
