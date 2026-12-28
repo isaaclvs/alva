@@ -56,4 +56,29 @@ class ListItemCorrectionsTest < ApplicationSystemTestCase
     assert_text "leite já está na lista"
     assert_field "Nome", with: "leite"
   end
+
+  LEFT_THE_LIST = "Este item saiu da lista enquanto você o corrigia"
+
+  test "removing from the correction form does not report the item as gone" do
+    visit_list
+    remove_item "Leite"
+
+    assert_selector "#toast", text: "Desfazer"
+    assert_no_link "Editar Leite"
+    assert_no_text LEFT_THE_LIST
+  end
+
+  test "an item removed on another device while being corrected is still reported" do
+    visit_list
+    click_on "Editar Leite"
+    assert_field "Nome", with: "Leite"
+
+    using_session(:other_device) do
+      visit_list
+      remove_item "Leite"
+      assert_selector "#toast", text: "Desfazer"
+    end
+
+    assert_text LEFT_THE_LIST
+  end
 end
