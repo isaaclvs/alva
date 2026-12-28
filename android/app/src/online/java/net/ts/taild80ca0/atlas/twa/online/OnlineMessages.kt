@@ -1,6 +1,7 @@
 package net.ts.taild80ca0.atlas.twa.online
 
 import net.ts.taild80ca0.atlas.twa.data.list.AddOutcome
+import net.ts.taild80ca0.atlas.twa.data.matching.ItemNameSplitter
 
 /**
  * What to tell the person, in Portuguese and without contract codes, ids or server text — like the PWA.
@@ -65,6 +66,13 @@ object OnlineMessages {
             AddOutcome.REVIVED -> "${only.name} voltou para a lista"
             AddOutcome.DUPLICATE -> "${only.name} já está na lista"
         }
+    }
+
+    /** Ends the feedback of an add when [rest], the names past the limit of one add, stayed in the field. */
+    fun withRest(feedback: String, rest: String): String {
+        val left = ItemNameSplitter.split(rest).size
+        if (left == 0) return feedback
+        return "$feedback · $left ${if (left == 1) "ficou" else "ficaram"} no campo para adicionar em seguida"
     }
 
     /** `duplicate_hint_controller.js`: "Leite já está na lista", "Leite e Pão já estão na lista". */

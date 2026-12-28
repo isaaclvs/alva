@@ -263,14 +263,24 @@ class AddScreenTest {
         assertEquals(1, house.sent.size)
     }
 
-    @Test fun onlyTheFirstThirtyNamesAreAddedLikeInThePwa() {
+    @Test fun theNamePastTheThirtiethStaysInTheFieldLikeInThePwa() {
         launch()
         compose.onNodeWithTag("add-input").performTextInput((1..31).joinToString(", ") { "item $it" })
         compose.onNodeWithTag("save-add").performClick()
-        waitForText("feedback", "30 itens adicionados")
-        waitForEmptyField()
+        waitForText("feedback", "30 itens adicionados · 1 ficou no campo para adicionar em seguida")
+        assertEquals("item 31", fieldText())
         assertEquals((1..30).map { "item $it" }, house.rows.map { it.name })
         assertEquals(1, house.sent.size)
+    }
+
+    @Test fun thirtyNamesFitInOneAdd() {
+        launch()
+        compose.onNodeWithTag("add-input").performTextInput((1..30).joinToString(", ") { "item $it" })
+        compose.onNodeWithTag("save-add").performClick()
+        waitForText("feedback", "30 itens adicionados")
+        waitForEmptyField()
+        compose.onNodeWithText("no campo", substring = true).assertDoesNotExist()
+        assertEquals(30, house.rows.size)
     }
 
     @Test fun nothingTypedAsksForAnItem() {

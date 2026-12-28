@@ -178,6 +178,21 @@ class QuickPanelTest {
         assertEquals(1, house.rows.size)
     }
 
+    @Test fun namesPastTheThirtiethKeepThePanelOpenWithThemInTheField() {
+        launch()
+        onView(withId(R.id.quick_add_product)).perform(replaceText((1..31).joinToString(", ") { "item $it" }), pressImeActionButton())
+        await {
+            it.findViewById<TextView>(R.id.quick_add_status).text == "30 itens adicionados · 1 ficou no campo para adicionar em seguida" &&
+                it.findViewById<EditText>(R.id.quick_add_product).text.toString() == "item 31"
+        }
+        assertEquals(30, house.rows.size)
+        // The second send finishes the text, and the panel confirms and closes as usual.
+        await { it.findViewById<Button>(R.id.quick_add_submit).isEnabled }
+        onView(withId(R.id.quick_add_product)).perform(pressImeActionButton())
+        await { it.findViewById<TextView>(R.id.quick_add_success_message).text.startsWith("item 31 adicionado") }
+        assertEquals(31, house.rows.size)
+    }
+
     @Test fun aNameStopsAtTheLimitInTheFieldBeforeItIsSent() {
         launch()
         onView(withId(R.id.quick_add_product)).perform(replaceText("x".repeat(140)))

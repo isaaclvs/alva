@@ -181,6 +181,17 @@ class AddScreenState internal constructor(
         draft = ItemNameSplitter.limitDraft(NameSuggestions.complete(draft, name))
     }
 
+    /**
+     * The field once [submitted] was taken: the names that did not fit in one add stay, and so does anything typed
+     * while the request was in flight (after them, unless that text still has them).
+     */
+    private fun draftAfter(submitted: String, rest: String): String = when {
+        draft == submitted -> rest
+        rest.isEmpty() || draft.startsWith(submitted) -> draft
+        draft.isBlank() -> rest
+        else -> "$rest, $draft"
+    }
+
     private fun send(action: OnlineAction, submitted: String?) {
         if (saving) return
         onActionStart()
@@ -189,12 +200,13 @@ class AddScreenState internal constructor(
             try {
                 when (val result = repository.execute(action)) {
                     is ActionResult.Success -> {
-                        // Do not erase text typed while the request was in flight.
-                        if (submitted != null && draft == submitted) draft = ""
+                        val rest = ItemNameSplitter.rest(submitted)
+                        if (submitted != null) draft = draftAfter(submitted, rest)
                         val added = result.receipt.addedItems()
                         val snapshot = (repository.state.value as? OnlineState.Ready)?.snapshot
                         say(
-                            OnlineMessages.addFeedback(added) { snapshot?.categoryLabel(it.itemPublicId) ?: NO_CATEGORY },
+                            OnlineMessages.withRest(
+                                OnlineMessages.addFeedback(added) { snapshot?.categoryLabel(it.itemPublicId) ?: NO_CATEGORY }, rest),
                             if (added.any { it.outcome != AddOutcome.DUPLICATE }) AddFeedback.Tone.Added else AddFeedback.Tone.Already,
                         )
                         remember(added)

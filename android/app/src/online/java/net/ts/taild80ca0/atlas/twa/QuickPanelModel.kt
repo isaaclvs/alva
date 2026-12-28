@@ -19,7 +19,9 @@ internal data class QuickPanelUndo(val itemPublicId: String, val name: String)
 
 internal data class QuickPanelState(val draft: String = "", val loading: Boolean = true, val connected: Boolean = false,
     val busy: Boolean = false, val error: String? = null, val success: String? = null, val close: Boolean = false,
-    val undo: QuickPanelUndo? = null, val undoing: Boolean = false)
+    val undo: QuickPanelUndo? = null, val undoing: Boolean = false,
+    /** What the last add did, when the panel stays open for the names that did not fit in it. */
+    val notice: String? = null)
 
 /**
  * Retains one in-flight command through rotation; drafts alone survive a new process, never a pending send.
@@ -28,7 +30,8 @@ internal data class QuickPanelState(val draft: String = "", val loading: Boolean
  * "Desfazer" that stays for [UNDO_MILLIS]. Taking it back sends the Lista's own `remove_item`, so the name leaves
  * the server's live list; the panel then shows the field again, empty, for the name that was meant. A revived name
  * offers no undo (it is a bought item that came back, not something this add created), and a batch of several
- * names gets the shared summary without one.
+ * names gets the shared summary without one. Names past the limit of one add stay in the field, and so does the
+ * panel, with the summary under it.
  */
 internal class QuickPanelModel(private val saved: SavedStateHandle, private val access: HouseAccess,
     private val repository: OnlineRepository?,
@@ -64,7 +67,7 @@ internal class QuickPanelModel(private val saved: SavedStateHandle, private val 
         if (current.busy || current.success != null || !current.connected || repository == null) return
         val names = ItemNameSplitter.split(current.draft)
         if (names.isEmpty()) { mutable.update { it.copy(error = "Digite um produto") }; return }
-        mutable.update { it.copy(busy = true, error = null) }
+        mutable.update { it.copy(busy = true, error = null, notice = null) }
         viewModelScope.launch {
             try {
                 when (val result = repository.execute(AddItems(names))) {
@@ -72,7 +75,12 @@ internal class QuickPanelModel(private val saved: SavedStateHandle, private val 
                         val added = result.receipt.addedItems()
                         val snapshot = (repository.state.value as? OnlineState.Ready)?.snapshot
                         val message = OnlineMessages.addFeedback(added) { snapshot?.categoryLabel(it.itemPublicId) ?: "Sem categoria" }
-                        saved["draft"] = ""
+                        val rest = ItemNameSplitter.rest(current.draft)
+                        saved["draft"] = rest
+                        if (rest.isNotEmpty()) {
+                            mutable.update { it.copy(draft = rest, notice = OnlineMessages.withRest(message, rest)) }
+                            return@launch
+                        }
                         val mine = ++confirmation
                         mutable.update { it.copy(draft = "", success = message, undo = undoFor(added)) }
                         delay(confirmationMillis)
