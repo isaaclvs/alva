@@ -68,7 +68,8 @@ module ListItemsHelper
   # results: "3 itens adicionados", "2 itens adicionados · Leite já estava na
   # lista" or "Nada adicionado · Leite e Pão já estavam na lista". Revived items
   # count as added.
-  def add_items_notice(results)
+  # `rest` is the text of the names past the limit of one add, still in the field.
+  def add_items_notice(results, rest: "")
     added = results.count { |result| result.outcome.in?(%i[created revived]) }
     already = results.select { |result| result.outcome == :duplicate }.map { |result| result.item.name }
 
@@ -78,6 +79,8 @@ module ListItemsHelper
       verb = already.one? ? "já estava" : "já estavam"
       parts << "#{already.to_sentence(**PT_LIST_CONNECTORS)} #{verb} na lista"
     end
+    left = ItemNameSplitter.call(rest).size
+    parts << "#{left} #{left == 1 ? 'ficou' : 'ficaram'} no campo para adicionar em seguida" if left.positive?
     parts.join(" · ")
   end
 end
