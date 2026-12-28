@@ -372,7 +372,10 @@ acoplar o dicionário à lista viva.
   como está: `vitamina d3`, `omega3`, `complexo b1`, `vitamina b5`, `v8`, `b12`,
   `7up`, `500g`, `coca 2l` e `leite 0%` não mudam. Fica em `plain` porque
   ordenação, dica de duplicado e categorização precisam
-  concordar, e `call` já parte dele. No Android há um par Kotlin
+  concordar, e `call` já parte dele. Emoji e letra de outro alfabeto ficam na
+  chave como estão (🍎 e 🥑 são itens diferentes). Mudou a regra da chave? As
+  gravadas (`normalized_name`) precisam de migração, como em `RekeyItemNames`.
+  No Android há um par Kotlin
   (`android/.../data/matching`, usado por telas e widget); os dois lados são
   verificados pelos mesmos exemplos em `test/fixtures/files/matching_corpus.json`.
   Mudou `TextNormalizer`, `ItemCategorizer`, `ItemNameSplitter` ou a regra de

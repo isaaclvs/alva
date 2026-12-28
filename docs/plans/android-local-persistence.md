@@ -62,13 +62,15 @@ Código em `data/matching` (puro Kotlin: `TextNormalizer`, `ItemNameSplitter`,
   (instrumentado, passando pelo Room). Exemplo novo vai no JSON e roda nos dois
   lados; as expectativas são escritas à mão, não geradas por uma implementação.
 - **Transliteração além de NFD:** o servidor usa `I18n.transliterate`, que
-  conhece ß, æ, ø, ł, œ… e troca por `?` o que não conhece. O Kotlin copia essa
+  conhece ß, æ, ø, ł, œ…; o que ele não conhece (emoji, outros alfabetos) fica
+  como está, para nomes diferentes terem chaves diferentes. O Kotlin copia essa
   tabela (`Transliteration`), não usa NFD. O Ruby afirma que a tabela do corpus
   é a do gem i18n; o Kotlin afirma que a sua é a do corpus. Uma atualização do
   gem que mude a tabela quebra um teste até as duas pontas serem atualizadas.
 - **Comportamentos herdados do Ruby, de propósito:** acento decomposto (NFD) e
-  NBSP viram `?`; só espaço ASCII separa palavras; `strip` tira NUL e espaço
-  ASCII, não NBSP; um emoji ou sequência ZWJ conta por code point. Estão no
+  seletor de variação de emoji somem da chave; NBSP separa palavras como
+  qualquer espaço; o tamanho de uma palavra conta por code point, não por
+  unidade UTF-16. Estão no
   corpus com `note`. Mudar isso exige mudar o servidor (e os `normalized_name`
   gravados), não só o cliente.
 - **Categorias do servidor:** `categories` e `catalog_items` (com o
