@@ -223,6 +223,13 @@ fun ListScreen(
 private fun LazyItemScope.animatedItem(enabled: Boolean): Modifier =
     Modifier.animateItem(placementSpec = AlvaMotion.placement(enabled), fadeInSpec = AlvaMotion.fadeIn(enabled), fadeOutSpec = AlvaMotion.fadeOut(enabled))
 
+/** What an aisle still needs while shopping, in the PWA's words. */
+internal fun remaining(count: Int) = when (count) {
+    0 -> "tudo pego"
+    1 -> "1 restante"
+    else -> "$count restantes"
+}
+
 /** `.shopping-category > h2`: category chip, name, and "x/y" once something in it is bought. */
 @Composable
 private fun CategoryHeading(group: ListGroup, shoppingMode: Boolean = false) {
@@ -232,7 +239,7 @@ private fun CategoryHeading(group: ListGroup, shoppingMode: Boolean = false) {
         CategoryIcon(group.label)
         Text(group.label, style = AlvaTheme.type.sectionLabel, color = AlvaTheme.colors.inkSoft, modifier = Modifier.weight(1f))
         if (shoppingMode || group.purchased > 0) Text(
-            if (shoppingMode) { if (group.purchased == group.items.size) "tudo pego" else "${group.items.size - group.purchased} restantes" } else "${group.purchased}/${group.items.size}",
+            if (shoppingMode) remaining(group.items.size - group.purchased) else "${group.purchased}/${group.items.size}",
             // `h2 > span:last-child` is the (hidden) shopping span, so the count keeps text-xs; it inherits the 0.04em tracking.
             style = AlvaTheme.type.caption.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.04.em, fontFeatureSettings = "tnum"),
             color = AlvaTheme.colors.inkFaint,
