@@ -41,6 +41,7 @@ class MatchingCorpusTest < ActiveSupport::TestCase
   test "ItemNameSplitter splits every example the same way" do
     CORPUS["split"].each do |example|
       assert_equal example["names"], ItemNameSplitter.call(example["input"]), "split(#{example['input'].inspect})"
+      assert_equal example.fetch("rest", ""), ItemNameSplitter.rest(example["input"]), "rest(#{example['input'].inspect})"
     end
   end
 
