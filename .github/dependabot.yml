@@ -17,9 +17,6 @@ updates:
     # revisit when Rails supports it.
     - dependency-name: json
       update-types: [ "version-update:semver-major" ]
-    # Unused by the app (no image uploads); only kept from the Rails skeleton.
-    - dependency-name: image_processing
-      update-types: [ "version-update:semver-major" ]
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
