@@ -8,7 +8,7 @@ package net.ts.taild80ca0.atlas.twa.data.matching
  * dropped, each cut at [MAX_NAME_LENGTH] (the same limit `ListItem` validates,
  * so a pasted paragraph never becomes a queued command carrying a huge name),
  * repeats within the text dropped (compared with [TextNormalizer]) and at most
- * [MAX_NAMES] kept. The cap of names belongs to the text field only: names that
+ * [MAX_NAMES] kept; [rest] is what did not fit, for the field to keep. The cap of names belongs to the text field only: names that
  * come from somewhere else (the habituals panel) are added without it.
  */
 object ItemNameSplitter {
@@ -21,11 +21,15 @@ object ItemNameSplitter {
      */
     const val MAX_NAME_LENGTH = 100
 
-    fun split(text: String?): List<String> =
+    fun split(text: String?): List<String> = namesIn(text).take(MAX_NAMES)
+
+    /** The names past [MAX_NAMES], as text that can be sent again (empty when all fit). */
+    fun rest(text: String?): String = namesIn(text).drop(MAX_NAMES).joinToString(", ")
+
+    private fun namesIn(text: String?): List<String> =
         text.orEmpty().split(',', ';', '\n')
             .mapNotNull { clean(it) }
             .distinctBy { TextNormalizer.key(it) }
-            .take(MAX_NAMES)
 
     /**
      * The text of the field with every name cut at [MAX_NAME_LENGTH], separators left

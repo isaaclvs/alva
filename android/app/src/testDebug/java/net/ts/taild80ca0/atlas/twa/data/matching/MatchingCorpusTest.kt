@@ -54,6 +54,7 @@ class MatchingCorpusTest {
             val case = cases.getJSONObject(index)
             val input = case.getString("input")
             assertEquals("split($input)", MatchingCorpus.strings(case.getJSONArray("names")), ItemNameSplitter.split(input))
+            assertEquals("rest($input)", case.optString("rest", ""), ItemNameSplitter.rest(input))
         }
     }
 

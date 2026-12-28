@@ -62,4 +62,10 @@ class ItemNameSplitterTest < ActiveSupport::TestCase
     assert_nil ItemNameSplitter.clean(part)
     assert_equal [], ItemNameSplitter.call(part)
   end
+
+  test "rest is empty up to 30 names and holds what comes after them" do
+    assert_equal "", ItemNameSplitter.rest((1..30).map { |n| "item #{n}" }.join(", "))
+    assert_equal "item 31", ItemNameSplitter.rest((1..31).map { |n| "item #{n}" }.join(", "))
+    assert_equal "item 31, item 32", ItemNameSplitter.rest((1..32).map { |n| "item #{n}" }.join("\n"))
+  end
 end
