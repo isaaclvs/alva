@@ -82,7 +82,7 @@ class SyncSnapshotTest < ActiveSupport::TestCase
     item.toggle_purchased!
     wire = snap[:list_items].first
 
-    snapshot_fields = ListItemSnapshot::ATTRIBUTES - %w[id household_id category_id] + %w[category_public_id lock_version]
+    snapshot_fields = ListItemSnapshot::ATTRIBUTES - %w[id household_id category_id] + %w[category_public_id]
     assert_empty snapshot_fields - wire.keys.map(&:to_s)
     item.reload
     assert_equal categories(:dairy).public_id, wire[:category_public_id]

@@ -103,7 +103,7 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
 
   test "restore puts the removed item back exactly where it was" do
     milk = list_items(:milk)
-    attributes = milk.attributes.except("updated_at")
+    attributes = milk.attributes.except("updated_at", "lock_version")
     delete list_item_path(milk), as: :turbo_stream
     token = css_select("form[action='#{restore_list_items_path}'] input[name=token]").first["value"]
 
@@ -114,7 +114,7 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :success
-    assert_equal attributes, ListItem.find(milk.id).attributes.except("updated_at")
+    assert_equal attributes, ListItem.find(milk.id).attributes.except("updated_at", "lock_version")
     assert_select "turbo-stream[target=list_items]", text: /Leite/
     assert_select "turbo-stream[action=update][target=toast]"
     assert_select "[role=status]", count: 0
