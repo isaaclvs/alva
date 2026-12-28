@@ -341,6 +341,23 @@ class AddScreenTest {
         assertEquals(listOf("add_items", "remove_item", "undo_remove"), commandTypes())
     }
 
+    @Test fun anUndoThatFailsSaysWhy() {
+        launch()
+        typeAndAdd("Café")
+        waitForText("feedback", "Café adicionado em Outros")
+        val id = house.named("Café").single().id
+        compose.onNodeWithTag("recent-remove-$id").performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+        waitForText("toast-message", "Café removido")
+
+        house.commandSteps += FakeHouse.Step.Refuse(422, "gone")
+        compose.onNodeWithTag("toast-undo").performClick()
+
+        waitForText("feedback", "Este item não está mais na lista.")
+        compose.onNodeWithTag("recent-$id").assertDoesNotExist()
+        assertTrue(house.rows.isEmpty())
+    }
+
     @Test fun aRevivedNameOffersNoRemovalInJustAdded() {
         house.seed("Leite", status = "purchased")
         launch()

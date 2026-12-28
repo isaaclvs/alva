@@ -239,13 +239,12 @@ class AddScreenState internal constructor(
                     is ActionResult.Success -> {
                         forget(itemPublicId)
                         showToast(ToastMessage("${name ?: "Item"} removido", "Desfazer") {
-                            if (repository.execute(UndoRemove(result.receipt.commandId)) is ActionResult.Success) {
+                            when (val undone = repository.execute(UndoRemove(result.receipt.commandId))) {
                                 // The row comes back first; the reload inside the undo already has the item.
-                                if (row != null && recent.none { it.itemPublicId == itemPublicId }) {
+                                is ActionResult.Success -> if (row != null && recent.none { it.itemPublicId == itemPublicId }) {
                                     recent = listOf(row) + recent
                                 }
-                            } else {
-                                say(OnlineMessages.failure(result), AddFeedback.Tone.Problem)
+                                else -> say(OnlineMessages.failure(undone), AddFeedback.Tone.Problem)
                             }
                         })
                     }
