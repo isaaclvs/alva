@@ -13,7 +13,11 @@ Tailscale no celular. O recurso é beta; mantenha a rota privada para manutenç�
 - O cookie dura 30 dias, é HttpOnly, SameSite=Lax e Secure em HTTPS.
 - “Personalizar → Sair” remove o acesso deste navegador. Trocar o hash e reiniciar
   o app invalida os cookies anteriores. O reinício também fecha conexões antigas.
-- Há limite de 10 tentativas a cada 3 minutos por IP, por processo do servidor.
+- Há limite de 10 tentativas a cada 3 minutos por rede (IPv4 por endereço, IPv6
+  por /64), por processo do servidor, e um teto geral de 60 a cada 15 minutos que
+  soma login e pareamento de todos os endereços. Atingido o teto, ninguém entra de
+  novo até a janela passar; quem já está conectado continua.
+- Celular perdido: `bin/rails alva:devices` e `bin/rails 'alva:revoke_device[ID]'`.
   O limite em memória é reiniciado junto do processo.
 - Manifesto, ícones, assets, service worker e `/up` não contêm a lista e continuam
   disponíveis sem login. Respostas privadas usam `Cache-Control: no-store`.
