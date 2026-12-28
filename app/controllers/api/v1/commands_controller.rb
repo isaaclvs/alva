@@ -8,8 +8,8 @@ module Api
     # conflicts and rejections are results, not HTTP errors. Only the request as
     # a whole can fail: authentication (BaseController), an envelope that is not
     # one (422 malformed_command), a body over MAX_BODY_BYTES (413
-    # request_too_large; the limit is checked before the JSON is parsed, so a
-    # huge body is never read into memory as parameters) or an unexpected error
+    # request_too_large; Rails has read it by then, and what keeps a huge body
+    # out of memory is Puma's own limit, in config/puma.rb) or an unexpected error
     # (500 internal_error; what was already committed stays and a resend answers
     # `duplicate`).
     class CommandsController < BaseController
