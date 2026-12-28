@@ -52,7 +52,7 @@ class EntryScreenTest {
 
         compose.onNodeWithText(AccessMessages.BRAND).assertIsDisplayed()
         compose.onNodeWithText("Entre na lista de casa").assertIsDisplayed()
-        compose.onNodeWithText("Use a senha da casa. Este aparelho ficará conectado por 30 dias.").assertIsDisplayed()
+        compose.onNodeWithText("Use a senha da casa. Este aparelho fica conectado até você sair ou a senha mudar.").assertIsDisplayed()
         compose.onNodeWithText("Senha da casa").assertIsDisplayed()
         compose.onNodeWithTag("password").assertIsDisplayed().assertContentDescriptionEquals("Senha da casa")
         compose.onNodeWithText("Entrar").performScrollTo().assertIsDisplayed().assertIsEnabled()

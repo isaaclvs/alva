@@ -5,10 +5,10 @@ package net.ts.taild80ca0.atlas.twa.access
  * no status code, no field name, no exception, nothing about tokens or keys.
  */
 object AccessMessages {
-    // `sessions/new.html.erb`, word for word.
+    // `sessions/new.html.erb`, word for word, except HELP: the PWA's cookie lasts 30 days, this credential does not expire.
     const val BRAND = "Alva"
     const val TITLE = "Entre na lista de casa"
-    const val HELP = "Use a senha da casa. Este aparelho ficará conectado por 30 dias."
+    const val HELP = "Use a senha da casa. Este aparelho fica conectado até você sair ou a senha mudar."
     const val PASSWORD_LABEL = "Senha da casa"
     const val LOGIN_BUTTON = "Entrar"
     const val LOGGING_IN = "Entrando…"
