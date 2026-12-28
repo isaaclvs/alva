@@ -75,4 +75,18 @@ class TextNormalizerTest < ActiveSupport::TestCase
     assert_equal "produto 13", TextNormalizer.plain("Produto 13")
     assert_equal "b12", TextNormalizer.plain("B12")
   end
+
+  test "characters without a transliteration keep different names apart" do
+    names = [ "🍎", "🥑", "Leite 🥛", "Leite 🧀", "日本", "中国" ]
+
+    assert_equal names.size, names.map { |name| TextNormalizer.call(name) }.uniq.size
+  end
+
+  test "no name in the seeded dictionary uses a character the table does not know" do
+    names = YAML.load_file(Rails.root.join("db/seeds/catalog.yml")).values.flatten
+
+    names.each do |name|
+      assert_equal I18n.transliterate(name).downcase.squish, TextNormalizer.plain(name)
+    end
+  end
 end

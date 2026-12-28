@@ -19,6 +19,11 @@ class TextNormalizer
 
   MIN_STEM_LENGTH = 4
 
+  # Marks that never make a different product: a combining accent typed as its
+  # own character ("a" + "\u0303") and the variation selectors some keyboards
+  # put after an emoji (🌶 and 🌶️).
+  IGNORED_MARKS = /[\u0300-\u036f\ufe0e\ufe0f]/
+
   # Someone typing on a phone reaches a digit for a letter inside a word:
   # "far0fa", "b4n4na", "l3ite". A digit is read that way only when it has a
   # letter right before it and another letter right after it. A digit at either
@@ -34,8 +39,15 @@ class TextNormalizer
   # The same text without accents, case or extra spaces, but not stemmed:
   # what to sort names by so "Água" sits with "agua" and before "Banana".
   def self.plain(text)
-    fold_lookalike_digits(I18n.transliterate(text.to_s).downcase.squish)
+    fold_lookalike_digits(transliterate(text.to_s).downcase.squish)
   end
+
+  # I18n.transliterate turns every character it does not know into "?", which
+  # made 🍎 and 🥑 the same item. Those characters stay as they are.
+  def self.transliterate(text)
+    text.gsub(IGNORED_MARKS, "").gsub(/[^\x00-\x7f]/) { |char| I18n.transliterate(char, replacement: char) }
+  end
+  private_class_method :transliterate
 
   def self.fold_lookalike_digits(text)
     text.split(" ").map { |word| fold_word(word) }.join(" ")

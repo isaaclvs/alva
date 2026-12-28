@@ -7,16 +7,13 @@ package net.ts.taild80ca0.atlas.twa.data.matching
  * the ones that do not decompose, such as ß → ss, æ → ae, ø → o, ł → l, œ → oe.
  *
  * It is a copy, not a Unicode algorithm: NFD plus stripping marks would
- * disagree with the server (it does not know ß, and it would silently fix
- * decomposed input that the server turns into "?"). `matching_corpus.json`
+ * disagree with the server (it does not know ß). Characters outside the table,
+ * emojis included, stay as they are. `matching_corpus.json`
  * holds the same table; the Ruby suite asserts the corpus equals what I18n
  * ships and the Kotlin suite asserts this object equals the corpus, so a gem
  * upgrade that changes the table fails a test until both are updated.
  */
 internal object Transliteration {
-    /** What every code point I18n has no approximation for becomes. */
-    const val UNKNOWN = "?"
-
     /** Code point → ASCII replacement, for code points above 0x7F. */
     val APPROXIMATIONS: Map<Int, String> = mapOf(
         0x00C0 to "A", // À
@@ -216,14 +213,23 @@ internal object Transliteration {
         0x1E9E to "SS", // ẞ
     )
 
-    /** Replaces every non-ASCII code point by its approximation, or [UNKNOWN] when there is none. */
+    /**
+     * Marks that never make a different product (`TextNormalizer::IGNORED_MARKS`): a combining accent typed
+     * as its own character and the variation selectors some keyboards put after an emoji.
+     */
+    private fun isIgnoredMark(codePoint: Int): Boolean =
+        codePoint in 0x0300..0x036F || codePoint == 0xFE0E || codePoint == 0xFE0F
+
+    /** Replaces every code point that has an approximation, drops the ignored marks and keeps the rest. */
     fun transliterate(text: String): String {
         val out = StringBuilder(text.length)
         var index = 0
         while (index < text.length) {
             val codePoint = text.codePointAt(index)
             index += Character.charCount(codePoint)
-            if (codePoint < 0x80) out.append(codePoint.toChar()) else out.append(APPROXIMATIONS[codePoint] ?: UNKNOWN)
+            if (isIgnoredMark(codePoint)) continue
+            val approximation = APPROXIMATIONS[codePoint]
+            if (approximation != null) out.append(approximation) else out.appendCodePoint(codePoint)
         }
         return out.toString()
     }

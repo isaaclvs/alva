@@ -5,9 +5,9 @@ package net.ts.taild80ca0.atlas.twa.data.matching
  * categorization and duplicate detection (screens and widget alike). Its results
  * are checked against the Ruby implementation by `matching_corpus.json`.
  *
- * It follows Ruby on purpose, quirks included (see the corpus notes): non-ASCII
- * characters without an approximation, such as NBSP or a combining accent, become
- * `?`; only ASCII whitespace separates words.
+ * It follows Ruby on purpose, quirks included (see the corpus notes). Characters
+ * without an approximation, such as emojis, stay in the key, so lengths are counted
+ * in code points, as Ruby does, and not in UTF-16 units.
  */
 object TextNormalizer {
     private const val MIN_STEM_LENGTH = 4
@@ -28,7 +28,7 @@ object TextNormalizer {
 
     /** The same text without accents, case or extra spaces, but not stemmed (`TextNormalizer.plain`). */
     fun plain(text: String?): String =
-        foldLookalikeDigits(squish(Transliteration.transliterate(text.orEmpty()).asciiLowercase()))
+        foldLookalikeDigits(RubyText.squish(lowercase(Transliteration.transliterate(text.orEmpty()))))
 
     /** Reads look-alike digits as letters inside each word, leaving any other digit alone. */
     private fun foldLookalikeDigits(text: String): String {
@@ -54,25 +54,15 @@ object TextNormalizer {
 
     private fun Char.isAsciiLetter(): Boolean = this in 'a'..'z'
 
-    /** Ruby's `squish` on ASCII text: runs of whitespace become one space, the edges are stripped (NUL included). */
-    private fun squish(text: String): String {
+    /** Ruby's `downcase`, one code point at a time: no locale and no context (final sigma) involved. */
+    private fun lowercase(text: String): String {
         val out = StringBuilder(text.length)
-        var pendingSpace = false
-        for (char in text) {
-            if (RubyText.isAsciiSpace(char)) {
-                pendingSpace = true
-            } else {
-                if (pendingSpace) out.append(' ')
-                pendingSpace = false
-                out.append(char)
-            }
+        var index = 0
+        while (index < text.length) {
+            val codePoint = text.codePointAt(index)
+            index += Character.charCount(codePoint)
+            out.appendCodePoint(Character.toLowerCase(codePoint))
         }
-        return RubyText.strip(out.toString())
-    }
-
-    private fun String.asciiLowercase(): String {
-        val out = StringBuilder(length)
-        for (char in this) out.append(if (char in 'A'..'Z') char + ('a' - 'A') else char)
         return out.toString()
     }
 
@@ -82,7 +72,7 @@ object TextNormalizer {
      * the same for the singular and the plural, not a real word.
      */
     private fun stem(word: String): String {
-        if (word.length < MIN_STEM_LENGTH) return word
+        if (word.codePointCount(0, word.length) < MIN_STEM_LENGTH) return word
 
         val reduced = when {
             word.endsWith("oes") || word.endsWith("aes") || word.endsWith("aos") -> word.dropLast(3) + "ao" // limões, pães
