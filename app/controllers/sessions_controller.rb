@@ -4,7 +4,8 @@ class SessionsController < ApplicationController
 
   skip_before_action :require_household_access
   rate_limit to: 10, within: 3.minutes, only: :create, store: LOGIN_RATE_LIMIT_STORE,
-    with: -> { render_login_error("Muitas tentativas. Aguarde alguns minutos e tente de novo.", :too_many_requests) }
+    by: -> { PasswordAttempts.network(request.remote_ip) }, with: :render_too_many_attempts
+  rate_limit(**PasswordAttempts::OPTIONS, only: :create, with: :render_too_many_attempts)
 
   def new
     redirect_to root_path unless HouseholdAccess.enabled?
@@ -32,6 +33,10 @@ class SessionsController < ApplicationController
   end
 
   private
+
+  def render_too_many_attempts
+    render_login_error("Muitas tentativas. Aguarde alguns minutos e tente de novo.", :too_many_requests)
+  end
 
   def render_login_error(message, status)
     @error = message
