@@ -21,9 +21,17 @@ class LoginParityTest {
     fun theLoginPageTextsAreTheOnesOfTheView() {
         assertTrue(view.contains("<span class=\"text-2xl font-bold\">${AccessMessages.BRAND}</span>"))
         assertTrue(view.contains(">${AccessMessages.TITLE}</h1>"))
-        assertTrue(view.contains(">${AccessMessages.HELP}</p>"))
         assertTrue(view.contains("\"${AccessMessages.PASSWORD_LABEL}\""))
         assertTrue(view.contains("form.submit \"${AccessMessages.LOGIN_BUTTON}\""))
+    }
+
+    /** The one sentence that differs: the PWA's cookie lasts 30 days, this device's credential has no end date. */
+    @Test
+    fun theHelpSharesItsStartWithTheViewButPromisesNoDeadline() {
+        val start = "Use a senha da casa. Este aparelho "
+
+        assertTrue(view.contains(">${start}ficará conectado por 30 dias.</p>"))
+        assertEquals("${start}fica conectado até você sair ou a senha mudar.", AccessMessages.HELP)
     }
 
     @Test
