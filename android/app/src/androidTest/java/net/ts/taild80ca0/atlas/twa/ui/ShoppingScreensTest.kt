@@ -68,7 +68,7 @@ class ShoppingScreensTest {
         compose.onNodeWithTag("shopping-search-toggle").assertExists()
         compose.onNodeWithTag("pending-only").assertDoesNotExist()
         compose.onNodeWithTag("shopping-bought-toggle").assertDoesNotExist()
-        compose.onNodeWithText("1 restantes").assertExists()
+        compose.onNodeWithText("1 restante").assertExists()
         fun awake(view: android.view.View): Boolean = view.keepScreenOn || (view is android.view.ViewGroup && (0 until view.childCount).any { awake(view.getChildAt(it)) })
         scenario!!.onActivity { assertTrue(awake(it.window.decorView)) }
         assertTrue(context.getSharedPreferences(SHOPPING_PREFERENCES, 0).getLong("until", 0) > System.currentTimeMillis())
