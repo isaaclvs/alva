@@ -1,4 +1,5 @@
 require "test_helper"
+require "support/chrome_session_reset"
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Browser sessions are heavier than model tests. Keep the full suite stable
