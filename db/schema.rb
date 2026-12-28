@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_10_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   create_table "android_devices", force: :cascade do |t|
     t.integer "household_id", null: false
     t.string "name", null: false
