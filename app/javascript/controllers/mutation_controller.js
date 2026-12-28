@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 const REQUEST_ERROR = "Falha ao salvar. Conferindo a lista antes de liberar outra tentativa."
+const RETRY_ERROR = "Falha ao salvar. Confira a conexão e tente novamente."
 const RESYNCED_ERROR = "A lista foi atualizada. Confira o estado antes de tentar novamente."
 const RESYNC_FAILED_ERROR = "Não foi possível confirmar o resultado. Atualize a lista antes de tentar novamente."
 const WAIT_ERROR = "Aguarde a resposta antes de tentar novamente."
@@ -105,6 +106,14 @@ export default class extends Controller {
     // These responses explain a known rejection and may already render their
     // own validation/conflict stream. They do not need uncertain-outcome sync.
     if (status === 422 || status === 409) return
+
+    // Only the list page can reconcile. Elsewhere ("Adicionar tudo de novo" in
+    // Compras) nobody would release the action, and repeating it is safe: names
+    // already on the list are not added twice.
+    if (!document.querySelector('[data-controller~="list-refresh"]')) {
+      this.showError(form, RETRY_ERROR)
+      return
+    }
 
     this.showError(form, REQUEST_ERROR)
 
