@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   scan_ruby:
-    # Ruby 3.3.4 has a prebuilt binary for 24.04, but not newer runner images.
+    # Ruby 3.3.14 has a prebuilt binary for 24.04, but not newer runner images.
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
@@ -37,7 +37,10 @@ jobs:
       - name: Scan for common Rails security vulnerabilities using static analysis
         run: bin/brakeman --no-pager
 
+      # Independent of Brakeman: its `--ensure-latest` fails on every new release,
+      # and that must not hide a gem advisory.
       - name: Scan for known security vulnerabilities in gems used
+        if: ${{ !cancelled() }}
         run: bin/bundler-audit
 
   scan_js:
