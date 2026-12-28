@@ -80,9 +80,10 @@ export default class extends Controller {
     if (event.target.closest?.("#list_items") && event.target.querySelector("button[aria-pressed]")) {
       this.togglingRow = { id: event.target.closest("li")?.id, at: Date.now() }
     }
-    if (event.target.matches("form[data-list-refresh-correction]")) {
+    const correction = this.correctionFormFor(event.target)
+    if (correction) {
       this.submittedCorrectionForms ||= new WeakSet()
-      this.submittedCorrectionForms.add(event.target)
+      this.submittedCorrectionForms.add(correction)
     }
   }
 
@@ -97,9 +98,16 @@ export default class extends Controller {
   }
 
   handleSubmitEnd(event) {
-    if (!event.target.matches("form[data-list-refresh-correction]")) return
+    const correction = this.correctionFormFor(event.target)
+    if (!correction) return
     const responseStatus = event.detail?.fetchResponse?.response?.status
-    if (!event.detail?.success && responseStatus !== 409) this.submittedCorrectionForms?.delete(event.target)
+    if (!event.detail?.success && responseStatus !== 409) this.submittedCorrectionForms?.delete(correction)
+  }
+
+  // "Salvar" and "Remover" are two forms in the row's frame, and either one
+  // settles the correction: the row leaving the list is then no surprise.
+  correctionFormFor(form) {
+    return form.closest?.("#list_items turbo-frame")?.querySelector("form[data-list-refresh-correction]")
   }
 
   refresh(eventOrOptions = {}) {
