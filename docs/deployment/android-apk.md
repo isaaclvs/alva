@@ -1,6 +1,6 @@
 # APK nativo do Alva
 
-A versão 2.0.6 (código 11) é o cliente Android nativo online, em Kotlin/Compose.
+A versão 2.0.7 (código 12) é o cliente Android nativo online, em Kotlin/Compose.
 Instala como atualização das versões TWA 1.x: mantém o identificador
 `net.ts.taild80ca0.atlas.twa` e a chave original de assinatura. Na primeira
 abertura do cliente nativo, informe a senha da casa uma vez; o app e o widget
@@ -61,9 +61,9 @@ O certificado SHA-256 deve continuar igual ao de `public/.well-known/assetlinks.
 
 ## Versão publicada
 
-A 2.0.6 (código 11) está em `/downloads`: `Alva-2.0.6.apk`, o `.sha256` e o
-`latest.json` (SHA-256 `1610f085e944d01ba91a901423858490933b6b47ad3a8b5d113b4cac6cc9502f`).
+A 2.0.7 (código 12) está em `/downloads`: `Alva-2.0.7.apk`, o `.sha256` e o
+`latest.json` (SHA-256 `49fbc435e8c3e9f1f27f5e7a5833c4b458be85781c3597b69b8410f079665791`).
 Em 19/11/2026 o usuário aprovou o app nativo nos dois celulares (#111), que
 passaram a usar só ele. Os APKs TWA 1.x continuam em `/downloads` como
-histórico, e a PWA continua disponível no mesmo endereço, para quem não usa o
+histórico, junto com a 2.0.6, e a PWA continua disponível no mesmo endereço, para quem não usa o
 APK.
