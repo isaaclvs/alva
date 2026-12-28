@@ -63,7 +63,8 @@ Implementado na issue #35 para pareamento, escopos e a barreira de acesso da
   aparelho. Rotacionar a senha da casa invalida todas as credenciais pelo digest
   atual, sem apagar dados locais nem a fila; uma nova emissão já funciona com o
   novo digest. Reconectar à mesma casa preserva ações pendentes.
-- Rate limit de pareamento: 5 tentativas por 15 minutos por IP, compartilhado
+- Rate limit de pareamento: 5 tentativas por 15 minutos por rede (IPv6 por
+  /64), mais o teto geral de `PasswordAttempts` que soma o login; compartilhado
   entre `/api/android/devices` e `/api/v1/devices`, com 429 `rate_limited` e
   `Retry-After`. O contador fica em memória por processo; no Atlas há um único
   processo Puma e reiniciar o serviço zera a contagem. O IP segue as regras de
@@ -96,11 +97,11 @@ for de uma credencial `sync` desta casa; senão o pareamento responde 422
 `invalid_previous_token` sem criar aparelho. O parâmetro é filtrado dos logs
 como os demais segredos.
 
-Revogação individual, no Rails console do servidor:
+Revogação individual, no servidor (celular perdido):
 
-```ruby
-AndroidDevice.where(revoked_at: nil).pluck(:id, :name, :scope)
-AndroidDevice.find(12).revoke!   # repetir é seguro
+```bash
+bin/rails alva:devices                  # aparelhos com acesso
+bin/rails 'alva:revoke_device[12]'      # repetir é seguro
 ```
 
 Rotação da senha: gere um novo hash bcrypt, atualize `ALVA_PASSWORD_DIGEST` e
