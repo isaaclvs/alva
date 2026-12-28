@@ -115,4 +115,20 @@ class SeedsTest < ActiveSupport::TestCase
     assert_empty missing_icon
     assert_empty missing_color
   end
+
+  test "a seed that stops halfway leaves nothing behind" do
+    CatalogItem.where(learned: false).limit(3).destroy_all
+    state = -> { [ CatalogItem.order(:id).pluck(:id, :name), SyncScope.revision_for(SyncScope::DICTIONARY) ] }
+    before = state.call
+
+    original = DictionaryChange.method(:record!)
+    DictionaryChange.define_singleton_method(:record!) { raise "stopped" }
+    begin
+      assert_raises(RuntimeError) { Rails.application.load_seed }
+    ensure
+      DictionaryChange.define_singleton_method(:record!, original)
+    end
+
+    assert_equal before, state.call
+  end
 end
