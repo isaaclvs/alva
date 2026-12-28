@@ -121,12 +121,16 @@ class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
     val historyRequests = ArrayList<String?>()
     val historySteps = ArrayDeque<Step>()
 
+    /** Holds a history read until completed, to leave the screen in the middle of it. */
+    @Volatile var historyGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     /**
      * Reads one page of the history like `GET /api/v1/history` does: the month asked for when it has a trip,
      * otherwise the newest one. The trips are built from [trips], so a seeded trip shows its items here too.
      */
     override suspend fun fetch(credential: AccessCredential, month: String?): HistoryRead {
         historyRequests += month
+        historyGate?.await()
         when (val step = historySteps.removeFirstOrNull()) {
             Step.NetworkDown, Step.LostAnswer -> return HistoryRead.Transient(offline = true)
             Step.ServerError -> return HistoryRead.Transient(offline = false)
