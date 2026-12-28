@@ -40,3 +40,8 @@ plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+# Nothing in Alva sends files: the largest honest body is a batch of commands,
+# capped at 256 KB by Api::V1::CommandsController. Puma refuses anything over
+# this with 413 while reading it, chunked bodies included, before Rails runs.
+http_content_length_limit 1024 * 1024
