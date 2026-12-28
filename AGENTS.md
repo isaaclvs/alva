@@ -10,24 +10,27 @@ Quando chega o dia de ir ao mercado, a lista já está organizada por categoria.
 
 Rastreamento de trabalho: o **Linear** (workspace **Alva**, time **ALV**,
 https://linear.app/alva-isaac/team/ALV/all) fica como **histórico** do MVP/PWA;
-referências SHO/ALV neste documento são decisões daquele período. A **migração
-para o app Android nativo offline** é acompanhada no GitHub pela issue
-[Alva nativo offline — #33](https://github.com/isaaclvs/alva/issues/33) e suas
-tasks; não duplicar a mesma task nos dois lugares. Antes de implementar,
-identifique se a mudança é no produto atual (PWA/APK conectado) ou na migração,
-e leia o documento correspondente.
+referências SHO/ALV neste documento são decisões daquele período. O trabalho
+atual é acompanhado no **GitHub**; não duplicar a mesma task nos dois lugares. A
+migração para o app nativo online (#92) está concluída, e o offline
+([#33](https://github.com/isaaclvs/alva/issues/33)) está pausado. Antes de
+implementar, identifique se a mudança é no servidor/PWA, no app Android ou nos
+dois, e leia o documento correspondente.
 
 ## Produto atual e destino nativo
 
-O que está **em uso hoje** e não pode quebrar durante a migração: a PWA
-instalável e o APK TWA com widget conectados ao Rails, sem modo offline.
+O que está **em uso hoje** e não pode quebrar: o **app Android nativo online**,
+em Kotlin/Compose, com widget e atalhos, e a **PWA** instalável, que continua
+disponível no mesmo endereço para quem não usa o APK. Os dois usam o mesmo
+servidor Rails, sem modo offline.
 
-O **próximo destino** (decisão do usuário em 11/11/2026): app Android nativo
-em Kotlin/Compose **online**, com paridade com a PWA (mesmas funcionalidades,
-temas, cores e fontes). O servidor é a fonte da verdade, sem fila local nem
-offline; o cliente usa a API v1 existente. Acompanhamento na #92, plano em
-`docs/plans/android-online-parity.md`. Ao final, a release nativa substitui o
-Alva 1.3 (TWA) instalando por cima, com o mesmo identificador e a mesma chave.
+O app nativo tem paridade com a PWA (mesmas funcionalidades, temas, cores e
+fontes). O servidor é a fonte da verdade, sem fila local; o cliente usa a API v1.
+A versão publicada em `/downloads` é a 2.0.6 (código 11). Em 19/11/2026 o usuário
+aprovou o app nos dois celulares (#111), que passaram a usar só ele, e a #92 foi
+concluída. Ele instala por cima do antigo APK TWA 1.x, com o mesmo identificador e
+a mesma chave; os APKs TWA ficam em `/downloads` só como histórico. Build,
+assinatura e publicação: `docs/deployment/android-apk.md`.
 
 O **offline está pausado** (#33 e filhas, rótulo `pausado`): app nativo com
 Room e fila local, sincronizando com o Rails/SQLite. Kotlin e o desenho cliente
@@ -49,8 +52,8 @@ documentos abaixo continuam válidos para quando ele voltar.
 - Ciclo de sincronização no Android (snapshot, fila ordenada, abrir/retomar, dois aparelhos, limites): `docs/plans/android-sync-cycle.md`
 - Histórico de compras (leitura por mês, "Adicionar tudo de novo", API e tela nativa): `docs/plans/shopping-history.md`
 
-Fluxo de entrega da migração: branch curta criada da `main` atualizada e PR
-sempre para `main`, sem `staging`/`develop`/branch longa de migração; commits
+Fluxo de entrega: branch curta criada da `main` atualizada e PR
+sempre para `main`, sem `staging`/`develop`/branch longa; commits
 pequenos e coerentes; uma entrega revisável por PR; dependência integrada à
 `main` antes do trabalho dependente, sem empilhar PRs entre feature branches;
 `Refs #issue` nos PRs intermediários e `Closes` só na conclusão da issue.
@@ -64,9 +67,9 @@ pequenos e coerentes; uma entrega revisável por PR; dependência integrada à
 - PWA (manifest + service worker mínimo, via `rails/pwa`) — instalável direto do
   browser ("adicionar à tela inicial"). Decisão tomada na SHO-1 (histórico)
   depois de avaliar Ruby Native (SaaS pago) e Hotwire Native (exige toolchain
-  Android/Kotlin). Hoje também existe um APK TWA com widget de inclusão e
-  atalhos; o próximo passo é o app Android nativo offline (ver "Produto atual e
-  destino nativo").
+  Android/Kotlin).
+- App Android nativo em Kotlin + Jetpack Compose (`android/`), cliente online da
+  API v1, com widget e atalhos (ver "Produto atual e destino nativo")
 - Minitest + Capybara para testes (padrão Rails)
 
 ## Decisões de produto já fechadas (não reabrir sem confirmar com o usuário)
@@ -77,8 +80,8 @@ pequenos e coerentes; uma entrega revisável por PR; dependência integrada à
   `docs/deployment/tailscale-funnel.md`. Decisão autorizada pelo usuário ao
   preparar o acesso sem VPN.
 - **Sem modo offline (produto atual).** Uso majoritariamente em casa via wifi.
-  O destino nativo offline está descrito em "Produto atual e destino nativo" e
-  não altera o comportamento da PWA agora.
+  Vale para a PWA e para o app nativo; o offline está pausado (ver "Produto
+  atual e destino nativo").
 - **Sem quantidade nos itens.** Só o nome (ex.: "Leite", não "2x Leite").
 - **Lista contínua.** Item comprado fica riscado mas visível, não vai para tela
   separada, e os itens pendentes sempre continuam na lista. O usuário pode
@@ -115,9 +118,7 @@ pequenos e coerentes; uma entrega revisável por PR; dependência integrada à
   celular, deslizar a linha para a esquerda também remove (`swipe_controller.js`,
   só toque e nunca em compras). Os dois passam pelo mesmo desfazer.
 - **Deploy self-hosted**, não é para publicar na Play Store agora — distribuição
-  é via PWA (acesso remoto via Tailscale). O APK TWA com widget já existe e a
-  migração para o app Android nativo offline é o próximo passo (ver "Produto
-  atual e destino nativo").
+  é pelo APK nativo em `/downloads` e pela PWA (acesso remoto via Tailscale).
 - Modelagem já prevê `Household` (mesmo com 1 registro fixo hoje) para não
   exigir retrabalho se o app virar produto multi-usuário no futuro.
 
@@ -395,7 +396,7 @@ acoplar o dicionário à lista viva.
 
 - **Durante a implementação:** crie ou ajuste testes do comportamento alterado
   e rode apenas os testes afetados e suas dependências diretas. Use os critérios
-  da task (GitHub para a migração, Linear para o histórico) para escolher a cobertura.
+  da task (GitHub para o trabalho atual, Linear para o histórico) para escolher a cobertura.
 - **Escolha pelo impacto:** Rails → testes dos models/services/controllers afetados;
   UI web → testes de sistema do fluxo alterado; Android → testes JVM das regras
   alteradas e testes instrumentados quando depender de Compose, Room, Keystore ou
@@ -422,7 +423,7 @@ acoplar o dicionário à lista viva.
 
 ## Fora de escopo do produto atual (não implementar sem pedido explícito)
 
-Para a PWA/APK conectado em uso hoje:
+Para a PWA e o app Android nativo:
 
 - Múltiplas famílias/contas e cadastro de usuários
 - Quantidade por item
@@ -431,10 +432,8 @@ Para a PWA/APK conectado em uso hoje:
 - Notificações e integração com receitas
 - Publicação na Play Store
 
-Estas restrições descrevem o produto anterior. App Android nativo e modo offline
-deixaram de ser fora de escopo: a migração foi autorizada (ADR 0001) e é
-acompanhada pela issue #33, mantendo a PWA/APK atuais funcionando e sem novas
-features fora da paridade.
+O modo offline foi autorizado (ADR 0001), mas está pausado (#33): não ampliar sem
+o usuário retomar.
 
 O **histórico de compras** saiu de fora de escopo por decisão do dono em
 18/11/2026 (issue #159): a tela "Compras" (menu ⋯, somente leitura, paginada por
