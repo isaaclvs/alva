@@ -50,6 +50,27 @@ class AddDraftTest < ApplicationSystemTestCase
     assert_field "Item", with: "pão"
   end
 
+  test "names past the 30th stay in the field and go with the next add" do
+    add_item (1..32).map { |n| "item #{n}" }.join(", ")
+
+    assert_selector "#add_feedback", text: "30 itens adicionados · 2 ficaram no campo para adicionar em seguida"
+    assert_field "Item", with: "item 31, item 32"
+
+    click_button "Adicionar item"
+    assert_selector "#add_feedback", text: "2 itens adicionados"
+    assert_field "Item", with: ""
+  end
+
+  test "names past the 30th join what was typed meanwhile" do
+    hold_mutations
+    add_item (1..31).map { |n| "item #{n}" }.join(", ")
+    fill_in "Item", with: "pão"
+    release_mutations
+
+    assert_selector "#add_feedback", text: "1 ficou no campo"
+    assert_field "Item", with: "item 31, pão"
+  end
+
   private
 
   # Mutations wait in the browser until release_mutations, so the order of the

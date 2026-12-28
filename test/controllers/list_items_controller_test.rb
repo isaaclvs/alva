@@ -504,4 +504,18 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "form[action='#{shopping_trips_path}']", count: 0
   end
+
+  test "the names past the 30th come back in the field, and the notice says so" do
+    { 30 => [ nil, /\A\s*30 itens adicionados\s*\z/ ],
+      31 => [ "item 31", /30 itens adicionados · 1 ficou no campo para adicionar em seguida/ ],
+      35 => [ "item 31, item 32, item 33, item 34, item 35", /5 ficaram no campo/ ] }.each do |count, (value, notice)|
+      ListItem.delete_all
+      post list_items_path, params: { list_item: { name: (1..count).map { |n| "item #{n}" }.join(", ") } }, as: :turbo_stream
+
+      assert_equal 30, ListItem.count
+      field = css_select("turbo-stream[target=list_item_form] input[name='list_item[name]']").first
+      value ? assert_equal(value, field["value"]) : assert_nil(field["value"])
+      assert_select "turbo-stream[target=add_feedback]", text: notice
+    end
+  end
 end

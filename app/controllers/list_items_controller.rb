@@ -161,7 +161,8 @@ class ListItemsController < ApplicationController
     @suggestions = BuyAgainSuggestions.call(current_household)
     @results = results.reject { |result| result.outcome == :invalid }
     added = @results.any? { |result| result.outcome.in?(%i[created revived]) }
-    @feedback = add_feedback_stream(helpers.add_items_notice(@results), added ? :added : :already)
+    @rest = ItemNameSplitter.rest(list_item_params[:name])
+    @feedback = add_feedback_stream(helpers.add_items_notice(@results, rest: @rest), added ? :added : :already)
 
     respond_to do |format|
       format.turbo_stream { render :create_many }

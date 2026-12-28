@@ -68,6 +68,15 @@ export default class extends Controller {
     this.element.querySelector("[role=alert]")?.remove()
     const error = incoming.querySelector("[role=alert]")
     if (error) this.element.append(error)
+    else this.keepRest(incoming)
     this.sent = null
+  }
+
+  // Names past the limit of one add come back in the answer's field. They go
+  // before what was typed meanwhile, unless that text still has them.
+  keepRest(incoming) {
+    const rest = incoming.querySelector("[data-add-draft-target=input]")?.value
+    const draft = this.inputTarget.value
+    if (rest && !draft.startsWith(this.sent)) this.inputTarget.value = `${rest}, ${draft}`
   }
 }
