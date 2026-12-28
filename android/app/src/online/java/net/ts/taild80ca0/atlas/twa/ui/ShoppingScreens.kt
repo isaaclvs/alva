@@ -1,5 +1,6 @@
 package net.ts.taild80ca0.atlas.twa.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import net.ts.taild80ca0.atlas.twa.online.ActionResult
+import net.ts.taild80ca0.atlas.twa.online.HistoryReadd
 import net.ts.taild80ca0.atlas.twa.online.OnlineMessages
 import net.ts.taild80ca0.atlas.twa.online.OnlineRepository
 import net.ts.taild80ca0.atlas.twa.online.OnlineState
@@ -64,6 +66,8 @@ fun ShoppingScreens(
     // The read-only history is a screen of its own over the two tabs, opened from the ⋯ menu.
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     val historyState = rememberHistoryScreenState()
+    // Not a destination of its own for the system, so without this "voltar" would leave the app.
+    BackHandler(enabled = historyOpen) { historyOpen = false }
     // The host's own failure line (#146): dismissible, in a card, and never older than the action that caused it.
     val feedback = rememberFeedbackState()
     var toast by remember { mutableStateOf<ToastMessage?>(null) }
@@ -229,7 +233,7 @@ fun ShoppingScreens(
                         onBack = { historyOpen = false },
                         onReadd = { result ->
                             // The same summary the add field shows: what the repeat did, only on this device.
-                            addState.notice(historyReaddToast(result))
+                            addState.notice(historyReaddToast(result), failed = result is HistoryReadd.Failed)
                         },
                     )
                     ready == null -> Column(Modifier.padding(horizontal = AlvaSpacing.xl, vertical = AlvaSpacing.xl)) {

@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.TimeZone
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.ts.taild80ca0.atlas.twa.online.ActionResult
 import net.ts.taild80ca0.atlas.twa.online.HistoryPage
@@ -39,9 +41,14 @@ import net.ts.taild80ca0.atlas.twa.ui.theme.*
  * What the "Compras" screen shows: a page of history, the month being read and the last failure. It is
  * separate from [net.ts.taild80ca0.atlas.twa.online.OnlineState] on purpose — history never takes the
  * list away and the list never changes because of it.
+ *
+ * The requests run in the host's [scope], not the screen's: leaving "Compras" neither strands a page half
+ * read nor stops a repeat that is still sending its names.
  */
 @Stable
-class HistoryScreenState {
+class HistoryScreenState(private val scope: CoroutineScope) {
+    private var read: Job? = null
+
     var page by mutableStateOf<HistoryPage?>(null)
         private set
 
@@ -59,13 +66,15 @@ class HistoryScreenState {
     var readding by mutableStateOf<String?>(null)
         private set
 
-    fun start(month: String?) {
+    fun load(repository: OnlineRepository, month: String?) {
+        read?.cancel()
         this.month = month
         loading = true
         problem = null
+        read = scope.launch { received(repository.history(month)) }
     }
 
-    fun received(read: HistoryRead) {
+    private fun received(read: HistoryRead) {
         loading = false
         when (read) {
             is HistoryRead.Received -> {
@@ -81,22 +90,31 @@ class HistoryScreenState {
 
     /** Opening the screen reads the newest page again: history changes on the other device too. */
     fun forget() {
+        read?.cancel()
+        loading = false
         page = null
         month = null
         problem = null
     }
 
-    fun readdStarted(publicId: String) {
-        readding = publicId
-    }
-
-    fun readdFinished() {
-        readding = null
+    fun readd(repository: OnlineRepository, trip: HistoryTrip, onDone: (HistoryReadd) -> Unit) {
+        if (readding != null) return
+        readding = trip.publicId
+        scope.launch {
+            try {
+                onDone(repository.readdHistory(trip))
+            } finally {
+                readding = null
+            }
+        }
     }
 }
 
 @Composable
-fun rememberHistoryScreenState() = remember { HistoryScreenState() }
+fun rememberHistoryScreenState(): HistoryScreenState {
+    val scope = rememberCoroutineScope()
+    return remember { HistoryScreenState(scope) }
+}
 
 /**
  * The read-only "Compras" screen, reachable from the ⋯ menu: the trips "Compra feita" archived, one
@@ -114,13 +132,9 @@ fun HistoryScreen(
     modifier: Modifier = Modifier,
     zone: TimeZone = TimeZone.getDefault(),
 ) {
-    val scope = rememberCoroutineScope()
     val categories = remember(snapshot) { snapshot?.categories?.associate { it.publicId to it.name }.orEmpty() }
 
-    fun load(month: String?) {
-        state.start(month)
-        scope.launch { state.received(repository.history(month)) }
-    }
+    fun load(month: String?) = state.load(repository, month)
 
     // The first opening reads the newest month; a resume after an action does not: the page stays.
     LaunchedEffect(Unit) {
@@ -167,16 +181,7 @@ fun HistoryScreen(
                     HistoryTripCard(
                         trip = trip, categories = categories, zone = zone,
                         enabled = !state.loading && state.readding == null, reading = state.readding == trip.publicId,
-                        onReadd = {
-                            state.readdStarted(trip.publicId)
-                            scope.launch {
-                                try {
-                                    onReadd(repository.readdHistory(trip))
-                                } finally {
-                                    state.readdFinished()
-                                }
-                            }
-                        },
+                        onReadd = { state.readd(repository, trip, onReadd) },
                     )
                 }
             }

@@ -194,4 +194,29 @@ class HistoryScreenTest {
         compose.onNodeWithText(expected).assertExists()
     }
 
+    @Test fun leavingWhileThePageIsBeingReadDoesNotLockTheScreen() {
+        val trip = seedTrip("Sabão" to FakeHouse.CLEANING)
+        house.historyGate = kotlinx.coroutines.CompletableDeferred()
+        launch()
+        openHistory(waitForMonth = false)
+        compose.waitUntil(10_000) { house.historyRequests.size == 1 }
+        press("history-back")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("history-screen").fetchSemanticsNodes().isEmpty() }
+        house.historyGate = null
+
+        openHistory()
+        compose.onNodeWithTag("history-trip-$trip").assertExists()
+    }
+
+    @Test fun theSystemBackClosesTheHistoryInsteadOfTheApp() {
+        seedTrip("Sabão" to FakeHouse.CLEANING)
+        launch()
+        openHistory()
+
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("history-screen").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("add-input").assertExists()
+        assertEquals(androidx.lifecycle.Lifecycle.State.RESUMED, scenario!!.state)
+    }
 }
