@@ -39,6 +39,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     show_list
   end
 
+  # Connecting the cable makes the list fetch itself once more, and that
+  # replaces every category. The status line stays up until the fetch is
+  # rendered: wait for it before marking the page to see what is preserved.
+  def wait_for_list_refresh
+    connect_turbo_cable_stream_sources
+    assert_no_selector "[data-list-refresh-target=status]"
+  end
+
   def add_item(name)
     fill_in "Item", with: name
     click_button "Adicionar item"

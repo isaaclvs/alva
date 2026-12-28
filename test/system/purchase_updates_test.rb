@@ -4,7 +4,7 @@ class PurchaseUpdatesTest < ApplicationSystemTestCase
   test "purchasing broadcasts the category without replacing other categories" do
     using_session(:other_shopper) do
       visit_list
-      connect_turbo_cable_stream_sources
+      wait_for_list_refresh
       page.execute_script("document.querySelector('#uncategorized').dataset.clientMarker = 'preserved'")
     end
     visit_list
