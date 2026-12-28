@@ -61,8 +61,8 @@ class MainActivityAccessTest {
         scenario?.close()
         access = HouseAccess(
             storage.newVault(),
-            HttpHouseAccessApi(ServerEndpoint.parse(server.baseUrl), 3_000, 5_000),
-            RoomHouseholdBinding(storage.openDatabase()),
+            MainThreadApi(HttpHouseAccessApi(ServerEndpoint.parse(server.baseUrl), 3_000, 5_000)),
+            MainThreadBinding(RoomHouseholdBinding(storage.openDatabase())),
         )
         // The list is the online repository's business (ShoppingScreensTest); here it reads an empty house in memory.
         val house = FakeHouse()
@@ -156,7 +156,8 @@ class MainActivityAccessTest {
         connectWith(server.password)
         waitForText("Nossa casa")
 
-        runBlocking { assertTrue(access.signOut()) }
+        // "Sair" runs on the main thread in the app.
+        runBlocking(Dispatchers.Main) { assertTrue(access.signOut()) }
 
         waitForText(AccessMessages.TITLE)
         compose.onNodeWithTag("password").assertIsDisplayed()
