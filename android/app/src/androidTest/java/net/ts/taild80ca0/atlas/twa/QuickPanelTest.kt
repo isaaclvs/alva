@@ -26,6 +26,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class QuickPanelTest {
+    private companion object { const val STILL_MILLIS = 500L }
+
     private val house = FakeHouse()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var scenario: ActivityScenario<QuickAddActivity>? = null
@@ -65,6 +67,20 @@ class QuickPanelTest {
             Thread.sleep(50)
         } while (System.currentTimeMillis() < deadline)
         fail("Quick panel did not reach the expected state (saw: $last)")
+    }
+    /**
+     * The panel sits at the bottom of the screen and slides down when the keyboard closes. A touch aimed while it is
+     * still moving lands where the button was, so wait until the view has stayed in one place for a moment.
+     */
+    private fun awaitStill(viewId: Int) {
+        var place: List<Int>? = null
+        var since = 0L
+        await {
+            val view = it.findViewById<android.view.View>(viewId)
+            val now = IntArray(2).also(view::getLocationOnScreen).toList() + view.height
+            if (now != place || view.height == 0) { place = now; since = System.currentTimeMillis() }
+            System.currentTimeMillis() - since >= STILL_MILLIS
+        }
     }
     @After fun cleanup() {
         scenario?.close(); AccessGraph.install(null); scope.cancel()
@@ -160,6 +176,7 @@ class QuickPanelTest {
         onView(withId(R.id.quick_add_product)).perform(replaceText("Leite"), pressImeActionButton())
         await { it.findViewById<TextView>(R.id.quick_add_success_message).text == "Leite adicionado em Laticínios" }
         onView(withId(R.id.quick_add_success_undo)).check(matches(withEffectiveVisibility(Visibility.VISIBLE)))
+        awaitStill(R.id.quick_add_success_undo)
         onView(withId(R.id.quick_add_success_undo)).perform(scrollTo(), click())
         await { house.rows.isEmpty() }
         // The field is back, empty, for the name that was meant.
