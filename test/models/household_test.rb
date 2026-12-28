@@ -416,11 +416,31 @@ class HouseholdTest < ActiveSupport::TestCase
     household = households(:home)
     original = household.list_items.create!(name: "Pão", category: categories(:dairy), status: :purchased,
       purchased_at: 2.hours.ago, created_at: 3.days.ago)
-    attributes = original.reload.attributes.except("updated_at")
+    attributes = original.reload.attributes.except("updated_at", "lock_version")
 
     restored = household.restore_item(removed_snapshot(original))
 
-    assert_equal attributes, restored.reload.attributes.except("updated_at")
+    assert_equal attributes, restored.reload.attributes.except("updated_at", "lock_version")
+  end
+
+  test "restore_item gives the item a version it never had" do
+    household = households(:home)
+    original = household.list_items.create!(name: "Pão")
+    original.toggle_purchased!
+    version = original.reload.lock_version
+    assert_operator version, :>, 0
+
+    restored = household.restore_item(removed_snapshot(original))
+
+    assert_equal version + 1, restored.reload.lock_version
+    restored.toggle_purchased!
+    assert_equal version + 2, restored.reload.lock_version
+  end
+
+  test "restore_item accepts a snapshot signed before lock_version travelled along" do
+    snapshot = removed_snapshot(list_items(:milk)).except("lock_version")
+
+    assert_equal 1, households(:home).restore_item(snapshot).reload.lock_version
   end
 
   test "restore_item gives the item back its public_id" do

@@ -215,7 +215,11 @@ class Household < ApplicationRecord
     with_list_lock do
       next if ListItem.exists?(snapshot["id"]) || pending_item_named(snapshot["name"])
 
-      item = list_items.create!(snapshot.slice(*ListItemSnapshot::ATTRIBUTES - %w[household_id]))
+      # Never the removed version again, like SyncCommands::UndoRemove: an action
+      # prepared before the removal must find a different one. Tokens signed
+      # before lock_version travelled along lack it.
+      item = list_items.create!(snapshot.slice(*ListItemSnapshot::ATTRIBUTES - %w[household_id])
+        .merge("lock_version" => snapshot["lock_version"].to_i + 1))
       # The item is active again: the tombstone of its removal must go away.
       SyncTombstone.forget!(item.public_id)
       record_shared_change!

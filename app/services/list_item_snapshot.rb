@@ -5,10 +5,11 @@
 #
 # `public_id` travels along so the restored row keeps the identity the sync
 # protocol saw. Tokens signed before public_id existed simply lack the key, and
-# the restored item gets a fresh UUID.
+# the restored item gets a fresh UUID. `lock_version` is what the item had when
+# it was removed; restoring moves on from it (Household#restore_item).
 module ListItemSnapshot
   EXPIRES_IN = 1.minute
-  ATTRIBUTES = %w[id public_id household_id name category_id status position purchased_at created_at updated_at].freeze
+  ATTRIBUTES = %w[id public_id household_id name category_id status position purchased_at created_at updated_at lock_version].freeze
 
   module_function
 
