@@ -344,7 +344,13 @@ li:has(> turbo-frame[aria-busy="true"]) {
 }
 html[data-shopping-mode="on"] #list_summary > [role="progressbar"] { display: block; }
 html[data-shopping-mode="on"] .list-brand-row { margin-bottom: calc(var(--spacing) * 4); }
-html[data-shopping-mode="on"] .list-finish { position: static; padding-bottom: calc(var(--spacing) * 4); background: none; }
+/* "Compra feita" stays in reach at the bottom of the scrolling list, above the
+   fixed search. It is the last block, so the end of the list still clears it;
+   the scroll padding does the same for a row reached with the keyboard. */
+html[data-shopping-mode="on"] .list-finish { position: sticky; bottom: 0; z-index: 1; background: var(--color-canvas); }
+html[data-shopping-mode="on"] #list_items { scroll-padding-bottom: calc(var(--spacing) * 20); }
+/* The room goes to the rows; the button still points at it as its description. */
+html[data-shopping-mode="on"] #finish_shopping_hint { display: none; }
 html[data-shopping-mode="on"] #list_search_panel > .relative { background: var(--color-surface); border-radius: var(--radius-control); }
 
 /* The bottom navigation floats as the capsule the Android app already ships

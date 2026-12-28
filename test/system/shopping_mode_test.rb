@@ -125,6 +125,29 @@ class ShoppingModeSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "Compra feita stays in view without scrolling a long list" do
+    12.times { |n| households(:home).list_items.create!(name: "Item longo #{n}", category: categories(:produce)) }
+    visit_list
+    click_button "Iniciar compras"
+    assert_selector "h1", text: "Em compras"
+
+    layout = page.evaluate_script(<<~JS)
+      (() => {
+        const list = document.querySelector("#list_items")
+        const button = document.querySelector("#list_finish button")
+        const box = button.getBoundingClientRect()
+        const search = document.querySelector("#list_search").getBoundingClientRect()
+        const atCenter = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        return { scrolls: list.scrollHeight > list.clientHeight, onTop: button.contains(atCenter),
+                 bottom: box.bottom, searchTop: search.top }
+      })()
+    JS
+
+    assert layout["scrolls"], "the list must be longer than the screen for this test"
+    assert layout["onTop"], "Compra feita is out of view or covered"
+    assert_operator layout["bottom"], :<=, layout["searchTop"]
+  end
+
   test "Compra feita keeps shopping, offers undo here only, and carries pending items" do
     households(:home).add_item("Banana")
     visit_list
