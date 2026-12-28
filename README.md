@@ -10,10 +10,11 @@ O Alva é uma lista de compras compartilhada para uso doméstico. Feito para
 adicionar produtos com pouca fricção e encontrar tudo com facilidade na hora
 das compras, no celular ou no computador.
 
-O app é self-hosted, sincroniza alterações em tempo real e pode ser instalado
-como PWA pelo navegador. O uso atual é de uma única casa, com acesso restrito
-pela rede local ou Tailscale. A publicação via Funnel é preparada com senha
-compartilhada da casa, lembrada por aparelho por 30 dias.
+O projeto é self-hosted e sincroniza alterações em tempo real. No Android há um
+app nativo, com widget e atalhos; em qualquer aparelho, o Alva também pode ser
+instalado como PWA pelo navegador. O uso atual é de uma única casa, com acesso
+restrito pela rede local ou Tailscale. A publicação via Funnel é preparada com
+senha compartilhada da casa, lembrada por aparelho por 30 dias.
 
 ## Como funciona
 
@@ -51,8 +52,11 @@ sugestões e a tela **Compras**, de onde uma compra inteira volta para a lista c
 
 ## Stack
 
-Ruby on Rails, SQLite, Hotwire (Turbo e Stimulus), ActionCable e Tailwind CSS.
-Os testes usam Minitest e Capybara com navegador headless.
+- **Servidor e PWA:** Ruby on Rails, SQLite, Hotwire (Turbo e Stimulus),
+  ActionCable e Tailwind CSS. Os testes usam Minitest e Capybara com navegador
+  headless.
+- **App Android:** Kotlin e Jetpack Compose, em [`android/`](android), como
+  cliente online da API v1 do servidor.
 
 ## Desenvolvimento local
 
@@ -118,13 +122,16 @@ Instalações sem senha devem permanecer restritas à rede de confiança.
 
 ## APK Android
 
-Também é possível instalar o [APK do Alva](https://atlas.taild80ca0.ts.net/downloads/Alva-1.0.apk)
+O app nativo está na versão 2.0.6. Instale o
+[APK do Alva](https://atlas.taild80ca0.ts.net/downloads/Alva-2.0.6.apk)
 diretamente no Android, sem Play Store. Ao abrir o arquivo, o Android pode pedir
-permissão para instalar aplicativos dessa origem. O APK usa a mesma lista e a
-mesma senha da casa; o Atlas deve continuar ligado e o celular conectado à internet.
+permissão para instalar aplicativos dessa origem. O app usa a mesma lista da PWA
+e pede a senha da casa uma vez; o Atlas deve continuar ligado e o celular
+conectado à internet.
 
-O empacotamento usa Trusted Web Activity. Consulte o [guia do APK](docs/deployment/android-apk.md)
-para informações sobre assinatura e atualizações.
+Quem tem uma versão 1.x (Trusted Web Activity) pode instalar por cima, sem
+desinstalar. Consulte o [guia do APK](docs/deployment/android-apk.md) para
+informações sobre build, assinatura e atualizações.
 
 ## Hospedagem e dados
 
@@ -143,4 +150,6 @@ análises de segurança, migrações, seeds e inicialização em produção.
 - [Paleta rosa clara e contrastes](docs/brand/pink-light.md)
 - [Plano do modo de compras](docs/plans/shopping-mode.md)
 
-O trabalho é acompanhado no [Linear, time ALV](https://linear.app/alva-isaac/team/ALV/all).
+O trabalho é acompanhado nas [issues do GitHub](https://github.com/isaaclvs/alva/issues).
+O [Linear, time ALV](https://linear.app/alva-isaac/team/ALV/all) guarda o histórico
+do MVP e da PWA.
