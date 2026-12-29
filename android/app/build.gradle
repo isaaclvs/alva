@@ -231,8 +231,6 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
 
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
-    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
-    implementation 'com.google.code.findbugs:jsr305:3.0.2'
 
     // Native online UI shared by debug and the signed production app.
     implementation platform('androidx.compose:compose-bom:2025.05.01')
