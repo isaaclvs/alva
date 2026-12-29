@@ -248,7 +248,7 @@ dependencies {
     debugImplementation 'androidx.room:room-runtime:2.8.5'
     debugImplementation 'androidx.room:room-ktx:2.8.5'
     kspDebug 'androidx.room:room-compiler:2.8.5'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
 
     // Persistent synchronization belongs only to the native development client.
     debugImplementation 'androidx.work:work-runtime-ktx:2.10.1'
