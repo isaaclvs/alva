@@ -251,9 +251,9 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
 
     // Persistent synchronization belongs only to the native development client.
-    debugImplementation 'androidx.work:work-runtime-ktx:2.10.1'
+    debugImplementation 'androidx.work:work-runtime-ktx:2.12.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    androidTestImplementation 'androidx.work:work-testing:2.10.1'
+    androidTestImplementation 'androidx.work:work-testing:2.12.0'
 
     testImplementation 'junit:junit:4.13.2'
     // Real org.json for JVM tests (the android.jar one is a stub).

@@ -1,6 +1,6 @@
 # Sincronização persistente — #46, primeiro corte
 
-O Alva Dev usa WorkManager **2.10.1**, compatível com o toolchain atual, para
+O Alva Dev usa WorkManager **2.12.0**, compatível com o toolchain atual, para
 continuar um ciclo sem depender de Activity aberta. A release continua TWA;
 `verifyVariants` também recusa WorkManager no classpath de release.
 
@@ -79,7 +79,7 @@ corte controlam sua execução pelo TestDriver, sem reiniciar o sistema.
 
 Referências: [trabalho único](https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/manage-work),
 [restrições e backoff](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work),
-[versão utilizada](https://developer.android.com/jetpack/androidx/releases/work#2.10.1).
+[versão utilizada](https://developer.android.com/jetpack/androidx/releases/work#2.12.0).
 
 O corte Rails do [canal de invalidação](android-sync-invalidation.md) define o
 endpoint nativo e publica revisões após commit. A assinatura Android em primeiro plano e seus gatilhos são descritos em
