@@ -30,7 +30,7 @@ etapa de transição.
 | Habituais | Criar/remover; adicionar selecionados ou todos; unicidade por nome | Coleção local, sem limite de 30 | `create/remove_habitual`, `add_habituals` | #53 |
 | Comprar de novo | Até 5 atalhos do histórico (frequência + recência) | Ranking no histórico local | Snapshot traz arquivados | #54 |
 | Atalhos / inclusão rápida | Widget "quick add" envia direto ao Rails com token de inclusão; atalhos do launcher | Widget grava no banco local e entra na fila | Mesmo módulo de lista, fila offline | #56 |
-| Busca e "Só pendentes" | Filtros client-side sempre visíveis; lupa foca sem limpar | Igual, sobre lista local | Nenhum | #55 |
+| Busca e "Só pendentes" | Filtros client-side sempre visíveis fora das compras, onde a lupa foca sem limpar; em compras a busca abre pela lupa e "Mostrar comprados (N)" alterna os comprados | Igual, sobre lista local | Nenhum | #55 |
 | Iniciar/sair das compras | Preferência por aparelho (cookie 24 h), CSS, wake lock, vibração; servidor renderiza o estado | Preferência no DataStore, mesma ausência de flash | Nunca transmitir preferência | #55 |
 | Tema e cor | Cookies por aparelho, tokens semânticos no servidor | Preferência no DataStore, mesmas cores | Nunca transmitir preferência | #55 |
 | Tela aberta (Adicionar/Lista) | Cookie `screen`, troca no cliente sem request | Preferência no DataStore | Nunca transmitir preferência | #55 |

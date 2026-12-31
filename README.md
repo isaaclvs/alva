@@ -25,8 +25,9 @@ senha compartilhada da casa, lembrada por aparelho por 30 dias.
   pendentes antes dos comprados. Busca por parte do nome, sem diferenciar
   maiúsculas ou acentos, e filtro **Só pendentes**.
 - **Iniciar compras:** transforma a Lista em um checklist com áreas de toque
-  maiores e oculta os controles de edição. A busca e o filtro continuam
-  disponíveis. Sair desse modo não altera os itens.
+  maiores e oculta os controles de edição. Os produtos já
+  marcados saem da vista (**Mostrar comprados** os traz de volta) e a busca abre
+  pela lupa. Sair desse modo não altera os itens.
 - **Categorização que aprende:** um dicionário classifica os produtos
   automaticamente. Corrigir uma categoria pelo lápis ensina o app para as
   próximas adições, sem IA ou serviços externos.
@@ -38,7 +39,7 @@ senha compartilhada da casa, lembrada por aparelho por 30 dias.
 - **Compra feita:** arquiva os produtos marcados e mantém os pendentes na lista.
   Remoções, finalizações e a última marcação oferecem **Desfazer**.
   Ao marcar ou desmarcar, o aviso fica disponível por cerca de cinco segundos
-  no aparelho que agiu, inclusive quando o produto some pelo filtro Só pendentes.
+  no aparelho que agiu, inclusive quando o produto marcado some da vista.
 - **Compartilhamento ao vivo:** alterações aparecem nos aparelhos conectados
   por Turbo Streams e ActionCable. A lista também pode ser exportada em PDF.
 - **Personalização por aparelho:** temas claro e escuro, com destaque teal ou

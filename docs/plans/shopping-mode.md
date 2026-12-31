@@ -1,5 +1,11 @@
 # Modo de compras
 
+> Plano original. Desde a aprovação do modo enxuto (como o Android, #143), os
+> comprados entram escondidos e voltam por "Mostrar comprados (N)", a busca abre
+> pela lupa e a lista vazia ou toda pega tem mensagem própria. O comportamento
+> atual está em AGENTS.md ("Iniciar compras", "Comprados fora do caminho em
+> compras" e "Fim da compra").
+
 ## Objetivo
 Na aba Lista, oferecer Iniciar compras para concentrar a interação em marcar e
  desmarcar produtos, sem controles de organização disputando atenção.
@@ -11,14 +17,17 @@ Na aba Lista, oferecer Iniciar compras para concentrar a interação em marcar e
 - Ao iniciar, manter Lista aberta, fechar teclado e exibir um cabeçalho compacto
   com título Em compras, progresso/resumo e Sair das compras.
 - Linhas mostram somente checkbox e nome, com área confortável para toque;
-  categorias e itens comprados riscados permanecem visíveis.
+  os comprados saem da vista até "Mostrar comprados (N)", e uma categoria toda
+  comprada mantém o título com "tudo pego" enquanto faltar algo em outra.
+- A busca fica recolhida; a lupa abre o campo com foco. Sair limpa os filtros.
 - Ocultar editar, remover, exportar, toggle de tema, navegação inferior/lateral
   e atalhos para Adicionar. Usar o tema já escolhido.
 - Compra feita continua disponível quando há comprados. Arquiva só os comprados,
   mantém pendentes e mostra Desfazer apenas no aparelho que agiu.
 - Após Compra feita, continuar em modo de compras (permite comprar pendentes e
-  desfazer sem saltar de contexto). Lista vazia apresenta mensagem simples e
-  mantém Sair das compras disponível.
+  desfazer sem saltar de contexto). Lista esvaziada na compra mostra "Tudo
+  comprado. A lista está limpa." com Sair das compras; tudo marcado e ainda não
+  finalizado mostra "Tudo pego. Toque em Compra feita para fechar."
 - Sair restaura a Lista normal, sem alterar status de item ou finalizar compra.
 - Salvar preferência em cookie local separado do antigo market_mode, renderizar
   estado inicial no servidor para evitar flash de controles/teclado. Modo ativo

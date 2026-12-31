@@ -221,6 +221,15 @@ aparelho (`buy_again_controller.js` no localStorage, `DevicePreferencesStore` no
 Android; nunca broadcast, nunca o servidor). O snapshot entrega `cadence_days` e
 `due` de forma aditiva.
 
+**Itens em "Outros" ao adicionar vários:** quando o campo de Adicionar recebe 2+
+nomes, os criados ou revividos que caíram em "Outros" vêm primeiro em "Acabou de
+adicionar" (o limite de 3 linhas continua), e o retorno diz isso logo depois da
+contagem: "5 itens adicionados · coisa estranha ficou em Outros", "… · a e b
+ficaram em Outros" ou, de 3 em diante, "… · 3 ficaram em Outros"
+(`ListItemsHelper#add_items_notice` com `point_out_fallback`). Adição de um só
+item, histórico, habituais, widget e painel rápido não dizem nada sobre "Outros".
+Vale igual no Android.
+
 **Habituais:** `HabitualItem` guarda nomes escolhidos explicitamente por casa,
 com unicidade por `household_id` + `normalized_name`. Não é o dicionário nem o
 histórico. O painel recolhível fica abaixo de Comprar de novo; adicionar os
@@ -228,6 +237,11 @@ selecionados ou todos reaproveita `Household#add_item` e agrupa broadcasts, sem
 o limite de 30 nomes do campo de texto. Remover um habitual não altera itens
 da lista ou histórico. O refresh também atualiza `#habitual_items_list`; o
 formulário, o painel aberto e as seleções sobreviventes são preservados.
+A ação de destaque segue as caixas do aparelho: sem nada marcado é "Adicionar
+todos"; com N marcados passa a "Adicionar 1 selecionado"/"Adicionar N
+selecionados" (`habitual_selection_controller.js`; mesma regra no Android). Enviar
+sem marcar responde "Marque pelo menos um item."; marcados que já saíram da casa,
+"Os itens marcados não estão mais nos habituais."
 
 **Duas telas, navegação local:** a página tem dois espaços, `#add_screen`
 (Adicionar, a inicial: cabeçalho Alva/Nossa casa com menu ⋯, "Acabou de
@@ -235,7 +249,7 @@ adicionar", e embaixo, perto do polegar e do teclado, Comprar de novo, campo,
 dica de vírgula e Habituais recolhido — sem a lista) e `#list_screen` (Lista de
 compras: cabeçalho com busca visível e menu ⋯, resumo pendentes/comprados,
 Iniciar compras, categorias, edição, desfazer e Compra feita). O menu ⋯
-(`list_items/_menu`) reúne tema, cor, PDF (só na Lista) e Sair. A navegação inferior ("Adicionar" e "Lista" com `#list_counter` de
+(`list_items/_menu`) reúne tema, cor, PDF (só na Lista), Compras e Sair. A navegação inferior ("Adicionar" e "Lista" com `#list_counter` de
 pendentes) troca de tela no cliente (`screen_controller.js`), sem request. No
 celular ela é a mesma cápsula flutuante do Android (`FloatingNavigation`,
 variante A): 16px das laterais, 8px acima da área segura, raio `--radius-capsule`
@@ -263,16 +277,23 @@ linha sai daqui e o `#toast` de quem agiu oferece "Desfazer", que a reinsere
 "×": é um comprado que voltou, e removê-lo apagaria histórico em vez do add. No
 Android vale o mesmo (`AddScreenState#remove`, `RemoveItem`/`UndoRemove`, toast
 do host) e o painel rápido confirma com a categoria ("Leite adicionado em
-Laticínios") e oferece Desfazer por 3 s só para um nome criado. Enquanto se
+Laticínios") e oferece Desfazer por 3 s só para um nome criado. Na PWA a linha
+acompanha a lista viva (`recent_adds_controller.js`): some quando o item é
+arquivado ou removido, inclusive por outro aparelho, e volta se isso for
+desfeito. Um "×" que ainda assim chegue tarde responde "Este item não está mais
+na lista.", sem culpar outro aparelho. Enquanto se
 digita, `duplicate_hint_controller.js`
 avisa quais nomes já estão pendentes na lista (comparação sem acento/caixa via
 `text_plain.js`, o par de `TextNormalizer.plain`); é só uma dica, o servidor
 continua decidindo (e pega plurais que a dica não pega).
 
-**Busca na Lista:** campo e "Só pendentes" sempre visíveis. A lupa foca o campo
-sem limpar os filtros (`list_filter_controller.js`). No modo compras, o campo
-fica fixo próximo ao rodapé, com "Só pendentes" junto dele; sair do modo limpa os
-filtros e mantém a busca visível.
+**Busca na Lista:** fora do modo compras, campo e "Só pendentes" ficam sempre
+visíveis, e a lupa foca o campo sem limpar os filtros
+(`list_filter_controller.js`). No modo compras a busca fica recolhida: a lupa abre
+o campo já com foco e, tocada de novo, o recolhe e limpa o texto (uma busca
+recolhida nunca filtra). No lugar de "Só pendentes" há "Mostrar comprados (N)",
+descrito abaixo. Entrar e sair do modo limpam busca e filtros. A busca fixa no
+rodapé do modo compras foi abandonada com aprovação do usuário.
 
 **Iniciar compras:** botão no resumo da Lista (só com itens na lista viva, também
 quando todos já estão marcados) que a transforma em checklist. A preferência é do
@@ -282,17 +303,32 @@ gravado por `shopping_controller.js` e nunca transmitido. O servidor renderiza
 teclado) e `current_screen` passa a ser sempre `list`, sem mexer no cookie
 `screen`. Todo o resto é CSS em `application.css` (`.shopping-hide`,
 `.shopping-only`, navegação oculta): ficam só cabeçalho "Em compras" com resumo e
-"Sair das compras", categorias, checkbox + nome em linhas maiores, "Compra feita"
-e o toast com Desfazer. Como a marcação dos fragments de broadcast não depende do
+"Sair das compras", lupa, categorias, checkbox + nome em linhas maiores, "Compra
+feita" e o toast com Desfazer, que fica acima do rodapé e nunca o cobre. Como a marcação dos fragments de broadcast não depende do
 cookie, lista atualizada por outro aparelho nunca traz controles de volta. Com um
 formulário de correção aberto o botão fica `aria-disabled` com a dica "Salve ou
 cancele a edição" (e o foco vai para o campo), para não perder o rascunho. Em compras,
 cada categoria mostra quantos itens faltam ("2 restantes", "tudo pego"; fora de
-compras só aparece "x/y" quando algo já foi comprado), "Compra feita" fica fixo
-no rodapé, a tela fica acesa (Wake Lock API, pedido de novo ao voltar ao app) e
+compras só aparece "x/y" quando algo já foi comprado), a tela fica acesa (Wake Lock API, pedido de novo ao voltar ao app) e
 marcar vibra rapidamente quando o aparelho suporta. Iniciar
 e sair só mudam a tela: nada é alterado nos itens nem finalizado. Compra feita
 mantém o modo. `screen#show` ignora trocas de tela enquanto o modo está ativo.
+
+**Comprados fora do caminho em compras:** como no Android (#143), o modo abre
+mostrando só os pendentes. Com comprados na lista, o rodapé fixo é uma linha com
+"Mostrar comprados (N)", que alterna com "Ocultar comprados" na PWA, e "Compra
+feita". Essa escolha e a busca aberta são atributos de `#list_screen`
+(`data-bought-shown`, `data-search-open`), fora dos fragments, então broadcasts não
+as perdem. Uma seção toda comprada mantém o título com "tudo pego" enquanto
+faltar algo em outra.
+
+**Fim da compra (PWA e Android):** em compras e sem texto na busca aparece uma só
+mensagem. Sem pendentes, com comprados escondidos ainda por finalizar: "Tudo pego.
+Toque em Compra feita para fechar." Lista esvaziada durante o modo: "Tudo
+comprado. A lista está limpa.", com o botão "Sair das compras"; o modo continua
+até o toque, e desfazer a compra ou chegar item novo tira a mensagem. Com texto
+na busca e nada encontrado continua "Nenhum item encontrado."; entrar no modo com
+a lista já vazia mantém o texto neutro.
 
 **Marcar é otimista:** o toque na linha já mostra o estado pedido antes da
 resposta (`mutation_controller.js`). O botão da linha (`_row`) troca de
@@ -304,10 +340,23 @@ esconde as regiões vivas de dentro dela. Quem decide a aparência é o
 `aria-pressed` no CSS, então o desenho confirmado continua sendo o do servidor.
 Se a resposta falhar, o estado otimista é revertido antes do aviso. Um segundo
 toque na mesma ação em voo é um no-op silencioso (sem o falso erro "Aguarde a
-resposta…"); o aviso de espera só fica para uma tentativa anterior cujo
-resultado ainda é desconhecido. O lápis de edição não precisa de JS: o Turbo
+resposta…"); se uma tentativa anterior ainda tem resultado desconhecido, o toque
+não envia nada e só confere a lista de novo (ver "Erros de ação"). O lápis de edição não precisa de JS: o Turbo
 marca o `turbo-frame` da linha de `busy` enquanto o formulário de correção
 carrega, e o mesmo CSS escurece a linha.
+
+**Erros de ação (PWA):** resposta perdida ou 5xx não é falha confirmada, então o
+aviso nunca diz que não salvou, e nada é reenviado sozinho. `#mutation_status`
+(`mutation_controller.js`) é um cartão com fundo e borda de erro que ocupa espaço
+próprio acima do cabeçalho; enquanto ele aparece, o aviso de atualização da lista
+(`#list_refresh_status`) dá lugar: um cartão por vez. O texto diz o que ficou
+incerto: "Não deu para confirmar se sal grosso foi salvo. O texto continua no
+campo.", "Não deu para confirmar a marcação de presunto. Confira a lista." ou um
+genérico. "Fechar" existe sempre; "Tentar de novo", só onde repetir é inofensivo
+(formulários com `data-mutation-repeatable` e o campo de adicionar enquanto ainda
+tem o texto enviado), e confere a lista antes de reenviar. O cartão some no
+próximo envio ou quando uma atualização da lista dá certo, depois de no mínimo 5 s
+na tela para dar tempo de ler.
 
 **Tema:** escuro (padrão) e claro, alternados pelo item do menu ⋯ em cada tela e salvos
 por aparelho no cookie `theme` (`<html data-theme>` vem do servidor). As cores
@@ -346,6 +395,10 @@ anima — é assim que o teste de Compose não espera animação. Na PWA todo
 fim de `application.css`. `MotionTokensTest` (Rails) e `PwaThemeParityTest`
 (Android) cobram as duas coisas: duração tokenizada, easing tokenizado e o
 desligamento nos dois lados.
+
+**Compra feita, os textos:** na Lista, a ajuda do botão é "Guarda N itens no
+histórico para sugerir depois; pendentes continuam na lista." (ou "Guarda 1
+item…") e o toast, "Compra guardada no histórico", com Desfazer. Iguais no Android.
 
 **Desfazer:** remover um item e "Compra feita" não pedem confirmação; em vez disso
 a resposta HTTP (nunca o broadcast, então só o aparelho que agiu) preenche o
