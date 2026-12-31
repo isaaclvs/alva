@@ -251,6 +251,9 @@ class ShoppingScreensTest {
         openList()
         finishPurchase()
         waitForText("toast-message", "Compra guardada no histórico")
+        val layout = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithTag("toast-message").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layout) }
+        assertFalse("the toast is not cut", layout.single().isLineEllipsized(layout.single().lineCount - 1))
         assertEquals(listOf(pending.id), house.rows.map { it.id })
         assertEquals(bought.id, house.trips.values.single().single().id)
         compose.onNodeWithTag("finish-shopping").assertDoesNotExist()

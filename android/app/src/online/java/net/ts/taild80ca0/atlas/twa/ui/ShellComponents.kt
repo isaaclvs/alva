@@ -264,7 +264,8 @@ fun UndoToast(message: String, actionLabel: String, onAction: () -> Unit, modifi
         horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(message, style = AlvaTheme.type.bodySmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        // Two lines: "Compra guardada no histórico" does not fit in one beside the action on a phone.
+        Text(message, style = AlvaTheme.type.bodySmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false).testTag("toast-message"))
         Text("·", style = AlvaTheme.type.bodySmall, color = c.inkFaint)
         Text(
