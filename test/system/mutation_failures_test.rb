@@ -203,7 +203,7 @@ class MutationFailuresTest < ApplicationSystemTestCase
     assert_selector "##{dom_id(list_items(:milk))} .line-through", text: "Leite"
     click_on "Compra feita"
     assert_no_selector "#list_items", text: "Leite"
-    assert_text "Compra registrada"
+    assert_text "Compra guardada no histórico"
 
     make_next_request_fail(:network)
     click_button "Desfazer"

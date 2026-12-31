@@ -45,7 +45,7 @@ class UndoTest < ApplicationSystemTestCase
     click_on "Compra feita"
 
     assert_no_selector "#list_items", text: "Detergente"
-    within("#toast") { assert_selector "[role=status]", text: "Compra registrada" }
+    within("#toast") { assert_selector "[role=status]", text: "Compra guardada no histórico" }
     assert_equal 1, ShoppingTrip.count
 
     within("#toast") { click_button "Desfazer" }

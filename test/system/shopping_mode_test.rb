@@ -160,14 +160,14 @@ class ShoppingModeSystemTest < ApplicationSystemTestCase
 
     click_button "Compra feita"
 
-    assert_selector "#toast", text: "Compra registrada"
+    assert_selector "#toast", text: "Compra guardada no histórico"
     assert_selector "html[data-shopping-mode=on]"
     assert_no_selector "##{dom_id(list_items(:detergent))}"
     assert_button "Banana"
     assert_equal [ "Detergente" ], ShoppingTrip.last.list_items.pluck(:name)
     using_session(:shopping) do
       assert_no_selector "##{dom_id(list_items(:detergent))}"
-      assert_no_selector "#toast", text: "Compra registrada"
+      assert_no_selector "#toast", text: "Compra guardada no histórico"
     end
 
     click_button "Desfazer"

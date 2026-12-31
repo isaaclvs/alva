@@ -50,7 +50,7 @@ class ShoppingTripsControllerTest < ActionDispatch::IntegrationTest
 
     trip = ShoppingTrip.last
     assert_select "turbo-stream[action=update][target=toast]" do
-      assert_select "[role=status]", text: /Compra registrada/
+      assert_select "[role=status]", text: /Compra guardada no histórico/
       assert_select "form[action='#{shopping_trip_path(trip)}'] input[name=_method][value=delete]"
       assert_select "form[action='#{shopping_trip_path(trip)}'] button", text: "Desfazer"
     end

@@ -499,6 +499,17 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the finish hint says the bought items are kept in the history" do
+    get root_path
+    assert_select "#finish_shopping_hint",
+      text: "Guarda 1 item no histórico para sugerir depois; pendentes continuam na lista."
+
+    list_items(:milk).toggle_purchased!
+    get root_path
+    assert_select "#finish_shopping_hint",
+      text: "Guarda 2 itens no histórico para sugerir depois; pendentes continuam na lista."
+  end
+
   test "hides the finish shopping button when nothing was purchased" do
     list_items(:detergent).destroy!
     get root_path

@@ -111,7 +111,7 @@ class NavigationTest < ApplicationSystemTestCase
     assert_selector "#category_#{categories(:produce).id}", text: "Leite corrigido"
 
     click_on "Compra feita"
-    assert_text "Compra registrada"
+    assert_text "Compra guardada no histórico"
     assert_selector "#list_screen:not([hidden])"
     assert_not_equal "list_item_name", focused_element_id
   end

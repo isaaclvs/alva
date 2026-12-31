@@ -10,7 +10,7 @@ class ShoppingTripsController < ApplicationController
       format.turbo_stream do
         streams = [ list_refresh_stream ]
         streams << turbo_stream.update("toast", partial: "list_items/toast",
-          locals: { message: "Compra registrada", undo: { path: shopping_trip_path(trip), method: :delete } }) if trip
+          locals: { message: "Compra guardada no histórico", undo: { path: shopping_trip_path(trip), method: :delete } }) if trip
         render turbo_stream: streams
       end
       format.html { redirect_to root_path }
