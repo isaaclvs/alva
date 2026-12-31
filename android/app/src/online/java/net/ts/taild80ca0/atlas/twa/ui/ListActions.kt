@@ -75,7 +75,7 @@ class ListActions internal constructor(
             try {
                 when (val result = repository.execute(FinishShopping(observedItems))) {
                     is ActionResult.Success -> result.receipt.shoppingTripPublicId()?.let { tripId ->
-                        showToast(ToastMessage("Compra registrada", "Desfazer") {
+                        showToast(ToastMessage("Compra guardada no histórico", "Desfazer") {
                             val undone = repository.execute(UndoShopping(tripId))
                             if (undone !is ActionResult.Success) onFailure(OnlineMessages.failure(undone), null)
                         })

@@ -251,7 +251,7 @@ class ShoppingScreensTest {
         val pending = house.seed("Pão")
         openList()
         finishPurchase()
-        waitForText("toast-message", "Compra registrada")
+        waitForText("toast-message", "Compra guardada no histórico")
         assertEquals(listOf(pending.id), house.rows.map { it.id })
         assertEquals(bought.id, house.trips.values.single().single().id)
         compose.onNodeWithTag("finish-shopping").assertDoesNotExist()
@@ -268,8 +268,9 @@ class ShoppingScreensTest {
         openList()
         press("start-shopping")
         compose.onAllNodesWithTag("finish-shopping").assertCountEquals(1)
+        compose.onNodeWithText("Guarda", substring = true).assertDoesNotExist()
         press("finish-shopping")
-        waitForText("toast-message", "Compra registrada")
+        waitForText("toast-message", "Compra guardada no histórico")
         compose.onNodeWithTag("exit-shopping").assertExists()
         compose.onNodeWithTag("finish-shopping").assertDoesNotExist()
         press("toast-undo")
@@ -388,7 +389,7 @@ class ShoppingScreensTest {
         press("finish-shopping")
         assertEquals(1, calls.get())
         release.complete(Unit)
-        waitForText("toast-message", "Compra registrada")
+        waitForText("toast-message", "Compra guardada no histórico")
         assertEquals(1, house.trips.size)
     }
 

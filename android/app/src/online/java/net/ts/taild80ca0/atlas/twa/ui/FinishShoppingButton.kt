@@ -29,12 +29,15 @@ internal fun FinishShoppingAction(
     }
 }
 
+internal fun finishHelp(purchased: Int) =
+    "Guarda $purchased ${if (purchased == 1) "item" else "itens"} no histórico para sugerir depois; pendentes continuam na lista."
+
 @Composable
 internal fun FinishShoppingButton(purchased: Int, enabled: Boolean, onClick: () -> Unit) {
     val colors = AlvaTheme.colors
     Column(Modifier.fillMaxWidth().padding(top = AlvaSpacing.sm, bottom = AlvaSpacing.lg)) {
         FinishShoppingAction(enabled, onClick, Modifier.fillMaxWidth())
-        Text("Arquiva $purchased ${if (purchased == 1) "item comprado" else "itens comprados"}; pendentes continuam na lista.",
+        Text(finishHelp(purchased),
             style = AlvaTheme.type.caption, color = colors.inkFaint, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = AlvaSpacing.sm))
     }
