@@ -2,10 +2,18 @@
   <% if groups.empty? %>
     <div class="list-empty py-16 text-center">
       <p class="text-4xl" aria-hidden="true">🛒</p>
-      <p class="mt-3 text-ink-soft">Nada na lista por enquanto.</p>
-      <p class="shopping-only mt-1 text-sm text-ink-faint">Toque em Sair das compras para voltar.</p>
-      <button type="button" class="shopping-hide mt-3 text-sm font-semibold text-accent-strong underline underline-offset-4"
-              data-action="screen#show" data-screen-screen-param="add">Adicionar itens</button>
+      <div class="list-empty-plain">
+        <p class="mt-3 text-ink-soft">Nada na lista por enquanto.</p>
+        <p class="shopping-only mt-1 text-sm text-ink-faint">Toque em Sair das compras para voltar.</p>
+        <button type="button" class="shopping-hide mt-3 text-sm font-semibold text-accent-strong underline underline-offset-4"
+                data-action="screen#show" data-screen-screen-param="add">Adicionar itens</button>
+      </div>
+      <%# Shown instead when this checklist had items (shopping_controller.js). %>
+      <div class="list-empty-done">
+        <p class="mt-3 text-ink-soft">Tudo comprado. A lista está limpa.</p>
+        <button type="button" class="mt-4 min-h-12 rounded-control bg-accent px-6 text-base font-semibold text-accent-ink active:opacity-80"
+                data-action="shopping#exit">Sair das compras</button>
+      </div>
     </div>
   <% end %>
 

@@ -1,15 +1,13 @@
 require "application_system_test_case"
 
 class PurchaseUndoTest < ApplicationSystemTestCase
-  test "undo brings back an item hidden by the pending filter only on the acting device" do
+  test "undo brings back an item that left the checklist only on the acting device" do
     using_session(:other_shopper) do
       visit_list
       connect_turbo_cable_stream_sources
     end
     visit_list
     click_button "Iniciar compras"
-    open_search
-    check "Só pendentes"
     click_button "Leite"
     assert_no_button "Leite"
     within("#toast") { assert_text "Leite marcado" }
@@ -19,7 +17,7 @@ class PurchaseUndoTest < ApplicationSystemTestCase
     end
     within("#toast") { click_button "Desfazer" }
     assert_button "Leite"
-    assert_checked_field "Só pendentes"
+    assert_button "Mostrar comprados (1)"
     assert_selector 'html[data-shopping-mode="on"]'
     assert_no_button "Desfazer"
     using_session(:other_shopper) do
@@ -41,6 +39,7 @@ class PurchaseUndoTest < ApplicationSystemTestCase
       click_button "Desfazer"
     end
     assert_selector "##{dom_id(coffee)} button[aria-pressed=false]"
-    assert_selector "##{dom_id(list_items(:milk))} button[aria-pressed=true]"
+    assert_no_button "Leite"
+    assert list_items(:milk).reload.purchased?
   end
 end

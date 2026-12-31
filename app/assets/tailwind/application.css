@@ -166,14 +166,23 @@ html[data-shopping-mode="on"] .shopping-check {
   width: var(--size-check-shopping);
   height: var(--size-check-shopping);
 }
-/* The focused checklist has no navigation; keep the old room at the bottom. */
-html[data-shopping-mode="on"] #list_screen { padding-bottom: calc(var(--spacing) * 28); }
-/* The fixed search occupies the lower edge in the focused checklist. */
-
-/* Leave room above the fixed search for local feedback. */
-html[data-shopping-mode="on"] #toast {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+/* The checklist has no navigation: its footer is one line with "Mostrar
+   comprados" and "Compra feita", pinned below the scrolling rows, and the toast
+   sits above it. */
+html[data-shopping-mode="on"] {
+  --shopping-footer: calc(env(safe-area-inset-bottom) + var(--spacing) * 18);
 }
+html[data-shopping-mode="on"] #list_screen { position: relative; padding-bottom: calc(env(safe-area-inset-bottom) + var(--spacing) * 4); }
+html[data-shopping-mode="on"] #list_screen:has(#list_finish:not([hidden])) { padding-bottom: var(--shopping-footer); }
+html[data-shopping-mode="on"] #toast { padding-bottom: calc(var(--shopping-footer) + var(--spacing) * 2); }
+/* What list_filter_controller.js decides, also right before it runs: the
+   search is folded and the bought rows are out of the way. */
+html[data-shopping-mode="on"] #list_screen:not([data-search-open]) #list_search_panel,
+html[data-shopping-mode="on"] #list_screen:not([data-bought-shown]) #list_items li[data-purchased="true"] { display: none; }
+/* One empty state at a time: the list was emptied while shopping, or it was
+   already empty. */
+html:not([data-shopping-mode="on"][data-shopping-had-items]) .list-empty-done,
+html[data-shopping-mode="on"][data-shopping-had-items] .list-empty-plain { display: none; }
 
 /* The bottom navigation is the floating capsule the Android app already ships
    (`FloatingNavigation`, variant A) on phones; the desktop block below keeps
@@ -224,16 +233,6 @@ html[data-color="pink"] .navigation-items > button[aria-current="page"] {
   background-color: var(--color-accent-soft);
 }
 
-html[data-shopping-mode="on"] #list_search_panel > .relative {
-  position: fixed;
-  bottom: calc(env(safe-area-inset-bottom) + 1rem);
-  left: 1rem;
-  right: 1rem;
-  max-width: var(--container-search);
-  margin-inline: auto;
-  z-index: 20;
-  box-shadow: var(--shadow-float);
-}
 .shopping-category > ul { border: 0; background: transparent; border-radius: 0; }
 
 /* The approved app prototype: a quieter frame, flat aisles and a distinct
@@ -343,14 +342,14 @@ li:has(> turbo-frame[aria-busy="true"]) {
 }
 html[data-shopping-mode="on"] #list_summary > [role="progressbar"] { display: block; }
 html[data-shopping-mode="on"] .list-brand-row { margin-bottom: calc(var(--spacing) * 4); }
-/* "Compra feita" stays in reach at the bottom of the scrolling list, above the
-   fixed search. It is the last block, so the end of the list still clears it;
-   the scroll padding does the same for a row reached with the keyboard. */
-html[data-shopping-mode="on"] .list-finish { position: sticky; bottom: 0; z-index: 1; background: var(--color-canvas); }
-html[data-shopping-mode="on"] #list_items { scroll-padding-bottom: calc(var(--spacing) * 20); }
+/* The footer hangs from the screen, not from the scrolling list it is rendered
+   in, so it is at the bottom of a short list too and never covers a row. */
+html[data-shopping-mode="on"] .list-finish {
+  position: absolute; inset-inline: 0; bottom: 0; margin: 0 auto;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 5) calc(env(safe-area-inset-bottom) + var(--spacing) * 4);
+}
 /* The room goes to the rows; the button still points at it as its description. */
 html[data-shopping-mode="on"] #finish_shopping_hint { display: none; }
-html[data-shopping-mode="on"] #list_search_panel > .relative { background: var(--color-surface); border-radius: var(--radius-control); }
 
 /* The bottom navigation floats as the capsule the Android app already ships
    (`FloatingNavigation`, variant A): a `surface` pill over the canvas, the

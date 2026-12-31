@@ -3,6 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 const COOKIE_NAME = "shopping_mode"
 const COOKIE_MAX_AGE = 60 * 60 * 24
 const SCREEN_COOKIE = "screen"
+const HAD_ITEMS_KEY = "alva.shopping.had_items"
 const EDITING_FORM = "#list_items form[data-list-refresh-correction]"
 
 // "Iniciar compras": the list screen as a checklist. The mode is a device
@@ -16,9 +17,13 @@ export default class extends Controller {
   connect() {
     // The start button lives in the summary, which broadcasts replace, so the
     // "an edit is open" state is re-synced on every change of the page.
-    this.observer = new MutationObserver(() => this.syncEditing())
+    this.observer = new MutationObserver(() => {
+      this.syncEditing()
+      this.syncHadItems()
+    })
     this.observer.observe(this.element, { childList: true, subtree: true })
     this.syncEditing()
+    this.syncHadItems()
 
     // In the store the phone sits in one hand between ticks: keep the screen
     // on, and confirm each tick with a short buzz.
@@ -74,6 +79,9 @@ export default class extends Controller {
     document.cookie = `${SCREEN_COOKIE}=list; Max-Age=${60 * 60 * 24 * 365}; Path=/; SameSite=Lax`
     document.documentElement.dataset.shoppingMode = "on"
 
+    this.syncHadItems()
+    this.dispatch("started")
+
     // The list is for tapping, not typing.
     const focused = document.activeElement
     if (focused?.matches("input, select, textarea")) focused.blur()
@@ -85,11 +93,25 @@ export default class extends Controller {
   exit() {
     document.cookie = `${COOKIE_NAME}=; Max-Age=0; Path=/; SameSite=Lax`
     delete document.documentElement.dataset.shoppingMode
+    this.syncHadItems()
     this.releaseWakeLock()
     this.dispatch("exited")
     window.scrollTo({ top: 0 })
     const next = this.hasStartTarget ? this.startTarget : document.getElementById("list_screen_title")
     next.focus()
+  }
+
+  // An empty checklist that had items is a finished one ("Tudo comprado"); one
+  // that opened empty is just an empty list. Kept for the tab, so a reload in
+  // the middle of it says the same thing.
+  syncHadItems() {
+    if (!this.active) {
+      delete document.documentElement.dataset.shoppingHadItems
+      sessionStorage.removeItem(HAD_ITEMS_KEY)
+      return
+    }
+    if (document.querySelector("#list_items li")) sessionStorage.setItem(HAD_ITEMS_KEY, "true")
+    if (sessionStorage.getItem(HAD_ITEMS_KEY)) document.documentElement.dataset.shoppingHadItems = "true"
   }
 
   syncEditing() {

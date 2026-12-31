@@ -54,7 +54,7 @@
     </div>
   </section>
 
-  <section id="list_screen" aria-labelledby="list_screen_title" class="shopping-screen" data-controller="list-filter" data-action="shopping:exited@window->list-filter#reset"
+  <section id="list_screen" aria-labelledby="list_screen_title" class="shopping-screen" data-controller="list-filter" data-action="shopping:started@window->list-filter#reset shopping:exited@window->list-filter#reset"
            data-screen-target="panel" data-screen-name="list" <%= "hidden" unless screen == "list" %>>
     <header class="list-screen-header sticky top-0 z-10 bg-canvas px-4 pt-5 pb-3">
       <div class="list-brand-row mb-5 flex items-center gap-2.5">
@@ -67,7 +67,7 @@
         <h1 id="list_screen_title" tabindex="-1" class="shopping-hide text-title font-semibold">Lista de compras</h1>
         <h1 id="shopping_title" tabindex="-1" class="shopping-only text-title font-semibold" data-shopping-target="title">Em compras</h1>
         <div class="flex items-center gap-1">
-          <button type="button" title="Buscar" aria-label="Buscar" aria-controls="list_search_panel" aria-expanded="true"
+          <button type="button" title="Buscar" aria-label="Buscar" aria-controls="list_search_panel" aria-expanded="<%= !shopping_mode? %>"
                   class="grid size-10 shrink-0 place-items-center rounded-full text-ink-soft active:bg-surface-2 aria-expanded:bg-surface-2 aria-expanded:text-ink"
                   data-list-filter-target="toggle" data-action="list-filter#toggle">
             <svg class="size-icon-bar" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" aria-hidden="true">
@@ -88,7 +88,8 @@
           <button type="button" aria-label="Limpar busca" title="Limpar busca" hidden data-list-filter-target="clear"
                   data-action="list-filter#clear" class="absolute inset-y-0 right-0 w-11 text-ink-soft">×</button>
         </div>
-        <div class="list-filter-options flex items-center justify-between gap-3"><label class="flex min-h-[var(--size-touch)] shrink-0 items-center gap-2 text-sm text-ink-soft">
+        <%# While shopping this choice is "Mostrar comprados", by Compra feita. %>
+        <div class="shopping-hide list-filter-options flex items-center justify-between gap-3"><label class="flex min-h-[var(--size-touch)] shrink-0 items-center gap-2 text-sm text-ink-soft">
           <input type="checkbox" role="switch" data-list-filter-target="pending" data-action="change->list-filter#apply" class="pending-switch">
           Só pendentes
         </label></div>

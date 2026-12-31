@@ -8,6 +8,7 @@ class ListFilterTest < ApplicationSystemTestCase
   test "search ignores accents and case and preserves the query when toggling" do
     visit_list
     click_button "Iniciar compras"
+    click_button "Mostrar comprados (1)"
     open_search
     fill_in "Buscar na lista", with: "CAFE"
     assert_button "Café moído"
@@ -27,17 +28,18 @@ class ListFilterTest < ApplicationSystemTestCase
     assert_equal "list_search", focused_element_id
   end
 
-  test "only pending combines with search and exiting resets local filters" do
+  test "hidden bought rows combine with search and exiting resets local filters" do
     visit_list
-    click_button "Iniciar compras"
-    open_search
     check "Só pendentes"
+    click_button "Iniciar compras"
+    assert_no_field "Só pendentes"
+    open_search
     assert_no_button "Detergente"
     fill_in "Buscar na lista", with: "café"
     click_button "Café moído"
     assert_no_button "Café moído"
     assert_text "Nenhum item encontrado."
-    uncheck "Só pendentes"
+    click_button "Mostrar comprados (2)"
     assert_button "Café moído"
     click_button "Sair das compras"
     assert_field "Buscar na lista", with: "", visible: :all
@@ -74,17 +76,33 @@ class ListFilterTest < ApplicationSystemTestCase
     click_button "Limpar busca"
     assert_button "Leite"
   end
-  test "shopping search is near the bottom without covering the pending filter" do
+  test "shopping folds the search behind the magnifier and broadcasts keep it as it is" do
     visit_list
+    connect_turbo_cable_stream_sources
     assert_field "Buscar na lista"
     click_button "Iniciar compras"
-    assert_field "Buscar na lista"
-    check "Só pendentes"
-    assert_checked_field "Só pendentes"
-    position = page.evaluate_script("document.getElementById('list_search').getBoundingClientRect().top / window.innerHeight")
-    assert_operator position, :>, 0.6
+    assert_no_field "Buscar na lista"
+    assert_selector "button[aria-label=Buscar][aria-expanded=false]"
+
+    open_search
+    assert_equal "list_search", focused_element_id
+    fill_in "Buscar na lista", with: "caf"
+    households(:home).add_item("Café solúvel")
+    assert_button "Café solúvel"
+    assert_field "Buscar na lista", with: "caf"
+    assert_equal "list_search", focused_element_id
+    assert_no_button "Leite"
+
+    click_button "Buscar"
+    assert_no_field "Buscar na lista"
+    assert_button "Leite"
+
+    visit root_path
+    assert_no_field "Buscar na lista"
+    assert_selector "button[aria-label=Buscar][aria-expanded=false]"
     click_button "Sair das compras"
     assert_field "Buscar na lista"
+    assert_field "Só pendentes"
   end
   test "pending switch can be changed with the keyboard" do
     visit_list

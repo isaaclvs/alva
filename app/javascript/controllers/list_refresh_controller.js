@@ -340,6 +340,7 @@ export default class extends Controller {
     const submittedRow = this.togglingRow && Date.now() - this.togglingRow.at < ROW_FOCUS_WINDOW_MS ? this.togglingRow.id : null
     const toggledRowId = submittedRow || (activeElement?.matches?.("#list_items button[aria-pressed]") ? activeElement.closest("li")?.id : null)
     this.togglingRow = null
+    const rowIds = toggledRowId ? Array.from(document.querySelectorAll("#list_items li"), (row) => row.id) : []
     const correctionForms = Array.from(document.querySelectorAll("#list_items turbo-frame form[data-list-refresh-correction]"))
       .filter((form) => targets.some((target) => target.contains(form)) && !this.submittedCorrectionForms?.has(form))
 
@@ -359,14 +360,22 @@ export default class extends Controller {
 
     targets.forEach((target) => target.replaceWith(fragment))
     if (toggledRowId) {
-      if (document.activeElement === document.body) {
-        document.querySelector(`#${CSS.escape(toggledRowId)} button[aria-pressed]`)?.focus({ preventScroll: true })
-      }
+      if (document.activeElement === document.body) this.focusRow(toggledRowId, rowIds)
     } else if (activeElement?.isConnected && document.activeElement !== activeElement) {
       activeElement.focus({ preventScroll: true })
       if (selectionStart !== null && typeof activeElement.setSelectionRange === "function") {
         activeElement.setSelectionRange(selectionStart, selectionEnd)
       }
+    }
+  }
+
+  // While shopping a ticked row leaves the checklist, so the focus goes on to
+  // the next one still there, or back to the previous.
+  focusRow(id, rowIds) {
+    const index = rowIds.indexOf(id)
+    for (const candidate of [id, ...rowIds.slice(index + 1), ...rowIds.slice(0, Math.max(index, 0)).reverse()]) {
+      const button = document.querySelector(`#${CSS.escape(candidate)} button[aria-pressed]`)
+      if (button?.checkVisibility()) return button.focus({ preventScroll: true })
     }
   }
 
