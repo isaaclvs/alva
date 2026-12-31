@@ -123,7 +123,7 @@ Instalações sem senha devem permanecer restritas à rede de confiança.
 
 ## APK Android
 
-O app nativo está na versão 2.0.7. Instale o
+O app nativo está na versão 2.0.8. Instale o
 [APK do Alva](https://atlas.taild80ca0.ts.net/downloads/Alva-2.0.8.apk)
 diretamente no Android, sem Play Store. Ao abrir o arquivo, o Android pode pedir
 permissão para instalar aplicativos dessa origem. O app usa a mesma lista da PWA
