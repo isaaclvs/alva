@@ -59,7 +59,7 @@ class AddScreenTest {
     @Test fun habitualPanelCreatesSelectsAddsAndRemovesWithoutChangingRecentAdds() {
         launch()
         clickHabitual("habitual-toggle")
-        compose.onNodeWithText("Ainda não há itens habituais salvos.").assertExists()
+        compose.onNodeWithText("Salve o que vocês sempre compram e adicione tudo de uma vez.").assertExists()
         compose.onNodeWithTag("habitual-name").performScrollTo().performTextInput("Café")
         clickHabitual("habitual-save")
         waitForText("habitual-feedback", "Café salvo nos habituais")
@@ -75,6 +75,28 @@ class AddScreenTest {
         waitForText("habitual-feedback", "Café removido dos habituais")
         assertEquals(1, house.rows.size)
         assertTrue(house.habituals.isEmpty())
+    }
+
+    @Test fun theHabitualButtonCountsTheMarkedAndNamesWhatIsWrongWithTheSelection() {
+        house.habituals += SnapshotFixtures.habitual(java.util.UUID.randomUUID().toString(), "Café")
+        house.habituals += SnapshotFixtures.habitual(java.util.UUID.randomUUID().toString(), "Arroz")
+        launch()
+        clickHabitual("habitual-toggle")
+        compose.onNodeWithTag("habitual-add-selected").assertTextEquals("Adicionar selecionados")
+        clickHabitual("habitual-add-selected")
+        waitForText("habitual-feedback", "Marque pelo menos um item.")
+        assertTrue(house.sent.isEmpty())
+        clickHabitual("habitual-select-Café")
+        compose.onNodeWithTag("habitual-add-selected").assertTextEquals("Adicionar 1 selecionado")
+        clickHabitual("habitual-select-Arroz")
+        compose.onNodeWithTag("habitual-add-selected").assertTextEquals("Adicionar 2 selecionados")
+
+        // The other phone removed one before this list was read again.
+        house.habituals.removeAll { it.getString("name") == "Café" }
+        clickHabitual("habitual-add-selected")
+        waitForText("habitual-feedback", "Os itens marcados não estão mais nos habituais.")
+        assertTrue(house.rows.isEmpty())
+        compose.onNodeWithTag("habitual-add-selected").assertTextEquals("Adicionar 1 selecionado")
     }
 
     @Test fun habitualDraftSelectionAndPanelSurviveRefreshAndNavigationAndFailuresKeepText() {

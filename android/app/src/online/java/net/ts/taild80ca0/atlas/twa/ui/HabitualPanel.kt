@@ -52,7 +52,7 @@ internal fun HabitualPanel(state: HabitualPanelState, habits: List<SnapshotHabit
                         decorationBox = { field -> Box { if (state.draft.isEmpty()) Text("Ex.: café", color = colors.inkFaint, style = AlvaTheme.type.bodySmall); field() } })
                     HabitualButton("Salvar", !state.busy, "habitual-save", false, state::create)
                 }
-                if (habits.isEmpty()) Text("Ainda não há itens habituais salvos.", color = colors.inkFaint, style = AlvaTheme.type.bodySmall)
+                if (habits.isEmpty()) Text("Salve o que vocês sempre compram e adicione tudo de uma vez.", color = colors.inkFaint, style = AlvaTheme.type.bodySmall)
                 habits.sortedWith(compareBy({ it.normalizedName }, { it.publicId })).forEach { habit ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val checked = habit.publicId in state.selected
@@ -77,14 +77,22 @@ internal fun HabitualPanel(state: HabitualPanelState, habits: List<SnapshotHabit
                     }
                 }
                 if (habits.isNotEmpty()) {
-                    HabitualButton("Adicionar selecionados", !state.busy, "habitual-add-selected", true, { state.add(false) }, Modifier.fillMaxWidth())
-                    HabitualButton("Adicionar todos", !state.busy, "habitual-add-all", false, { state.add(true) }, Modifier.fillMaxWidth())
+                    // The accent follows what the next tap most likely is: all of them, until something is marked.
+                    val marked = habits.count { it.publicId in state.selected }
+                    HabitualButton(addSelectedLabel(marked), !state.busy, "habitual-add-selected", marked > 0, { state.add(false) }, Modifier.fillMaxWidth())
+                    HabitualButton("Adicionar todos", !state.busy, "habitual-add-all", marked == 0, { state.add(true) }, Modifier.fillMaxWidth())
                 }
                 state.message?.let { Text(it, color = colors.inkSoft, style = AlvaTheme.type.caption,
                     modifier = Modifier.testTag("habitual-feedback").semantics { liveRegion = LiveRegionMode.Polite }) }
             }
         }
     }
+}
+
+internal fun addSelectedLabel(marked: Int) = when (marked) {
+    0 -> "Adicionar selecionados"
+    1 -> "Adicionar 1 selecionado"
+    else -> "Adicionar $marked selecionados"
 }
 
 @Composable

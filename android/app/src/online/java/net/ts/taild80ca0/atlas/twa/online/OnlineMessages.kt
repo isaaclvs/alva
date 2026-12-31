@@ -26,7 +26,7 @@ object OnlineMessages {
                 InvalidAction.ITEM_NOT_FOUND -> "Este item não está mais na lista."
                 InvalidAction.INVALID_NAME -> "Digite um nome para o item."
                 InvalidAction.CATEGORY_NOT_FOUND -> "Escolha uma categoria válida."
-                InvalidAction.NO_HABITUALS -> "Selecione hábitos válidos desta casa"
+                InvalidAction.NO_HABITUALS -> "Marque pelo menos um item."
                 InvalidAction.NO_PURCHASED_ITEMS -> "Marque itens comprados para finalizar a compra."
             }
             is ActionResult.Success -> ""

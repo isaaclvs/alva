@@ -195,7 +195,9 @@ class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
                 val payload = command.getJSONObject("payload")
                 val ids = payload.optJSONArray("public_ids")
                 val selected = habituals.filter { habit -> ids == null || (0 until ids.length()).any { ids.getString(it) == habit.getString("public_id") } }
-                if (selected.isEmpty()) receipt(id, ReceiptStatus.REJECTED, error = "no_habituals")
+                // Like Rails: one id that is not a habitual any more refuses the whole selection.
+                if (ids != null && selected.size < ids.length()) receipt(id, ReceiptStatus.REJECTED, error = "not_found")
+                else if (selected.isEmpty()) receipt(id, ReceiptStatus.REJECTED, error = "no_habituals")
                 else addItems(id, JSONArray(selected.map { habit ->
                     JSONObject().put("public_id", java.util.UUID.randomUUID().toString()).put("name", habit.getString("name")).also { entry ->
                         rows.firstOrNull { it.name == habit.getString("name") && it.status == "purchased" }?.let {

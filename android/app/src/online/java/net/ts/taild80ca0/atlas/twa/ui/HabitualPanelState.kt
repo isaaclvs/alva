@@ -40,7 +40,7 @@ class HabitualPanelState(private val repository: OnlineRepository, private val s
     }
 
     fun add(all: Boolean) {
-        if (!all && selected.isEmpty()) { message = "Selecione hábitos válidos desta casa"; return }
+        if (!all && selected.isEmpty()) { message = OnlineMessages.failure(ActionResult.Invalid(InvalidAction.NO_HABITUALS)); return }
         perform(AddHabituals(if (all) null else selected.toList())) {
             val items = it.receipt.addedItems()
             val added = items.count { item -> item.outcome != AddOutcome.DUPLICATE }
@@ -58,7 +58,7 @@ class HabitualPanelState(private val repository: OnlineRepository, private val s
                     is ActionResult.Success -> success(result)
                     is ActionResult.Refused -> when (result.code) {
                         "no_habituals" -> "Ainda não há itens habituais salvos"
-                        "not_found" -> "Selecione hábitos válidos desta casa"
+                        "not_found" -> "Os itens marcados não estão mais nos habituais."
                         else -> OnlineMessages.failure(result, keepsText = true)
                     }
                     else -> OnlineMessages.failure(result, keepsText = true)
