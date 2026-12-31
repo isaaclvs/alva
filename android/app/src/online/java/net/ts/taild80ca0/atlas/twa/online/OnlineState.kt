@@ -2,6 +2,7 @@ package net.ts.taild80ca0.atlas.twa.online
 
 import net.ts.taild80ca0.atlas.twa.data.list.ItemStatus
 import net.ts.taild80ca0.atlas.twa.data.list.ListItem
+import net.ts.taild80ca0.atlas.twa.data.matching.ItemCategorizer
 import net.ts.taild80ca0.atlas.twa.data.matching.TextNormalizer
 import net.ts.taild80ca0.atlas.twa.sync.ServerSnapshot
 
@@ -73,4 +74,16 @@ fun ServerSnapshot.suggestionNames(): List<String> {
 fun ServerSnapshot.categoryLabel(itemPublicId: String, fallback: String = "Sem categoria"): String {
     val item = listItems.firstOrNull { it.publicId == itemPublicId }
     return categories.firstOrNull { it.publicId == item?.categoryPublicId }?.name ?: fallback
+}
+
+/**
+ * True when the list just read from the server has [itemPublicId] in "Outros", the category of the names the
+ * dictionary does not know. False when nobody can tell: the last read failed (the list on screen may be older than
+ * the command, and a revived item may have changed category since) or the item is not on it.
+ */
+fun OnlineState.isInFallbackCategory(itemPublicId: String): Boolean {
+    val ready = this as? OnlineState.Ready ?: return false
+    if (ready.problem != null) return false
+    val item = ready.snapshot.listItems.firstOrNull { it.publicId == itemPublicId } ?: return false
+    return ready.snapshot.categories.any { it.publicId == item.categoryPublicId && it.name == ItemCategorizer.FALLBACK_CATEGORY }
 }

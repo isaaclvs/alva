@@ -17,6 +17,7 @@ import net.ts.taild80ca0.atlas.twa.sync.ReceiptStatus
 import net.ts.taild80ca0.atlas.twa.sync.SnapshotFixtures
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -486,17 +487,48 @@ class OnlineRepositoryTest {
 
     @Test fun oneNameGetsItsOwnSentenceLikeThePwa() {
         val label = { _: AddedItem -> "Laticínios" }
-        assertEquals("Leite adicionado em Laticínios", OnlineMessages.addFeedback(listOf(added("Leite", AddOutcome.CREATED)), label))
-        assertEquals("Leite voltou para a lista", OnlineMessages.addFeedback(listOf(added("Leite", AddOutcome.REVIVED)), label))
-        assertEquals("Leite já está na lista", OnlineMessages.addFeedback(listOf(added("Leite", AddOutcome.DUPLICATE)), label))
+        assertEquals("Leite adicionado em Laticínios", OnlineMessages.addFeedback(listOf(added("Leite", AddOutcome.CREATED)), categoryOf = label))
+        assertEquals("Leite voltou para a lista", OnlineMessages.addFeedback(listOf(added("Leite", AddOutcome.REVIVED)), categoryOf = label))
+        assertEquals("Leite já está na lista", OnlineMessages.addFeedback(listOf(added("Leite", AddOutcome.DUPLICATE)), categoryOf = label))
     }
 
     @Test fun severalNamesGetTheSummary() {
         val label = { _: AddedItem -> "Laticínios" }
         assertEquals("2 itens adicionados · Leite já estava na lista", OnlineMessages.addFeedback(
-            listOf(added("Pão", AddOutcome.CREATED), added("Café", AddOutcome.REVIVED), added("Leite", AddOutcome.DUPLICATE)), label))
+            listOf(added("Pão", AddOutcome.CREATED), added("Café", AddOutcome.REVIVED), added("Leite", AddOutcome.DUPLICATE)), categoryOf = label))
         assertEquals("Nada adicionado · Leite e Pão já estavam na lista", OnlineMessages.addFeedback(
-            listOf(added("Leite", AddOutcome.DUPLICATE), added("Pão", AddOutcome.DUPLICATE)), label))
+            listOf(added("Leite", AddOutcome.DUPLICATE), added("Pão", AddOutcome.DUPLICATE)), categoryOf = label))
+    }
+
+    @Test fun severalNamesSayWhichOnesLandedInOutrosRightAfterTheCount() {
+        val label = { _: AddedItem -> "Outros" }
+        val items = listOf("a", "b", "c").map { added(it, AddOutcome.CREATED) } + added("Leite", AddOutcome.DUPLICATE)
+        assertEquals("3 itens adicionados · a ficou em Outros · Leite já estava na lista",
+            OnlineMessages.addFeedback(items, listOf("a"), label))
+        assertEquals("3 itens adicionados · a e b ficaram em Outros · Leite já estava na lista",
+            OnlineMessages.addFeedback(items, listOf("a", "b"), label))
+        assertEquals("3 itens adicionados · 3 ficaram em Outros · Leite já estava na lista",
+            OnlineMessages.addFeedback(items, listOf("a", "b", "c"), label))
+        assertEquals("a adicionado em Outros", OnlineMessages.addFeedback(items.take(1), listOf("a"), label))
+        // The history and the widget read the same receipt without that part.
+        assertEquals("3 itens adicionados · Leite já estava na lista", OnlineMessages.added(items))
+    }
+
+    @Test fun outrosIsOnlyKnownFromAListReadAfterTheCommand() = runBlocking {
+        val bought = house.seed("Cola", status = "purchased", category = SnapshotFixtures.OTHERS)
+        repository.refresh()
+        repository.execute(AddItems(listOf("Leite", "Grampo")))
+        val milk = house.named("Leite").single().id
+        val staple = house.named("Grampo").single().id
+        assertTrue(repository.state.value.isInFallbackCategory(staple))
+        assertFalse(repository.state.value.isInFallbackCategory(milk))
+        assertFalse(repository.state.value.isInFallbackCategory("not-on-the-list"))
+
+        house.snapshotSteps += Step.ServerError
+        assertTrue(repository.execute(AddItems(listOf("Cola", "Clipe"))) is ActionResult.Success)
+        // The list on screen still has the bought item's old category: it proves nothing about the revived one.
+        assertFalse(repository.state.value.isInFallbackCategory(bought.id))
+        assertFalse(repository.state.value.isInFallbackCategory(house.named("Clipe").single().id))
     }
 
     @Test fun theDuplicateHintReadsLikeThePwa() {

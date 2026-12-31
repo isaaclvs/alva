@@ -91,6 +91,7 @@ import net.ts.taild80ca0.atlas.twa.online.RemoveItem
 import net.ts.taild80ca0.atlas.twa.online.UndoRemove
 import net.ts.taild80ca0.atlas.twa.online.addedItems
 import net.ts.taild80ca0.atlas.twa.online.categoryLabel
+import net.ts.taild80ca0.atlas.twa.online.isInFallbackCategory
 import net.ts.taild80ca0.atlas.twa.online.liveItems
 import net.ts.taild80ca0.atlas.twa.online.suggestionNames
 import net.ts.taild80ca0.atlas.twa.sync.ServerSnapshot
@@ -203,13 +204,17 @@ class AddScreenState internal constructor(
                         val rest = ItemNameSplitter.rest(submitted)
                         if (submitted != null) draft = draftAfter(submitted, rest)
                         val added = result.receipt.addedItems()
-                        val snapshot = (repository.state.value as? OnlineState.Ready)?.snapshot
+                        // The receipt has no category; the list was already read again before execute() returned.
+                        val state = repository.state.value
+                        val snapshot = (state as? OnlineState.Ready)?.snapshot
+                        val fresh = added.filter { it.outcome != AddOutcome.DUPLICATE }.distinctBy { it.itemPublicId }
+                        val unknown = fresh.filter { state.isInFallbackCategory(it.itemPublicId) }
                         say(
                             OnlineMessages.withRest(
-                                OnlineMessages.addFeedback(added) { snapshot?.categoryLabel(it.itemPublicId) ?: NO_CATEGORY }, rest),
-                            if (added.any { it.outcome != AddOutcome.DUPLICATE }) AddFeedback.Tone.Added else AddFeedback.Tone.Already,
+                                OnlineMessages.addFeedback(added, unknown.map { it.name }) { snapshot?.categoryLabel(it.itemPublicId) ?: NO_CATEGORY }, rest),
+                            if (fresh.isNotEmpty()) AddFeedback.Tone.Added else AddFeedback.Tone.Already,
                         )
-                        remember(added)
+                        remember(fresh, unknown)
                     }
                     else -> say(OnlineMessages.failure(result, keepsText = true), AddFeedback.Tone.Problem)
                 }
@@ -296,11 +301,13 @@ class AddScreenState internal constructor(
         feedback = AddFeedback(text, tone, ++feedbackCount)
     }
 
-    /** `turbo_stream.prepend`: the last name typed goes first; only the newest three stay. */
-    private fun remember(added: List<AddedItem>) {
-        val fresh = added.filter { it.outcome != AddOutcome.DUPLICATE }.reversed().distinctBy { it.itemPublicId }
+    /**
+     * `turbo_stream.prepend`: the last name typed goes first; only the newest three stay. The ones in "Outros"
+     * ([unknown]) go before the others of the same add, so the limit does not hide the rows that need a category.
+     */
+    private fun remember(fresh: List<AddedItem>, unknown: List<AddedItem>) {
         if (fresh.isEmpty()) return
-        val rows = fresh.map { RecentAdd(it.itemPublicId, name = it.name, undoable = it.outcome == AddOutcome.CREATED) }
+        val rows = fresh.reversed().sortedByDescending { it in unknown }.map { RecentAdd(it.itemPublicId, name = it.name, undoable = it.outcome == AddOutcome.CREATED) }
         recent = (rows.take(RECENT_LIMIT) + recent.filterNot { row -> fresh.any { it.itemPublicId == row.itemPublicId } })
             .take(RECENT_LIMIT)
     }

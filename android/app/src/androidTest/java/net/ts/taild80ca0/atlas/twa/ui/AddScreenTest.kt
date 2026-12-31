@@ -257,7 +257,7 @@ class AddScreenTest {
         house.seed("Leite")
         launch()
         typeAndAdd("Pão, ovos; café\npão\n  \nLeite")
-        waitForText("feedback", "3 itens adicionados · Leite já estava na lista")
+        waitForText("feedback", "3 itens adicionados · 3 ficaram em Outros · Leite já estava na lista")
         waitForEmptyField()
         assertEquals(listOf("Leite", "Pão", "ovos", "café"), house.rows.map { it.name })
         assertEquals(1, house.sent.size)
@@ -267,7 +267,7 @@ class AddScreenTest {
         launch()
         compose.onNodeWithTag("add-input").performTextInput((1..31).joinToString(", ") { "item $it" })
         compose.onNodeWithTag("save-add").performClick()
-        waitForText("feedback", "30 itens adicionados · 1 ficou no campo para adicionar em seguida")
+        waitForText("feedback", "30 itens adicionados · 30 ficaram em Outros · 1 ficou no campo para adicionar em seguida")
         assertEquals("item 31", fieldText())
         assertEquals((1..30).map { "item $it" }, house.rows.map { it.name })
         assertEquals(1, house.sent.size)
@@ -317,6 +317,26 @@ class AddScreenTest {
         compose.onNodeWithTag("recent-$id").assertExists()
         // "Outros" means the dictionary did not know it: the picker says so.
         compose.onNodeWithTag("recent-category-$id").assert(hasContentDescription("Outros", substring = true))
+    }
+
+    @Test fun severalNamesShowTheOnesInOutrosFirstAndSayTheyLandedThere() {
+        listOf("Arroz", "Feijão", "Macarrão").forEach { house.learned[it.lowercase()] = FakeHouse.PANTRY }
+        launch()
+        typeAndAdd("Coisa estranha, Leite, Arroz, Feijão, Macarrão")
+        waitForText("feedback", "5 itens adicionados · Coisa estranha ficou em Outros")
+        fun top(name: String) = compose.onNodeWithTag("recent-${house.named(name).single().id}").getUnclippedBoundsInRoot().top
+        assertTrue(top("Coisa estranha") < top("Macarrão"))
+        assertTrue(top("Macarrão") < top("Feijão"))
+        compose.onNodeWithTag("recent-${house.named("Arroz").single().id}").assertDoesNotExist()
+        compose.onNodeWithTag("recent-${house.named("Leite").single().id}").assertDoesNotExist()
+    }
+
+    @Test fun aListThatCouldNotBeReadAgainNeverClaimsOutros() {
+        launch()
+        house.snapshotSteps += Step.ServerError
+        typeAndAdd("Coisa estranha, Leite")
+        waitForText("feedback", "2 itens adicionados")
+        compose.onNodeWithTag("feedback").assertTextEquals("2 itens adicionados")
     }
 
     @Test fun aPurchasedNameComesBackAndAnAlreadyPendingOneIsOnlyReported() {

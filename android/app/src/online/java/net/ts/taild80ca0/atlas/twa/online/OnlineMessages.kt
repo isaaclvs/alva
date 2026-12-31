@@ -1,6 +1,7 @@
 package net.ts.taild80ca0.atlas.twa.online
 
 import net.ts.taild80ca0.atlas.twa.data.list.AddOutcome
+import net.ts.taild80ca0.atlas.twa.data.matching.ItemCategorizer
 import net.ts.taild80ca0.atlas.twa.data.matching.ItemNameSplitter
 
 /**
@@ -41,12 +42,21 @@ object OnlineMessages {
         else -> "Não foi possível fazer isso agora. $retry"
     }
 
-    /** The feedback of an add, in the PWA's words: "3 itens adicionados · Leite já estava na lista". */
-    fun added(items: List<AddedItem>): String {
+    /**
+     * The feedback of an add, in the PWA's words: "3 itens adicionados · Leite já estava na lista". [unknown] are the
+     * added names that landed in "Outros", said right after the count; only the add field passes them.
+     */
+    fun added(items: List<AddedItem>, unknown: List<String> = emptyList()): String {
         val added = items.count { it.outcome != AddOutcome.DUPLICATE }
         val already = items.filter { it.outcome == AddOutcome.DUPLICATE }.map { it.name }.distinct()
         val parts = buildList {
             add(if (added == 0) "Nada adicionado" else if (added == 1) "1 item adicionado" else "$added itens adicionados")
+            when (unknown.size) {
+                0 -> Unit
+                1 -> add("${unknown.single()} ficou em ${ItemCategorizer.FALLBACK_CATEGORY}")
+                2 -> add("${sentence(unknown)} ficaram em ${ItemCategorizer.FALLBACK_CATEGORY}")
+                else -> add("${unknown.size} ficaram em ${ItemCategorizer.FALLBACK_CATEGORY}")
+            }
             if (already.isNotEmpty()) {
                 add("${sentence(already)} ${if (already.size == 1) "já estava" else "já estavam"} na lista")
             }
@@ -57,10 +67,10 @@ object OnlineMessages {
     /**
      * What the add field says after an add, as the PWA does: one name gets its own sentence ("Leite adicionado em
      * Laticínios", "Leite voltou para a lista", "Leite já está na lista"), several get the summary of [added].
-     * [categoryOf] is the label of the category the item landed in.
+     * [categoryOf] is the label of the category the item landed in, and [unknown] what [added] says of several names.
      */
-    fun addFeedback(items: List<AddedItem>, categoryOf: (AddedItem) -> String): String {
-        val only = items.singleOrNull() ?: return added(items)
+    fun addFeedback(items: List<AddedItem>, unknown: List<String> = emptyList(), categoryOf: (AddedItem) -> String): String {
+        val only = items.singleOrNull() ?: return added(items, unknown)
         return when (only.outcome) {
             AddOutcome.CREATED -> "${only.name} adicionado em ${categoryOf(only)}"
             AddOutcome.REVIVED -> "${only.name} voltou para a lista"
