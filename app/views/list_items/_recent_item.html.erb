@@ -1,7 +1,7 @@
 <%# Landing in the fallback category means the dictionary did not know the
     name: worth a look, so its picker stands out. %>
 <% uncategorized = item.category.nil? %>
-<% unknown = uncategorized || item.category.name == ItemCategorizer::FALLBACK_CATEGORY %>
+<% unknown = uncategorized || ItemCategorizer.fallback?(item.category) %>
 <%# Only a name this add created can be taken back: a revived one is a bought
     item that came back, and removing it would delete history instead of the
     add. %>

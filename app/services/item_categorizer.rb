@@ -9,6 +9,11 @@ class ItemCategorizer
     catalog_item&.category || Category.find_by(name: FALLBACK_CATEGORY)
   end
 
+  # Whether an item in `category` landed there for lack of a dictionary match.
+  def self.fallback?(category)
+    category&.name == FALLBACK_CATEGORY
+  end
+
   # Remembers that items called `name` (or its plural/singular) belong to
   # `category`, so the next one lands there. Marked learned so db:seed keeps it.
   # Nothing is written when the entry already says exactly that, so

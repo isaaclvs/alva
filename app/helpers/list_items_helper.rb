@@ -69,12 +69,17 @@ module ListItemsHelper
   # lista" or "Nada adicionado · Leite e Pão já estavam na lista". Revived items
   # count as added.
   # `rest` is the text of the names past the limit of one add, still in the field.
-  def add_items_notice(results, rest: "")
-    added = results.count { |result| result.outcome.in?(%i[created revived]) }
+  # `point_out_fallback` also says what landed in "Outros": only the add screen,
+  # which has the pickers to fix it right above, asks for it.
+  def add_items_notice(results, rest: "", point_out_fallback: false)
+    added_items = results.select { |result| result.outcome.in?(%i[created revived]) }.map(&:item)
+    added = added_items.size
     already = results.select { |result| result.outcome == :duplicate }.map { |result| result.item.name }
 
     parts = []
     parts << (added.zero? ? "Nada adicionado" : "#{added} #{added == 1 ? 'item adicionado' : 'itens adicionados'}")
+    fallback = added_items.select { |item| ItemCategorizer.fallback?(item.category) }.map(&:name)
+    parts << fallback_notice(fallback) if point_out_fallback && fallback.any?
     if already.any?
       verb = already.one? ? "já estava" : "já estavam"
       parts << "#{already.to_sentence(**PT_LIST_CONNECTORS)} #{verb} na lista"
@@ -82,5 +87,13 @@ module ListItemsHelper
     left = ItemNameSplitter.call(rest).size
     parts << "#{left} #{left == 1 ? 'ficou' : 'ficaram'} no campo para adicionar em seguida" if left.positive?
     parts.join(" · ")
+  end
+
+  private
+
+  # One or two names are said; from three on, only how many.
+  def fallback_notice(names)
+    who = names.size > 2 ? names.size : names.to_sentence(**PT_LIST_CONNECTORS)
+    "#{who} #{names.one? ? 'ficou' : 'ficaram'} em #{ItemCategorizer::FALLBACK_CATEGORY}"
   end
 end

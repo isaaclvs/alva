@@ -56,6 +56,19 @@ class ListItemsHelperTest < ActionView::TestCase
       add_items_notice([ result(:created), result(:duplicate, "Leite"), result(:duplicate, "Pão"), result(:duplicate, "Ovos") ])
   end
 
+  test "add notice says which added names landed in Outros, right after the count" do
+    odd = ->(name, outcome = :created) { result(outcome, name, category: categories(:other)) }
+    milk = result(:created, "Leite", category: categories(:dairy))
+    notice = ->(*results, **options) { add_items_notice(results, point_out_fallback: true, **options) }
+
+    assert_equal "2 itens adicionados · coisa estranha ficou em Outros", notice.(milk, odd.("coisa estranha"))
+    assert_equal "2 itens adicionados · a e b ficaram em Outros", notice.(odd.("a"), odd.("b", :revived))
+    assert_equal "4 itens adicionados · 3 ficaram em Outros", notice.(odd.("a"), odd.("b"), milk, odd.("c"))
+    assert_equal "1 item adicionado · a ficou em Outros · Pão já estava na lista · 1 ficou no campo para adicionar em seguida",
+      notice.(odd.("a"), odd.("Pão", :duplicate), rest: "ovo")
+    assert_equal "2 itens adicionados", add_items_notice([ odd.("a"), odd.("b") ])
+  end
+
   test "add notice when nothing was added" do
     assert_equal "Nada adicionado · Leite e Pão já estavam na lista",
       add_items_notice([ result(:duplicate, "Leite"), result(:duplicate, "Pão") ])

@@ -336,6 +336,16 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=recent_adds_list] li", text: /Banana/
   end
 
+  test "what landed in Outros comes first under just added, within the limit of three" do
+    post list_items_path, params: { list_item: { name: "Tahine, Banana, Maçã, Detergente, Arroz" } }, as: :turbo_stream
+
+    names = css_select("turbo-stream[target=recent_adds_list] li > span.flex-1").map(&:text)
+    assert_equal %w[Arroz Detergente Tahine], names
+
+    post list_items_path, params: { list_item: { name: "Quinoa, Banana prata, Leite" } }, as: :turbo_stream
+    assert_select "turbo-stream[target=recent_adds_list] li", count: 2
+  end
+
   test "a duplicate leaves the just-added list alone" do
     post list_items_path, params: { list_item: { name: "Leite" } }, as: :turbo_stream
 
@@ -396,7 +406,7 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_select "turbo-stream[action=replace][target=list_items]"
-    assert_select "turbo-stream[action=update][target=add_feedback]", text: "2 itens adicionados"
+    assert_select "turbo-stream[action=update][target=add_feedback]", text: "2 itens adicionados · Arroz ficou em Outros"
     assert_select "turbo-stream[action=replace][target=list_item_form]" do
       assert_select "datalist#list_item_name_suggestions option[value=Banana]", count: 1
       assert_select "input#list_item_name[value]", count: 0
@@ -414,7 +424,7 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert purchased.reload.pending?
-    assert_select "turbo-stream[target=add_feedback]", text: "2 itens adicionados · Leite já estava na lista"
+    assert_select "turbo-stream[target=add_feedback]", text: "2 itens adicionados · Detergente ficou em Outros · Leite já estava na lista"
     [ list_items(:milk), purchased, ListItem.find_by!(name: "Banana") ].each do |item|
       assert_select "turbo-stream[action=replace][target=#{ActionView::RecordIdentifier.dom_id(item)}] li.animate-highlight"
     end
@@ -425,7 +435,7 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
       post list_items_path, params: { list_item: { name: "Leite, leite, Detergente" } }, as: :turbo_stream
     end
 
-    assert_select "turbo-stream[target=add_feedback]", text: "1 item adicionado · Leite já estava na lista"
+    assert_select "turbo-stream[target=add_feedback]", text: "1 item adicionado · Detergente ficou em Outros · Leite já estava na lista"
 
     assert_no_difference "ListItem.count" do
       post list_items_path, params: { list_item: { name: "Leite, Detergente" } }, as: :turbo_stream
@@ -517,8 +527,8 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the names past the 30th come back in the field, and the notice says so" do
-    { 30 => [ nil, /\A\s*30 itens adicionados\s*\z/ ],
-      31 => [ "item 31", /30 itens adicionados · 1 ficou no campo para adicionar em seguida/ ],
+    { 30 => [ nil, /\A\s*30 itens adicionados · 30 ficaram em Outros\s*\z/ ],
+      31 => [ "item 31", /30 itens adicionados · 30 ficaram em Outros · 1 ficou no campo para adicionar em seguida/ ],
       35 => [ "item 31, item 32, item 33, item 34, item 35", /5 ficaram no campo/ ] }.each do |count, (value, notice)|
       ListItem.delete_all
       post list_items_path, params: { list_item: { name: (1..count).map { |n| "item #{n}" }.join(", ") } }, as: :turbo_stream
