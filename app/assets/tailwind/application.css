@@ -455,6 +455,17 @@ html[data-theme="light"] .category-icon:not([data-tone="other"]) {
 .recent-category { max-width: min(9rem, 32vw); }
 #habitual_items > details { border: 0; border-top: 1px solid var(--color-line); border-radius: 0; background: transparent; }
 #habitual_items > details > summary { padding-inline: 0; font-size: .75rem; }
+/* The two ways to add habits: `data-primary` marks the one that stands out. */
+.habitual-action {
+  width: 100%; min-height: var(--size-touch); padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  border: 1px solid var(--color-line); border-radius: var(--radius-control);
+  font-size: var(--text-sm); color: var(--color-ink-soft);
+}
+.habitual-action[data-primary] {
+  border-color: var(--color-accent); background: var(--color-accent);
+  color: var(--color-accent-ink); font-weight: 600;
+}
+.habitual-action:active { opacity: .8; }
 @media (max-width: 1023px) {
   .add-screen-content { margin-bottom: .75rem; }
 }

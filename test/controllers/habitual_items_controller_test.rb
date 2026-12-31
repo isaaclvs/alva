@@ -78,13 +78,15 @@ class HabitualItemsControllerTest < ActionDispatch::IntegrationTest
   test "malformed and cross-household selected ids add nothing" do
     other = Household.create!(name: "Outra")
     foreign_habit = other.habitual_items.create!(name: "Arroz")
-    [ [ "oops" ], [ foreign_habit.id ], [], [ 0 ], [ "1.5" ] ].each do |ids|
+    gone = "Os itens marcados não estão mais nos habituais."
+    { [ "oops" ] => gone, [ foreign_habit.id ] => gone, [ 0 ] => gone, [ "1.5" ] => gone,
+      [] => "Marque pelo menos um item." }.each do |ids, message|
       assert_no_difference "ListItem.count" do
         post add_selected_habitual_items_path, params: { habitual_item_ids: ids }, as: :turbo_stream
       end
 
       assert_response :unprocessable_entity
-      assert_select "turbo-stream[target=toast]", text: /Selecione hábitos válidos/
+      assert_select "turbo-stream[target=toast]", text: message
     end
   end
 

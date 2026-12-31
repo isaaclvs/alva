@@ -1,4 +1,4 @@
-<div id="habitual_items">
+<div id="habitual_items" data-controller="habitual-selection" data-action="change->habitual-selection#sync">
   <details <%= "open" if local_assigns[:open] %> class="group rounded-card border border-line bg-surface">
     <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink-soft">
       <span>Habituais</span>

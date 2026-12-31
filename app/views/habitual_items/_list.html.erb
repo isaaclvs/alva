@@ -17,12 +17,14 @@
       <% end %>
     </div>
 
-    <%= form_with url: add_selected_habitual_items_path, id: "habitual_item_selection" do %>
-      <%= submit_tag "Adicionar selecionados", class: "w-full rounded-control bg-accent px-3 py-2 text-sm font-medium text-accent-ink active:opacity-80" %>
+    <%# Rendered as if nothing were checked: which one stands out, and the
+        count, follow the boxes of this device (habitual_selection_controller.js). %>
+    <%= form_with url: add_selected_habitual_items_path, id: "habitual_item_selection" do |form| %>
+      <%= form.button "Adicionar selecionados", type: "submit", class: "habitual-action", data: { habitual_selection_target: "selected" } %>
     <% end %>
     <%= button_to "Adicionar todos", add_all_habitual_items_path,
-          class: "w-full rounded-control border border-line px-3 py-2 text-sm text-ink-soft active:bg-surface-2" %>
+          class: "habitual-action", data: { habitual_selection_target: "all", primary: true } %>
   <% else %>
-    <p class="text-sm text-ink-faint">Ainda não há itens habituais salvos.</p>
+    <p class="text-sm text-ink-faint">Salve o que vocês sempre compram e adicione tudo de uma vez.</p>
   <% end %>
 </div>

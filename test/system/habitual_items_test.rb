@@ -15,7 +15,7 @@ class HabitualItemsTest < ApplicationSystemTestCase
 
     within("#habitual_items") do
       check "Arroz"
-      click_button "Adicionar selecionados"
+      click_button "Adicionar 1 selecionado"
     end
 
     assert_selector "#toast [role=status]", text: /1 adicionados à lista/
@@ -36,7 +36,7 @@ class HabitualItemsTest < ApplicationSystemTestCase
     using_session(:other) do
       visit root_path
       connect_turbo_cable_stream_sources
-      assert_selector "#habitual_items", text: "Ainda não há itens habituais salvos", visible: :all
+      assert_selector "#habitual_items", text: "Salve o que vocês sempre compram e adicione tudo de uma vez.", visible: :all
     end
 
     visit root_path
@@ -76,6 +76,34 @@ class HabitualItemsTest < ApplicationSystemTestCase
 
     assert_no_selector "#habitual_item_#{detergent_habit.id}"
     assert_equal 1, household.list_items.archived.where(name: "Detergente").count
+  end
+
+  test "the action that stands out follows the boxes, also after a refresh" do
+    household = Household.first!
+    household.habitual_items.create!(name: "Arroz")
+    household.habitual_items.create!(name: "Café")
+    visit root_path
+    connect_turbo_cable_stream_sources
+    find("#habitual_items summary").click
+
+    assert_selector "button.habitual-action[data-primary]", text: "Adicionar todos", count: 1
+    click_button "Adicionar selecionados"
+    assert_selector "#toast [role=status]", text: "Marque pelo menos um item."
+
+    check "Arroz"
+    assert_selector "button.habitual-action[data-primary]", text: "Adicionar 1 selecionado", count: 1
+    check "Café"
+    assert_selector "button.habitual-action[data-primary]", text: "Adicionar 2 selecionados", count: 1
+
+    household.add_habitual_item("Feijão")
+    household.broadcast_habitual_items
+    assert_text "Feijão"
+    assert_selector "button.habitual-action[data-primary]", text: "Adicionar 2 selecionados", count: 1
+
+    uncheck "Arroz"
+    uncheck "Café"
+    assert_selector "button.habitual-action[data-primary]", text: "Adicionar todos", count: 1
+    assert_button "Adicionar selecionados"
   end
 
   test "every habit row and its Remove button is at least 44px tall" do

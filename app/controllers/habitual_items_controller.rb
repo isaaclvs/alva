@@ -31,8 +31,8 @@ class HabitualItemsController < ApplicationController
   def add_selected
     @household = current_household
     add_items { selected_habits }
-  rescue InvalidHabitSelection
-    @notice = "Selecione hábitos válidos desta casa"
+  rescue InvalidHabitSelection => error
+    @notice = error.message
     respond_with_panel status: :unprocessable_entity, toast_message: @notice
   end
 
@@ -44,15 +44,17 @@ class HabitualItemsController < ApplicationController
   private
 
   class InvalidHabitSelection < StandardError; end
+  GONE_SELECTION = "Os itens marcados não estão mais nos habituais."
 
   def selected_habits
     ids = params[:habitual_item_ids]
-    raise InvalidHabitSelection unless ids.is_a?(Array) && ids.any?
-    raise InvalidHabitSelection unless ids.all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
+    ids = ids.is_a?(Array) ? ids.compact_blank : []
+    raise InvalidHabitSelection, "Marque pelo menos um item." if ids.empty?
+    raise InvalidHabitSelection, GONE_SELECTION unless ids.all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
 
     ids = ids.uniq
     habits = current_household.habitual_items.where(id: ids).order(:normalized_name, :id).to_a
-    raise InvalidHabitSelection unless habits.length == ids.length
+    raise InvalidHabitSelection, GONE_SELECTION unless habits.length == ids.length
 
     habits
   end
