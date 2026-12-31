@@ -296,7 +296,7 @@ fornece o UUID da viagem para `UndoShopping`; o servidor verifica que ela ainda
 
 “Compra feita” aparece no fim da lista normal e acima da busca no modo compras,
 somente com comprados. Durante o envio fica desabilitado; sucesso gera o toast
-local “Compra registrada” com Desfazer, sem mudar o modo compras.
+local “Compra guardada no histórico” com Desfazer, sem mudar o modo compras.
 
 ## Menu e preferências (#109)
 
