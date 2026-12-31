@@ -109,15 +109,11 @@ internal fun ListSearchFilters(state: ListFilterState, focus: FocusRequester) {
     Column(Modifier.fillMaxWidth().padding(top = AlvaSpacing.md).testTag("list-filters"),
         verticalArrangement = Arrangement.spacedBy(AlvaSpacing.md)) {
         ListSearchField(state, focus)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(Modifier.heightIn(min = AlvaSize.TouchMin).toggleable(filters.pendingOnly, role = Role.Switch,
-                onValueChange = { state.value = filters.copy(pendingOnly = it) }).testTag("pending-only"),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
-                PendingSwitch(filters.pendingOnly, animations)
-                Text("Só pendentes", style = AlvaTheme.type.bodySmall, color = c.inkSoft)
-            }
-            // The A–Z hint describes the grouped list.
-            Text("Seções · A–Z", style = AlvaTheme.type.caption, color = c.inkFaint)
+        Row(Modifier.heightIn(min = AlvaSize.TouchMin).toggleable(filters.pendingOnly, role = Role.Switch,
+            onValueChange = { state.value = filters.copy(pendingOnly = it) }).testTag("pending-only"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
+            PendingSwitch(filters.pendingOnly, animations)
+            Text("Só pendentes", style = AlvaTheme.type.bodySmall, color = c.inkSoft)
         }
     }
 }

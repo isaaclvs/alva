@@ -99,7 +99,6 @@ class ShoppingScreensTest {
         press("start-shopping")
         compose.onNodeWithTag("list-title").assertTextEquals("Em compras")
         compose.onNodeWithTag("nav-add").assertDoesNotExist()
-        compose.onNodeWithText("Seções · A–Z").assertDoesNotExist()
         // Neither the search field nor the switch take room: the magnifier opens the field and the chip says how
         // many bought items are out of the way.
         compose.onNodeWithTag("list-search").assertDoesNotExist()
