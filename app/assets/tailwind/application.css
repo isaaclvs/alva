@@ -267,7 +267,6 @@ html[data-shopping-mode="on"] #list_search_panel > .relative {
   width: calc(var(--spacing) * 2); height: 1.5px; background: var(--color-ink-soft); transform: rotate(45deg); z-index: 1;
 }
 .list-filter-options label { font-size: .75rem; }
-.list-filter-options > span { font-size: .65rem; }
 .shopping-categories { padding-inline: calc(var(--spacing) * 5); }
 .shopping-category { margin-bottom: calc(var(--spacing) * 6); }
 .shopping-category > h2 { letter-spacing: .04em; font-size: .65rem; padding-bottom: calc(var(--spacing) * 2); }
