@@ -1,32 +1,38 @@
 import { Controller } from "@hotwired/stimulus"
 
-const REQUEST_ERROR = "Falha ao salvar. Conferindo a lista antes de liberar outra tentativa."
-const RETRY_ERROR = "Falha ao salvar. Confira a conexão e tente novamente."
-const RESYNCED_ERROR = "A lista foi atualizada. Confira o estado antes de tentar novamente."
-const RESYNC_FAILED_ERROR = "Não foi possível confirmar o resultado. Atualize a lista antes de tentar novamente."
-const WAIT_ERROR = "Aguarde a resposta antes de tentar novamente."
+const UNKNOWN_RESULT = "Não deu para confirmar se a ação foi concluída. Confira a lista antes de repetir."
+const NAME_SEPARATORS = /[,;\n]/ // same as ItemNameSplitter
+// A refresh that works takes the failure away, but not before it can be read.
+const READING_MS = 5000
 // What an Android row says while a mark is on its way (ListScreen's pendingStatus).
 const SENDING_MARKED = "Marcado, enviando"
 const SENDING_UNMARKED = "Desmarcado, enviando"
 
 // A failed response can mean that the server committed the action and only the
 // response was lost, so every failed mutation asks list-refresh to reconcile
-// before another submission.
+// before another submission. Nothing is ever sent again by itself: "Tentar de
+// novo" is a tap, only offered where repeating is harmless (adding a name that
+// is already on the list changes nothing), and it reconciles first.
 export default class extends Controller {
+  static targets = ["status", "message", "retry"]
+
   connect() {
     this.inFlight = new WeakSet()
     this.activeActions = new Set()
     this.pendingActions = new Set()
     this.pendingActionForms = new Map()
+    this.sentText = new WeakMap()
     this.handleSubmit = this.handleSubmit.bind(this)
     this.handleSubmitStart = this.handleSubmitStart.bind(this)
     this.handleSubmitEnd = this.handleSubmitEnd.bind(this)
     this.handleResynced = this.handleResynced.bind(this)
+    this.handleRefreshed = this.handleRefreshed.bind(this)
 
     document.addEventListener("submit", this.handleSubmit, true)
     document.addEventListener("turbo:submit-start", this.handleSubmitStart)
     document.addEventListener("turbo:submit-end", this.handleSubmitEnd)
     document.addEventListener("alva:mutation-resynced", this.handleResynced)
+    document.addEventListener("list-refresh:success", this.handleRefreshed)
   }
 
   disconnect() {
@@ -34,6 +40,8 @@ export default class extends Controller {
     document.removeEventListener("turbo:submit-start", this.handleSubmitStart)
     document.removeEventListener("turbo:submit-end", this.handleSubmitEnd)
     document.removeEventListener("alva:mutation-resynced", this.handleResynced)
+    document.removeEventListener("list-refresh:success", this.handleRefreshed)
+    clearTimeout(this.hideTimer)
   }
 
   handleSubmit(event) {
@@ -49,12 +57,17 @@ export default class extends Controller {
       event.stopImmediatePropagation()
       return
     }
+    const field = this.addField(form)
+    if (field) this.sentText.set(form, field.value)
     if (this.pendingActions.has(key)) {
       // An earlier attempt has an unknown outcome; list-refresh has to settle
-      // it before another submission is safe.
+      // it before another submission is safe. This tap asks for that check, and
+      // goes on after it when repeating is harmless.
       event.preventDefault()
       event.stopImmediatePropagation()
-      this.showError(form, WAIT_ERROR)
+      this.showError(form)
+      if (this.repeatable(form)) this.repeat(form)
+      else this.requestCheck()
       return
     }
 
@@ -62,7 +75,7 @@ export default class extends Controller {
     this.activeActions.add(key)
     form.dataset.mutationInFlight = "true"
     form.dataset.mutationActionKey = key
-    this.clearError(form)
+    this.hideError()
     this.showOptimisticState(form)
   }
 
@@ -107,15 +120,12 @@ export default class extends Controller {
     // own validation/conflict stream. They do not need uncertain-outcome sync.
     if (status === 422 || status === 409) return
 
+    this.showError(form)
+
     // Only the list page can reconcile. Elsewhere ("Adicionar tudo de novo" in
     // Compras) nobody would release the action, and repeating it is safe: names
     // already on the list are not added twice.
-    if (!document.querySelector('[data-controller~="list-refresh"]')) {
-      this.showError(form, RETRY_ERROR)
-      return
-    }
-
-    this.showError(form, REQUEST_ERROR)
+    if (!document.querySelector('[data-controller~="list-refresh"]')) return
 
     this.pendingActions.add(key)
     this.pendingActionForms.set(key, form)
@@ -136,15 +146,69 @@ export default class extends Controller {
 
     const key = form.dataset.mutationPendingAction || this.actionKey(form)
     if (!this.pendingActions.has(key) || this.pendingActionForms.get(key) !== form) return
+    const repeating = this.repeating?.key === key ? this.repeating.form : null
+    if (repeating) this.repeating = null
     if (!success) {
-      this.showError(form, RESYNC_FAILED_ERROR)
+      this.showError(repeating || form)
       return
     }
 
     this.pendingActions.delete(key)
     this.pendingActionForms.delete(key)
     delete form.dataset.mutationPendingAction
-    this.showError(form, RESYNCED_ERROR)
+    if (repeating) this.resubmit(repeating)
+    else this.handleRefreshed()
+  }
+
+  // The list on screen is the server's again, and no earlier action is still
+  // waiting for its own check.
+  handleRefreshed() {
+    if (this.pendingActions.size > 0 || this.statusTarget.hidden) return
+
+    clearTimeout(this.hideTimer)
+    const left = this.shownAt + READING_MS - Date.now()
+    if (left <= 0) this.hideError()
+    else this.hideTimer = setTimeout(() => this.hideError(), left)
+  }
+
+  retry() {
+    if (this.failedForm) this.repeat(this.failedForm)
+  }
+
+  close() {
+    this.hideError()
+  }
+
+  // Sends the same action again because someone asked to, once the outcome of
+  // the earlier attempt is no longer pending.
+  repeat(form) {
+    const key = this.actionKey(form)
+    if (!this.pendingActions.has(key)) return this.resubmit(form)
+
+    this.repeating = { key, form }
+    this.retryTarget.disabled = true
+    this.requestCheck()
+  }
+
+  resubmit(form) {
+    const live = this.liveForm(form)
+    this.hideError()
+    if (live && this.repeatable(live)) live.requestSubmit()
+  }
+
+  // The refresh may have replaced the form (a shortcut, the habits). Its
+  // successor has the same action and hidden fields; without one, the name is
+  // already on the list and there is nothing left to send.
+  liveForm(form) {
+    if (form.isConnected) return form
+
+    const fields = (candidate) => Array.from(candidate.querySelectorAll("input[type=hidden]:not([name=authenticity_token])"),
+      (input) => `${input.name}=${input.value}`).join("&")
+    return Array.from(document.forms).find((candidate) => candidate.action === form.action && fields(candidate) === fields(form))
+  }
+
+  requestCheck() {
+    document.dispatchEvent(new CustomEvent("list-refresh:request", { detail: { reason: "mutation-check", force: true } }))
   }
 
   // The tap gets an answer before the server gives one, mirroring the native
@@ -214,15 +278,43 @@ export default class extends Controller {
     return !form.closest('[data-turbo="false"]')
   }
 
-  showError(_form, message) {
-    const status = document.getElementById("mutation_status")
-    if (!status) return
-    status.textContent = message
-    status.hidden = false
+  addField(form) {
+    return form.id === "list_item_form" ? form.querySelector("input[type=text]") : null
   }
 
-  clearError(form) {
-    const status = document.getElementById("mutation_status")
-    if (status) status.hidden = true
+  // Repeating an add sends what the field holds, so it has to be the same text.
+  repeatable(form) {
+    const field = this.addField(form)
+    return field ? field.value === this.sentText.get(form) : form.hasAttribute("data-mutation-repeatable")
+  }
+
+  // What may not have happened, never that it did not: the outcome is unknown.
+  errorFor(form) {
+    if (form.dataset.mutationError) return form.dataset.mutationError
+
+    if (this.addField(form)) {
+      const names = (this.sentText.get(form) || "").split(NAME_SEPARATORS).map((name) => name.trim()).filter(Boolean)
+      const what = names.length === 1 ? `${names[0]} foi salvo` : "os itens foram salvos"
+      return `Não deu para confirmar se ${what}. ${this.repeatable(form) ? "O texto continua no campo." : "Confira a lista."}`
+    }
+
+    const name = this.toggleFor(form)?.querySelector(".shopping-name")?.textContent
+    return name ? `Não deu para confirmar a marcação de ${name}. Confira a lista.` : UNKNOWN_RESULT
+  }
+
+  showError(form) {
+    clearTimeout(this.hideTimer)
+    this.failedForm = form
+    this.shownAt = Date.now()
+    this.messageTarget.textContent = this.errorFor(form)
+    this.retryTarget.hidden = !this.repeatable(form)
+    this.retryTarget.disabled = false
+    this.statusTarget.hidden = false
+  }
+
+  hideError() {
+    clearTimeout(this.hideTimer)
+    this.failedForm = null
+    this.statusTarget.hidden = true
   }
 }

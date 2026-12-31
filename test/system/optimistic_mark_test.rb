@@ -7,7 +7,6 @@ require "application_system_test_case"
 class OptimisticMarkTest < ApplicationSystemTestCase
   SENDING_MARKED = "Marcado, enviando"
   SENDING_UNMARKED = "Desmarcado, enviando"
-  WAIT_ERROR = "Aguarde a resposta antes de tentar novamente."
 
   test "a tap shows the requested state as sending before the server answers" do
     visit_list
@@ -30,7 +29,7 @@ class OptimisticMarkTest < ApplicationSystemTestCase
     assert_no_selector "#{row}[data-mutation-in-flight]"
     assert_no_selector "#{row}[aria-busy=true]"
     assert_selector "#mutation_progress", text: ""
-    assert_no_text WAIT_ERROR
+    assert_no_selector "#mutation_status"
   end
 
   test "unmarking says it is sending the unmarked state" do
@@ -60,7 +59,7 @@ class OptimisticMarkTest < ApplicationSystemTestCase
 
     assert_equal 1, page.evaluate_script("window.__toggleAttempts")
     assert_equal true, page.evaluate_script("document.getElementById('mutation_status').hidden")
-    assert_no_text WAIT_ERROR
+    assert_no_selector "#mutation_status"
 
     release_toggle
 

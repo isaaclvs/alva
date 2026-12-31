@@ -85,7 +85,8 @@
                 <% end %>
 
                 <%= button_to shopping_history_add_all_path(entry.trip), method: :post,
-                      form: { class: "p-4 pt-3" },
+                      form: { class: "p-4 pt-3", data: { mutation_repeatable: true,
+                        mutation_error: "Não deu para confirmar se os itens foram adicionados." } },
                       class: "flex min-h-[var(--size-touch)] w-full items-center justify-center gap-2 rounded-control bg-accent-soft px-4 text-sm font-semibold text-accent-strong active:opacity-80" do %>
                   <svg class="size-icon-bar" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" aria-hidden="true">
                     <path d="M10 4v12M4 10h12" />

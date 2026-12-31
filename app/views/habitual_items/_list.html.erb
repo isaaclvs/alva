@@ -19,10 +19,12 @@
 
     <%# Rendered as if nothing were checked: which one stands out, and the
         count, follow the boxes of this device (habitual_selection_controller.js). %>
-    <%= form_with url: add_selected_habitual_items_path, id: "habitual_item_selection" do |form| %>
+    <%= form_with url: add_selected_habitual_items_path, id: "habitual_item_selection",
+          data: { mutation_repeatable: true, mutation_error: "Não deu para confirmar se os itens foram adicionados. Confira a lista." } do |form| %>
       <%= form.button "Adicionar selecionados", type: "submit", class: "habitual-action", data: { habitual_selection_target: "selected" } %>
     <% end %>
     <%= button_to "Adicionar todos", add_all_habitual_items_path,
+          form: { data: { mutation_repeatable: true, mutation_error: "Não deu para confirmar se os itens foram adicionados. Confira a lista." } },
           class: "habitual-action", data: { habitual_selection_target: "all", primary: true } %>
   <% else %>
     <p class="text-sm text-ink-faint">Salve o que vocês sempre compram e adicione tudo de uma vez.</p>

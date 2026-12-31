@@ -108,10 +108,10 @@ class ShoppingHistoryTest < ApplicationSystemTestCase
     JS
 
     click_button "Adicionar tudo de novo"
-    assert_text "Falha ao salvar. Confira a conexão e tente novamente."
+    assert_selector "#mutation_status", text: "Não deu para confirmar se os itens foram adicionados."
 
-    click_button "Adicionar tudo de novo"
+    click_button "Tentar de novo"
     assert_selector "#history_feedback", text: "2 itens adicionados"
-    assert_no_text "Falha ao salvar"
+    assert_no_selector "#mutation_status"
   end
 end

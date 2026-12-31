@@ -4,7 +4,7 @@
     is local to this device (screen_controller.js + the "screen" cookie), so
     broadcasts only ever touch what is inside them, never the navigation. %>
 <% screen = current_screen %>
-<%= tag.div data: { controller: "list-refresh screen shopping", list_refresh_url_value: root_path, screen_current_value: screen } do %>
+<%= tag.div class: "app-screens", data: { controller: "list-refresh screen shopping", list_refresh_url_value: root_path, screen_current_value: screen } do %>
   <div id="list_refresh_status" hidden role="status" aria-live="polite"
        class="sticky top-0 z-20 mx-4 mt-3 flex items-center justify-between gap-3 rounded-control border border-line bg-surface px-3 py-2 text-xs text-ink-soft"
        data-list-refresh-target="status">

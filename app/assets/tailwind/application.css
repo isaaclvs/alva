@@ -144,7 +144,7 @@ input[list]::-webkit-calendar-picker-indicator {
    viewport meta, the on-screen keyboard shrinks the viewport, so the field
    stays right above it. */
 @media (max-width: 767px) {
-  .add-screen { min-height: 100dvh; }
+  .add-screen { flex: 1 0 auto; }
 }
 
 /* "Iniciar compras" turns the list into a checklist. <html data-shopping-mode>
@@ -202,7 +202,7 @@ html[data-shopping-mode="on"][data-shopping-had-items] .list-empty-plain { displ
   .desktop-brand { display: block; }
   .navigation-items { grid-template-columns: 1fr; padding: 0; gap: 8px; }
   .navigation-items > button { justify-content: flex-start; padding: 14px 16px; }
-  .add-screen { max-width: 640px; margin-inline: auto; padding-bottom: 48px; }
+  .add-screen { width: 100%; max-width: 640px; margin-inline: auto; padding-bottom: 48px; }
   .add-screen > h1 { margin-top: 64px; font-size: 2rem; }
   .shopping-screen { padding-bottom: 32px; }
   .shopping-categories {
@@ -222,7 +222,7 @@ html[data-shopping-mode="on"][data-shopping-had-items] .list-empty-plain { displ
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .app-shell { max-width: 720px; }
-  .add-screen { max-width: 600px; margin-inline: auto; }
+  .add-screen { width: 100%; max-width: 600px; margin-inline: auto; }
 }
 
 /* Keep device personalization out of the focused shopping checklist. */
@@ -387,7 +387,7 @@ html[data-shopping-mode="on"] #finish_shopping_hint { display: none; }
   .app-navigation { top: 0; bottom: 0; padding: 2.5rem 1rem; border-right: 1px solid var(--color-line); }
   .desktop-brand { padding-inline: .5rem; padding-bottom: 2.5rem; }
   .desktop-brand > p:first-child { font-size: 1.3rem; font-weight: 600; }
-  .add-screen { min-height: 100dvh; padding-top: 2rem; padding-bottom: 2rem; }
+  .add-screen { flex: 1 0 auto; padding-top: 2rem; padding-bottom: 2rem; }
   .add-screen > header > .flex { visibility: hidden; }
   .add-screen-content { width: 100%; max-width: 28rem; margin: auto; }
   .list-screen-header { padding-top: 2.5rem; }
@@ -399,10 +399,18 @@ html[data-shopping-mode="on"] #finish_shopping_hint { display: none; }
 
 /* Keep the list in its own scroll area: the pinned controls never cover
    a row or an inline correction form, even when the browser reveals focus. */
-#list_screen:not([hidden]) {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
+.app-shell:has(> .app-screens), .app-screens, #list_screen:not([hidden]) { display: flex; flex-direction: column; }
+.app-screens { flex: 1 0 auto; }
+.app-shell:has(#list_screen:not([hidden])) { height: 100dvh; }
+.app-screens:has(> #list_screen:not([hidden])), #list_screen { flex: 1; min-height: 0; }
+
+/* One card at a time: a failed action speaks before the list's refresh status.
+   Away from the two screens (Compras) the page itself scrolls under a sticky
+   header, so the card goes to the bottom instead of over it. */
+.app-shell:has(> #mutation_status:not([hidden])) #list_refresh_status { display: none; }
+.app-shell:not(:has(> .app-screens)) > #mutation_status {
+  position: fixed; top: auto; bottom: calc(env(safe-area-inset-bottom) + var(--spacing) * 4);
+  inset-inline: calc(var(--spacing) * 4); max-width: var(--container-content); margin: 0 auto;
 }
 .list-screen-header { position: relative; flex-shrink: 0; }
 /* The bought share of the checklist summary grows in `slow`, the measured move of the scale. */

@@ -26,10 +26,26 @@
 
   <body class="bg-canvas text-ink antialiased" data-controller="mutation">
     <main class="app-shell mx-auto min-h-dvh max-w-md">
+      <%# The failure of the last action (mutation_controller.js). It takes its
+          own room above the screen, never over the header, and while it shows
+          the list's own refresh status gives way: one card at a time. %>
+      <div id="mutation_status" hidden data-mutation-target="status"
+           class="sticky top-0 z-30 mx-4 mt-3 shrink-0 rounded-card border border-danger bg-surface-2 pt-3 pr-2 pl-4 text-sm text-ink shadow-float">
+        <div class="flex items-start gap-2.5 pr-2">
+          <svg class="mt-0.5 size-icon-inline shrink-0 text-danger" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5" /><path d="M8 4.5V9M8 11.5v.01" />
+          </svg>
+          <p role="alert" class="min-w-0 flex-1 break-words" data-mutation-target="message"></p>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" hidden data-mutation-target="retry" data-action="mutation#retry"
+                  class="min-h-[var(--size-touch)] px-3 font-semibold text-accent-strong active:opacity-80 disabled:opacity-50">Tentar de novo</button>
+          <button type="button" data-action="mutation#close"
+                  class="min-h-[var(--size-touch)] px-3 font-semibold text-ink-soft active:opacity-80">Fechar</button>
+        </div>
+      </div>
       <%= yield %>
     </main>
-    <div id="mutation_status" role="alert" aria-live="assertive" hidden
-         class="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto max-w-md px-4 pt-3 text-sm text-danger"></div>
     <%# What the tapped row is sending ("Marcado, enviando"), outside the row:
         a row marked aria-busy suppresses announcements from inside itself. %>
     <div id="mutation_progress" role="status" aria-live="polite" class="sr-only"></div>
