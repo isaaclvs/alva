@@ -450,7 +450,7 @@ html[data-theme="light"] .category-icon:not([data-tone="other"]) {
 
 /* Keep local confirmation close to the action, with room for long batches. */
 #recent_adds { display: none; }
-#recent_adds:has(li) { display: block; margin-bottom: 1.5rem; }
+#recent_adds:has(li:not([hidden])) { display: block; margin-bottom: 1.5rem; }
 .recent-adds-list { max-height: 7rem; overflow-y: auto; overscroll-behavior: contain; }
 .recent-category { max-width: min(9rem, 32vw); }
 #habitual_items > details { border: 0; border-top: 1px solid var(--color-line); border-radius: 0; background: transparent; }

@@ -115,6 +115,35 @@ class JustAddedTest < ApplicationSystemTestCase
     within("#category_#{categories(:other).id}") { assert_text "Tahine" }
   end
 
+  test "just added follows the live list when the item is archived, removed or brought back" do
+    using_session(:other) { visit_list }
+    visit root_path
+    connect_turbo_cable_stream_sources
+    add_item "Tahine, Banana"
+    assert_selector "#recent_adds li", count: 2
+    tahine = ListItem.find_by!(name: "Tahine")
+    banana = ListItem.find_by!(name: "Banana")
+
+    using_session(:other) do
+      click_button "Tahine"
+      click_button "Compra feita"
+      assert_selector "#toast", text: "Compra guardada no histórico"
+    end
+    assert_no_selector "##{dom_id(tahine, :recent)}"
+    assert_selector "##{dom_id(banana, :recent)}"
+
+    using_session(:other) do
+      click_button "Desfazer"
+      assert_button "Tahine"
+    end
+    assert_selector "##{dom_id(tahine, :recent)}"
+
+    using_session(:other) { remove_item "Banana" }
+    assert_no_selector "##{dom_id(banana, :recent)}"
+    using_session(:other) { remove_item "Tahine" }
+    assert_no_selector "#recent_adds"
+  end
+
   test "a revived name offers no removal in just added" do
     visit root_path
     add_item "detergente"

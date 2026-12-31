@@ -43,14 +43,14 @@ class ApplicationController < ActionController::Base
     }
   end
 
-  def stale_list_action
-    notice = "A lista mudou em outro aparelho. Confira a versão atualizada."
+  def stale_list_action(notice: "A lista mudou em outro aparelho. Confira a versão atualizada.", extra: nil)
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           list_refresh_stream,
-          turbo_stream.update("toast", partial: "list_items/stale_notice", locals: { message: notice })
-        ], status: :conflict
+          turbo_stream.update("toast", partial: "list_items/stale_notice", locals: { message: notice }),
+          extra
+        ].compact, status: :conflict
       end
       format.html { redirect_to root_path, alert: notice, status: :see_other }
     end

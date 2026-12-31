@@ -191,6 +191,20 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
     assert ListItem.exists?(archived.id)
   end
 
+  test "a late removal from just added says the item is gone and drops the row" do
+    item = list_items(:detergent)
+    recent = ActionView::RecordIdentifier.dom_id(item, :recent)
+    households(:home).finish_shopping!
+
+    delete list_item_path(item), params: { from: "recent" }, as: :turbo_stream
+
+    assert_response :conflict
+    assert_select "turbo-stream[target=toast]", text: "Este item não está mais na lista."
+    assert_select "turbo-stream[action=remove][target=#{recent}]"
+    assert_not_includes response.body, "outro aparelho"
+    assert ListItem.exists?(item.id)
+  end
+
   test "a mutation from a stale row version resyncs without changing the item" do
     item = list_items(:milk)
     stale_version = item.lock_version

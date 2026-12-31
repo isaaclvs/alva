@@ -203,8 +203,12 @@ class ListItemsController < ApplicationController
 
   def missing_or_stale_item
     return head :not_found if ListItem.where(id: params[:id]).exists? && !current_household.list_items.where(id: params[:id]).exists?
+    return stale_list_action unless params[:from] == "recent"
 
-    stale_list_action
+    # "Acabou de adicionar" outlived its item. It may well have been this
+    # device that finished the purchase, so nobody else is blamed.
+    stale_list_action notice: "Este item não está mais na lista.",
+      extra: turbo_stream.remove("recent_list_item_#{params[:id].to_i}")
   end
 
   def missing_or_stale_frame
