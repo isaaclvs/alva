@@ -507,6 +507,14 @@ class ShoppingScreensTest {
         }
     }
 
+    /**
+     * Scrolls the Lista to the row. A notice card above the list takes room from it, and on a small phone that leaves
+     * the row out of view, where the LazyColumn does not compose it at all.
+     */
+    private fun showRow(id: String) {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-$id"))
+    }
+
     /** A real touch on the row, once its layout stopped moving: what a thumb does, without a tap at stale coordinates. */
     private fun tap(id: String) {
         settle("item-$id")
@@ -578,7 +586,10 @@ class ShoppingScreensTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("add-input").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("add-input").performTextInput("leite")
         waitForText("duplicate-hint", "Leite já está na lista")
-        compose.onNodeWithTag("save-add").performClick()
+        // The hint and the suggestion open under the field: they move the button and, on a short phone with the
+        // keyboard up, scroll it out of view.
+        settle("save-add")
+        compose.onNodeWithTag("save-add").performScrollTo().performClick()
         waitForText("feedback", "Leite já está na lista")
         assertEquals(1, house.rows.size)
     }
@@ -616,9 +627,10 @@ class ShoppingScreensTest {
         compose.onNodeWithTag("nav-list").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         waitForText("list-summary", "1 pendente")
         house.commandSteps += listOf(Step.NetworkDown, Step.NetworkDown, Step.NetworkDown)
-        compose.onNodeWithTag("item-${leite.id}").performClick()
+        tap(leite.id)
         waitForText("feedback-message", "Sem conexão com o servidor")
         compose.onNodeWithTag("toast-undo").assertDoesNotExist()
+        showRow(leite.id)
         assertMarked(leite.id, false)
         assertEquals("pending", leite.status)
     }
@@ -1117,6 +1129,7 @@ class ShoppingScreensTest {
         val leite = house.seed("Leite")
         markWhileHeld(leite, otherPhone = { house.snapshotSteps += Step.NetworkDown }, afterAnswer = {
             waitForText("toast-message", "Leite marcado")
+            showRow(leite.id)
             assertMarked(leite.id, true) // the hint is gone and the row is still marked: the receipt said so
             waitForText("list-summary", "1 comprado")
             assertEquals("purchased", leite.status)
@@ -1193,6 +1206,7 @@ class ShoppingScreensTest {
         held.letGo()
         waitForText("feedback-message", "Sem conexão com o servidor")
         press("nav-list")
+        showRow(leite.id)
         assertMarked(leite.id, false)
         assertSending(leite.id, false)
         compose.onNodeWithTag("item-${leite.id}").assertIsEnabled()
@@ -1326,7 +1340,7 @@ class ShoppingScreensTest {
         val leite = house.seed("Leite")
         openList()
         house.commandSteps += Step.ServerError
-        compose.onNodeWithTag("item-${leite.id}").performClick()
+        tap(leite.id)
         waitForText("feedback-message", "O servidor não está disponível agora")
         // The failure sits in a card with a tone of its own and an explicit way out, not as bare text.
         compose.onNodeWithTag("feedback-banner").assertExists()
@@ -1339,9 +1353,10 @@ class ShoppingScreensTest {
 
         // A failure nobody closed is dropped by the next action, so an old one cannot outlive the situation.
         house.commandSteps += Step.ServerError
-        compose.onNodeWithTag("item-${leite.id}").performClick()
+        tap(leite.id)
         waitForText("feedback-message", "O servidor não está disponível agora")
-        compose.onNodeWithTag("item-${leite.id}").performClick()
+        showRow(leite.id)
+        tap(leite.id)
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("feedback-message").fetchSemanticsNodes().isEmpty() }
         waitForText("toast-message", "Leite marcado")
     }
@@ -1350,7 +1365,7 @@ class ShoppingScreensTest {
         val leite = house.seed("Leite")
         openList()
         house.commandSteps += Step.ServerError
-        compose.onNodeWithTag("item-${leite.id}").performClick()
+        tap(leite.id)
         waitForText("feedback-message", "O servidor não está disponível agora")
         compose.waitUntil(FEEDBACK_MILLIS + 4_000) { compose.onAllNodesWithTag("feedback-message").fetchSemanticsNodes().isEmpty() }
         assertEquals("pending", leite.status)
