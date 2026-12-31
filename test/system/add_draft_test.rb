@@ -53,7 +53,7 @@ class AddDraftTest < ApplicationSystemTestCase
   test "names past the 30th stay in the field and go with the next add" do
     add_item (1..32).map { |n| "item #{n}" }.join(", ")
 
-    assert_selector "#add_feedback", text: "30 itens adicionados · 2 ficaram no campo para adicionar em seguida"
+    assert_selector "#add_feedback", text: "30 itens adicionados · 30 ficaram em Outros · 2 ficaram no campo para adicionar em seguida"
     assert_field "Item", with: "item 31, item 32"
 
     click_button "Adicionar item"

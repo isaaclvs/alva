@@ -104,7 +104,7 @@ class ListItemsTest < ApplicationSystemTestCase
     fill_in "Item", with: "banana; Leite; Arroz"
     click_button "Adicionar item"
 
-    assert_text "1 item adicionado · Banana e Leite já estavam na lista"
+    assert_text "1 item adicionado · Arroz ficou em Outros · Banana e Leite já estavam na lista"
     show_list
     assert_selector "li", text: "Banana", count: 1
     assert_selector "li", text: "Leite", count: 1
