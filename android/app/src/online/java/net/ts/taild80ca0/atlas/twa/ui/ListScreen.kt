@@ -200,9 +200,11 @@ fun ListScreen(
         }
         if (shoppingMode) Column(Modifier.fillMaxWidth().testTag("shopping-footer")
             .onSizeChanged { onShoppingFooterHeightChanged(it.height) }
-            .padding(start = AlvaSpacing.lg, end = AlvaSpacing.lg, top = AlvaSpacing.xs, bottom = AlvaSpacing.sm)) {
+            .padding(start = AlvaSpacing.md, end = AlvaSpacing.md, top = AlvaSpacing.xs, bottom = AlvaSpacing.sm)) {
             if (searchOpen) ListSearchField(filterState, searchFocus, Modifier.padding(bottom = AlvaSpacing.sm))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
+            // Fits one line on a 360dp phone; with a larger font "Compra feita" takes a line of its own.
+            FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm), verticalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
                 ShoppingSearchToggle(filtering = filters.query.isNotEmpty()) {
                     searchOpen = !searchOpen
                 }
@@ -214,7 +216,7 @@ fun ListScreen(
                     // 8 is the nearest step below the 10dp this used to hold, so the row keeps the height it had. The
                     // minimum keeps the button itself a 48dp target, since 8dp of padding alone leaves it at 40dp.
                     modifier = Modifier.weight(1f).heightIn(min = AlvaSize.TouchMin),
-                    contentPadding = PaddingValues(vertical = AlvaSpacing.sm))
+                    contentPadding = PaddingValues(horizontal = AlvaSpacing.xs, vertical = AlvaSpacing.sm))
             }
         }
     }

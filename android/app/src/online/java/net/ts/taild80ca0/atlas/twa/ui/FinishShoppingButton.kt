@@ -25,7 +25,8 @@ internal fun FinishShoppingAction(
     Button(onClick, enabled = enabled, shape = AlvaShapes.Card, border = BorderStroke(1.dp, colors.accent),
         colors = ButtonDefaults.buttonColors(containerColor = colors.accentSoft, contentColor = colors.accentStrong),
         modifier = modifier.testTag("finish-shopping"), contentPadding = contentPadding) {
-        Text("Compra feita", style = AlvaTheme.type.body.copy(fontWeight = FontWeight.SemiBold))
+        // One line always: without it the shopping footer would squeeze the label in two instead of wrapping the row.
+        Text("Compra feita", style = AlvaTheme.type.body.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false)
     }
 }
 

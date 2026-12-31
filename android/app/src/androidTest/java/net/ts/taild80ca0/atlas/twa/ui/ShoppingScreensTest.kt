@@ -281,6 +281,20 @@ class ShoppingScreensTest {
         compose.onNodeWithTag("nav-add").assertDoesNotExist()
     }
 
+    @Test fun compraFeitaStaysOnOneLineBesideTheOtherFooterControls() {
+        house.seed("Leite")
+        repeat(12) { house.seed("Comprado $it", status = "purchased") }
+        openList()
+        press("start-shopping")
+        compose.onNodeWithTag("shopping-bought-toggle").assertTextEquals("Mostrar comprados (12)")
+        val layout = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithTag("finish-shopping").assertIsDisplayed()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layout) }
+        assertEquals(1, layout.single().lineCount)
+        val line = layout.single().getLineRight(0) - layout.single().getLineLeft(0)
+        assertTrue("the label is not cut", line <= layout.single().size.width + 1)
+    }
+
     private fun waitForTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun buyingEverythingPointsToCompraFeitaAndFinishingSaysTheListIsClean() {

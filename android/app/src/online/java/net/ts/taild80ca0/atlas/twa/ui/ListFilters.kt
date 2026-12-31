@@ -174,7 +174,7 @@ internal fun ShoppingBoughtChip(purchased: Int, pendingOnly: Boolean, onToggle: 
     Box(Modifier.heightIn(min = AlvaSize.TouchMin).background(if (pendingOnly) c.surface2 else c.accentSoft, AlvaShapes.Control)
         .pressedSurface(source, if (pendingOnly) c.surface else c.accentSoft, AlvaShapes.Control)
         .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onToggle)
-        .padding(horizontal = AlvaSpacing.md).testTag("shopping-bought-toggle"), contentAlignment = Alignment.Center) {
+        .padding(horizontal = AlvaSpacing.sm).testTag("shopping-bought-toggle"), contentAlignment = Alignment.Center) {
         Text(if (pendingOnly) "Mostrar comprados ($purchased)" else "Só pendentes",
             style = AlvaTheme.type.bodySmall, color = if (pendingOnly) c.inkSoft else c.accentStrong)
     }
