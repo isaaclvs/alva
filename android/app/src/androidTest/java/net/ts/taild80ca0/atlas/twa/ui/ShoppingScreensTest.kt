@@ -278,6 +278,76 @@ class ShoppingScreensTest {
         compose.onNodeWithTag("nav-add").assertDoesNotExist()
     }
 
+    private fun waitForTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun buyingEverythingPointsToCompraFeitaAndFinishingSaysTheListIsClean() {
+        val milk = house.seed("Leite")
+        openList()
+        press("start-shopping")
+        compose.onNodeWithTag("shopping-all-taken").assertDoesNotExist()
+        press("item-${milk.id}")
+        waitForTag("shopping-all-taken")
+        compose.onNodeWithTag("shopping-all-taken").assertIsDisplayed()
+            .assertTextEquals("Tudo pego. Toque em Compra feita para fechar.")
+        compose.onNodeWithTag("filter-empty").assertDoesNotExist()
+        // With the bought items on screen there is nothing hidden to explain.
+        press("shopping-bought-toggle")
+        compose.onNodeWithTag("shopping-all-taken").assertDoesNotExist()
+        press("shopping-bought-toggle")
+
+        press("finish-shopping")
+        waitForTag("shopping-done")
+        compose.onNodeWithTag("shopping-done-message").assertIsDisplayed().assertTextEquals("Tudo comprado. A lista está limpa.")
+        compose.onNodeWithTag("shopping-all-taken").assertDoesNotExist()
+        compose.onNodeWithTag("filter-empty").assertDoesNotExist()
+        compose.onNodeWithTag("nav-add").assertDoesNotExist()
+        compose.onNodeWithTag("shopping-done-exit").assertTextEquals("Sair das compras").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
+
+        press("shopping-done-exit")
+        compose.onNodeWithTag("nav-add").assertExists()
+        compose.onNodeWithTag("shopping-done").assertDoesNotExist()
+        compose.onNodeWithTag("list-empty").assertExists()
+    }
+
+    @Test fun undoingTheFinishAndANewItemTakeTheCleanListMessageAway() {
+        house.seed("Leite", status = "purchased")
+        val repository = launch()
+        waitForTag("nav-list")
+        press("nav-list")
+        press("start-shopping")
+        press("finish-shopping")
+        waitForTag("shopping-done")
+        press("toast-undo")
+        waitForTag("shopping-all-taken")
+        compose.onNodeWithTag("shopping-done").assertDoesNotExist()
+
+        press("finish-shopping")
+        waitForTag("shopping-done")
+        val bread = house.seed("Pão") // the other phone
+        kotlinx.coroutines.runBlocking { repository.refresh() }
+        waitForTag("item-${bread.id}")
+        compose.onNodeWithTag("shopping-done").assertDoesNotExist()
+        compose.onNodeWithTag("shopping-all-taken").assertDoesNotExist()
+        compose.onNodeWithTag("exit-shopping").assertExists()
+    }
+
+    @Test fun aSearchWithoutResultsWhileShoppingStillSaysNothingWasFound() {
+        house.seed("Leite", status = "purchased")
+        openList()
+        press("start-shopping")
+        press("shopping-search-toggle")
+        compose.onNodeWithTag("list-search").performTextInput("arroz")
+        waitForTag("filter-empty")
+        compose.onNodeWithTag("filter-empty").assertTextEquals("Nenhum item encontrado.")
+        compose.onNodeWithTag("shopping-all-taken").assertDoesNotExist()
+        press("finish-shopping")
+        waitForText("list-summary", "Nada na lista")
+        compose.onNodeWithTag("filter-empty").assertExists()
+        compose.onNodeWithTag("shopping-done").assertDoesNotExist()
+        press("clear-search")
+        waitForTag("shopping-done")
+    }
+
     @Test fun aRefusedFinishShowsTheConflictWithoutPartialArchiving() {
         house.seed("Leite", status = "purchased")
         house.seed("Pão", status = "purchased")

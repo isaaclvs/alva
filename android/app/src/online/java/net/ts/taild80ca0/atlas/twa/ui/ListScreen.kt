@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -157,16 +159,20 @@ fun ListScreen(
     Column(modifier.fillMaxSize().testTag("list-screen")) {
         if (shoppingMode) header()
         notice()
+        // Above the list and not in it: a row inserted before the first visible one would stay scrolled out of view.
+        if (shoppingMode && filters.query.isEmpty() && filters.pendingOnly && pending == 0 && purchased > 0) AllTaken()
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(start = AlvaSpacing.xl, end = AlvaSpacing.xl, top = AlvaSpacing.sm, bottom = AlvaSpacing.xxl)) {
             if (!shoppingMode) item(key = "header") { header() }
             if (groups.isEmpty()) item(key = "empty") {
-                if (filters.active) Text("Nenhum item encontrado.", style = AlvaTheme.type.body, color = AlvaTheme.colors.inkSoft,
+                // The mode only starts with something on the list, so an empty one means the shopping is over. "Só
+                // pendentes" is always on there: only a typed search can be what found nothing.
+                if (shoppingMode && filters.query.isEmpty()) ShoppingDone(onExitShopping)
+                else if (filters.active) Text("Nenhum item encontrado.", style = AlvaTheme.type.body, color = AlvaTheme.colors.inkSoft,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(vertical = AlvaSpacing.huge).testTag("filter-empty")
                         .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
-                else if (!shoppingMode) EmptyList(onAddItems)
-                else Text("Nada na lista por enquanto.", color = AlvaTheme.colors.inkSoft)
+                else EmptyList(onAddItems)
             }
             groups.forEach { group ->
                 val key = group.category?.publicId ?: "none"
@@ -305,6 +311,31 @@ internal fun ListRow(
             )
         }
         trailing()
+    }
+}
+
+/** Everything is bought but not archived yet, and the checklist hides it: says what is left to do. */
+@Composable
+private fun AllTaken() {
+    Text("Tudo pego. Toque em Compra feita para fechar.", style = AlvaTheme.type.body, color = AlvaTheme.colors.inkSoft,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AlvaSpacing.xl, vertical = AlvaSpacing.md).testTag("shopping-all-taken")
+            .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
+}
+
+/** The checklist with nothing left on the list. The mode stays on until the person leaves it here or in the header. */
+@Composable
+private fun ShoppingDone(onExit: (() -> Unit)?) {
+    Column(Modifier.fillMaxWidth().padding(vertical = AlvaSpacing.huge).testTag("shopping-done"),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Tudo comprado. A lista está limpa.", style = AlvaTheme.type.body, color = AlvaTheme.colors.inkSoft,
+            textAlign = TextAlign.Center, modifier = Modifier.testTag("shopping-done-message")
+                .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
+        if (onExit != null) Button(onExit, shape = AlvaShapes.Control,
+            colors = ButtonDefaults.buttonColors(containerColor = AlvaTheme.colors.accentSoft, contentColor = AlvaTheme.colors.accentStrong),
+            modifier = Modifier.padding(top = AlvaSpacing.lg).heightIn(min = AlvaSize.TouchMin).testTag("shopping-done-exit")) {
+            Text("Sair das compras", style = AlvaTheme.type.button)
+        }
     }
 }
 
