@@ -25,7 +25,7 @@
           button next to every name. The form attribute keeps the button inside
           this layout while it submits the separate delete form below. %>
       <button type="submit" form="<%= dom_id(@list_item, :remove) %>" aria-label="Remover <%= @list_item.name %>" title="Remover <%= @list_item.name %>"
-              class="mr-auto min-h-[var(--size-touch)] rounded-control px-3 text-sm font-medium text-danger hover:bg-surface-2 active:bg-line">Remover</button>
+              class="mr-auto min-h-[var(--size-touch)] rounded-control px-3 text-sm font-medium text-danger hover:bg-surface-2 active:bg-surface-2 active:underline">Remover</button>
       <%= link_to "Cancelar", list_item_path(@list_item),
             class: "flex min-h-[var(--size-touch)] items-center rounded-control px-4 text-sm font-medium text-ink-soft hover:bg-surface-2 active:bg-line" %>
       <%= form.submit "Salvar",
