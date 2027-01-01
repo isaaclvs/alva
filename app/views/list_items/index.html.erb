@@ -108,17 +108,18 @@
       CSS, driven by the shared dimension tokens. %>
   <nav aria-label="Telas" class="app-navigation fixed z-20">
     <div class="desktop-brand hidden px-4 pb-6"><p class="flex items-center gap-2 text-title font-semibold"><%= render "brand_mark", css_class: "size-8 shrink-0" %>Alva</p><p class="mt-1 text-xs text-ink-faint">Nossa casa</p></div>
+    <%# Below 12em (a large browser font on a small phone) the labels need the icons' room. %>
     <div class="navigation-items grid grid-cols-2">
       <% [ [ "add", "nav_add", "Adicionar" ], [ "list", "nav_list", "Lista" ] ].each do |name, id, label| %>
         <%= tag.button type: "button", id: id,
               aria: { current: ("page" if screen == name) },
               data: { screen_target: "tab", screen_name: name, action: "screen#show", screen_screen_param: name },
-              class: "flex items-center justify-center gap-2 rounded-control py-2.5 text-sm font-medium text-ink-faint aria-[current=page]:bg-surface aria-[current=page]:text-ink" do %>
+              class: "flex items-center justify-center gap-1 min-[12em]:gap-2 rounded-control py-2.5 text-sm font-medium text-ink-faint aria-[current=page]:bg-surface aria-[current=page]:text-ink" do %>
           <% if name == "add" %>
-            <svg class="size-icon-bar" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-check)" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+            <svg class="hidden size-icon-bar min-[12em]:block" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-check)" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
             <%= label %>
           <% else %>
-            <svg class="size-icon-bar" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" aria-hidden="true"><path d="M7 5.5h9M7 10h9M7 14.5h9" /><circle cx="3.75" cy="5.5" r=".75" /><circle cx="3.75" cy="10" r=".75" /><circle cx="3.75" cy="14.5" r=".75" /></svg>
+            <svg class="hidden size-icon-bar min-[12em]:block" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" aria-hidden="true"><path d="M7 5.5h9M7 10h9M7 14.5h9" /><circle cx="3.75" cy="5.5" r=".75" /><circle cx="3.75" cy="10" r=".75" /><circle cx="3.75" cy="14.5" r=".75" /></svg>
             <%= label %>
             <%= render "list_counter", groups: @groups %>
           <% end %>
