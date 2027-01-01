@@ -47,6 +47,7 @@ class BuyAgainTest < ApplicationSystemTestCase
     click_on "Compra feita"
 
     show_add
+    assert_selector "#buy_again button"
     assert_touch_target "#buy_again button"
   end
 
