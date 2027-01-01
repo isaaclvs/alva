@@ -180,6 +180,18 @@ android {
             }
             minifyEnabled true
         }
+        // The release as R8 leaves it, pointed at a local Rails so script/android_rails_release_check can run it on an
+        // emulator. It exists only under that property: no other build sees it, and it is never published.
+        if (project.hasProperty('alvaMinifiedCheck')) {
+            minified {
+                initWith release
+                matchingFallbacks = ['release']
+                applicationIdSuffix '.minified'
+                signingConfig signingConfigs.debug
+                resValue "string", "providerAuthority", twaManifest.applicationId + '.minified.fileprovider'
+                buildConfigField 'String', 'SERVER_URL', "\"${project.property('alvaServerUrl')}\""
+            }
+        }
     }
     packaging {
         resources {
@@ -203,6 +215,12 @@ android {
         release.java.srcDirs += 'src/online/java'
         debug.res.srcDirs += 'src/online/res'
         release.res.srcDirs += 'src/online/res'
+        if (project.hasProperty('alvaMinifiedCheck')) {
+            minified.manifest.srcFile 'src/release/AndroidManifest.xml'
+            minified.java.srcDirs += ['src/online/java', 'src/release/java']
+            // The debug network policy is what lets it reach the loopback.
+            minified.res.srcDirs += ['src/online/res', 'src/debug/res']
+        }
         // Room schema history (one JSON per database version). The instrumented
         // migration tests read it as assets, so a version bump without its
         // schema file and migration fails.

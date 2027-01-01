@@ -57,7 +57,7 @@ harness_up() {
   ' >"$work/harness.json"
 
   echo "== starting Rails (RAILS_ENV=test) on 127.0.0.1:$port"
-  bin/rails server -b 127.0.0.1 -p "$port" -P "$work/server.pid" >"$work/server.log" 2>&1 &
+  bin/rails server -c "${HARNESS_RACKUP:-config.ru}" -b 127.0.0.1 -p "$port" -P "$work/server.pid" >"$work/server.log" 2>&1 &
   server_pid=$!
   local ready=""
   for _ in $(seq 1 120); do

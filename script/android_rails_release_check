@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Runs the release as R8 leaves it against a REAL Rails server, in isolation.
+#
+#   script/android_rails_release_check        # needs ONE running emulator or device (or ANDROID_SERIAL)
+#
+# Every other Android test runs the debug build, which is not shrunk: a class R8 removed or renamed would only show on
+# the phones. This builds the release with its server address, id and signature changed (`-PalvaMinifiedCheck`), installs
+# it beside any other Alva and uses it from the outside, as a person does: the launcher icon, the house password, the
+# list page, the shopping shortcut, and a new opening that no longer asks for the password.
+#
+# Same isolated Rails as script/android_rails_shell_check (RAILS_ENV=test, a throwaway SQLite file, fixtures only).
+# Needs Ruby (the version in .ruby-version), JDK 21, the Android SDK (ANDROID_HOME) and a device on adb.
+# Override the gradle invocation with GRADLE_CMD (default: ./gradlew --max-workers=2).
+set -euo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib/android_rails_harness.sh"
+
+ADB="${ADB:-${ANDROID_HOME:+$ANDROID_HOME/platform-tools/}adb}"
+if [[ -z "${ANDROID_SERIAL:-}" ]]; then
+  devices="$("$ADB" devices | awk 'NR>1 && $2=="device" {print $1}')"
+  if [[ "$(wc -l <<<"$devices")" -ne 1 || -z "$devices" ]]; then
+    echo "needs exactly one running emulator/device (or ANDROID_SERIAL); found: ${devices:-none}" >&2
+    exit 1
+  fi
+  export ANDROID_SERIAL="$devices"
+fi
+
+app="net.ts.taild80ca0.atlas.twa.minified"
+classes="net.ts.taild80ca0.atlas.twa"
+
+export HARNESS_RACKUP="script/lib/emulator_browser.ru"
+harness_up
+reversed=""
+cleanup() {
+  if [[ -n "$reversed" ]]; then
+    "$ADB" reverse --remove "tcp:$port" >/dev/null 2>&1 || true
+    "$ADB" uninstall "$app" >/dev/null 2>&1 || true
+  fi
+  harness_cleanup
+}
+trap cleanup EXIT
+
+echo "== building the shrunk release"
+(
+  cd android
+  unset RAILS_ENV DATABASE_URL ALVA_PASSWORD_DIGEST
+  ${GRADLE_CMD:-./gradlew --max-workers=2} --console=plain assembleMinified verifyMinifiedManifest \
+    -PalvaMinifiedCheck -PalvaServerUrl="http://127.0.0.1:$port"
+)
+
+"$ADB" reverse "tcp:$port" "tcp:$port" >/dev/null
+reversed=1
+"$ADB" uninstall "$app" >/dev/null 2>&1 || true
+"$ADB" install android/app/build/outputs/apk/minified/app-minified.apk
+"$ADB" logcat -c
+
+screen() {
+  "$ADB" exec-out uiautomator dump /dev/tty 2>/dev/null || true
+}
+
+fail() {
+  echo "$1" >&2
+  echo "-- on the screen:" >&2
+  screen | grep -oE '(text|content-desc)="[^"]+"' | head -n 40 >&2 || true
+  echo "-- device log:" >&2
+  "$ADB" logcat -d -t 400 '*:W' | grep -iE "AndroidRuntime|alva|taild80ca0|hotwire|chromium" | tail -n 60 >&2 || true
+  exit 1
+}
+
+wait_for() {
+  local text="$1"
+  for _ in $(seq 1 30); do
+    if screen | grep -qF "$text"; then echo "== on the screen: $text"; return; fi
+    sleep 1
+  done
+  fail "never on the screen: $text"
+}
+
+# The launcher icon's own component: the name home screens already point at.
+open_from_the_icon() {
+  "$ADB" shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$app/$classes.MainActivity" \
+    | tee "$work/start.txt"
+  grep -q "Status: ok" "$work/start.txt" || fail "the launcher icon did not open the app"
+}
+
+echo "== the first opening asks for the password of the house"
+open_from_the_icon
+wait_for "Senha da casa"
+"$ADB" shell input text "harness-only"
+"$ADB" shell input keyevent KEYCODE_ENTER
+wait_for "Lembrou, adicionou."
+
+echo "== the shopping shortcut opens the checklist"
+"$ADB" shell am start -W -a android.intent.action.VIEW -d "alva-shortcut://shopping" -n "$app/$classes.ShortcutsActivity" >/dev/null
+wait_for "Sair das compras"
+
+echo "== a new opening does not ask for the password again"
+"$ADB" shell am force-stop "$app"
+open_from_the_icon
+wait_for "Sair das compras"
+
+if "$ADB" logcat -d -b crash | grep -q "$app"; then fail "the app crashed"; fi
+echo "== OK: the shrunk release opened, paired and used the real pages"
