@@ -155,7 +155,7 @@ class WidgetListActionActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.getStringExtra("operation") == "open") {
-            startActivity(Intent(this, net.ts.taild80ca0.atlas.twa.MainActivity::class.java)
+            startActivity(Intent(this, net.ts.taild80ca0.atlas.twa.AppEntry.activity)
                 .putExtra("widget_screen", "list").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
         } else if (intent.getStringExtra("operation") == "mark") {
             sendBroadcast(Intent(this, ShoppingListWidgetProvider::class.java).setAction(ShoppingListWidgetProvider.ACTION)
