@@ -24,7 +24,15 @@ em Kotlin/Compose, com widget e atalhos, e a **PWA** instalável, que continua
 disponível no mesmo endereço para quem não usa o APK. Os dois usam o mesmo
 servidor Rails, sem modo offline.
 
-O app nativo tem paridade com a PWA (mesmas funcionalidades, temas, cores e
+**Em migração para o app híbrido** (`docs/adr/0002-android-hibrido-com-hotwire-native.md`,
+decidido em 01/01/2027): as páginas do Rails substituem as telas Compose, numa casca
+Hotwire Native; widgets, painel rápido e pareamento continuam em Kotlin. **Mudança de
+interface é feita só na web**, mesmo onde este documento descreve um par no Android.
+As telas Compose só recebem correção do que impede o uso. O que os widgets, o painel
+rápido e o pareamento usam (cores, ícones, textos) continua igual nos dois lados, e os
+testes que comparam web e Android continuam valendo até as telas saírem.
+
+O app publicado tem paridade com a PWA (mesmas funcionalidades, temas, cores e
 fontes). O servidor é a fonte da verdade, sem fila local; o cliente usa a API v1.
 A versão publicada em `/downloads` é a 2.0.9 (código 14). Em 19/11/2026 o usuário
 aprovou o app nos dois celulares (#111), que passaram a usar só ele, e a #92 foi
@@ -42,7 +50,7 @@ documentos abaixo continuam válidos para quando ele voltar.
 - Plano da paridade online: `docs/plans/android-online-parity.md`
 - Cliente online no Android (`OnlineRepository`, ações, como estender): `docs/plans/android-online-client.md`
 
-- Decisão e consequências: `docs/adr/0001-android-offline-com-rails.md`
+- Decisão do offline e consequências: `docs/adr/0001-android-offline-com-rails.md`
 - Plano e regras propostas: `docs/plans/android-offline.md`
 - Contrato de sincronização v1: `docs/plans/android-sync-contract-v1.md`
 - Inventário de paridade: `docs/plans/android-parity-inventory.md`
