@@ -20,6 +20,11 @@ class HouseholdAccess
     Digest::SHA256.hexdigest(ENV.fetch("ALVA_PASSWORD_DIGEST"))
   end
 
+  # The browser cookie, the same whether the password or an app credential opened it.
+  def self.cookie(secure:)
+    { value: token, expires: DURATION.from_now, httponly: true, same_site: :lax, secure: }
+  end
+
   def self.authorized?(value)
     !enabled? || (value.is_a?(String) && ActiveSupport::SecurityUtils.secure_compare(value, token))
   end
