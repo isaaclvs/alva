@@ -57,6 +57,20 @@ class UndoTest < ApplicationSystemTestCase
     assert_nil list_items(:detergent).reload.shopping_trip_id
   end
 
+  test "the toast waits while the mouse is over it" do
+    visit_list
+    remove_item "Leite"
+    assert_selector "#toast", text: "Leite removido"
+    page.execute_script("document.querySelector('#toast [data-controller=toast]').dataset.toastDelayValue = 600")
+
+    find("#toast [role=status]").hover
+    sleep 1
+    assert_button "Desfazer"
+
+    find("#list_screen_title").hover
+    assert_no_selector "#toast [role=status]"
+  end
+
   test "the toast goes away by itself" do
     visit_list
     remove_item "Leite"

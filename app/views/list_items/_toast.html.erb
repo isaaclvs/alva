@@ -3,9 +3,9 @@
     options: { path:, method:, params: }. %>
 <%= tag.div role: "status", data: { controller: "toast", turbo_temporary: true },
       class: "pointer-events-auto flex items-center gap-1 rounded-card border border-line bg-surface-2 py-1 pr-1 pl-4 text-sm text-ink shadow-float" do %>
-  <span class="min-w-0 truncate"><%= message %></span>
+  <span class="line-clamp-2 min-w-0 break-words"><%= message %></span>
   <span class="text-ink-faint" aria-hidden="true">·</span>
   <%= button_to "Desfazer", undo.fetch(:path), method: undo.fetch(:method, :post), params: undo.fetch(:params, {}),
         form: { class: "shrink-0" },
-        class: "px-3 py-2.5 font-semibold text-accent-strong active:opacity-80" %>
+        class: "min-h-[var(--size-touch)] px-3 font-semibold text-accent-strong active:opacity-80" %>
 <% end %>
