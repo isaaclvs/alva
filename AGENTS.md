@@ -295,6 +295,36 @@ recolhida nunca filtra). No lugar de "Só pendentes" há "Mostrar comprados (N)"
 descrito abaixo. Entrar e sair do modo limpam busca e filtros. A busca fixa no
 rodapé do modo compras foi abandonada com aprovação do usuário.
 
+**O lugar na lista (PWA):** trocar `#list_items` inteiro (outro aparelho
+adicionou algo, o app voltou ao primeiro plano) mantém a linha que estava sendo
+lida no mesmo ponto da tela, mesmo que entrem linhas acima dela ou que saia a
+própria linha da borda (`rememberPlace`/`restorePlace` em
+`list_refresh_controller.js` guardam as primeiras linhas à vista e seguram a
+primeira que sobreviver). O foco do teclado também fica na linha: salvar e
+cancelar voltam ao lápis, remover passa ao da próxima. Em janela baixa (até
+37.5em de altura: teclado aberto na busca ou numa correção, celular deitado,
+zoom) cabeçalho fixo não deixava espaço para as linhas, então a `#list_screen`
+inteira rola e só o rodapé das compras fica fixo; com a busca em foco, o campo
+sobe ao topo. Quando a janela vira baixa ou alta (teclado abrindo, celular
+girando), `list_scroll_controller.js` passa a posição de rolagem de um rolador
+para o outro: a linha lida continua na tela em vez de a lista voltar ao topo.
+Com o `#toast` na tela a lista deixa espaço sob a última linha
+(`--toast-clearance`), então nada que recebe foco com Tab fica atrás do
+"Desfazer".
+
+**O lugar na lista (Android):** a rolagem da Lista fica no host
+(`ShoppingScreens`), então ir para Adicionar ou para o histórico e voltar não a
+devolve ao topo; no modo compras, em janela baixa (menos de 360dp vezes a escala
+da fonte: teclado aberto, celular deitado, fonte grande) o cabeçalho vira o
+primeiro item da lista e só o rodapé fica fixo, com no máximo metade da altura
+(rola por dentro), sem tirar a busca do lugar; o toast de desfazer também
+reserva espaço sob a última linha.
+
+**Menu ⋯ e foco (PWA):** o menu fecha com Escape (o foco volta ao botão), ao sair
+dele com Tab e com um toque fora, que só fecha e nunca marca o item de trás
+(`menu_controller.js`). O anel de foco é um só, na camada `base` de
+`application.css`; não repetir `focus-visible:outline-*` nas views.
+
 **Iniciar compras:** botão no resumo da Lista (só com itens na lista viva, também
 quando todos já estão marcados) que a transforma em checklist. A preferência é do
 aparelho, no cookie `shopping_mode=on` (24 h; separado do antigo `market_mode`),
@@ -402,7 +432,7 @@ item…") e o toast, "Compra guardada no histórico", com Desfazer. Iguais no An
 
 **Desfazer:** remover um item e "Compra feita" não pedem confirmação; em vez disso
 a resposta HTTP (nunca o broadcast, então só o aparelho que agiu) preenche o
-`#toast` por ~5 s com "Desfazer". Remoção: o toast leva um `ListItemSnapshot`
+`#toast` por ~5 s com "Desfazer" (o tempo para enquanto o mouse está sobre ele ou o teclado está nele). Remoção: o toast leva um `ListItemSnapshot`
 assinado (`message_verifier(:undo)`, expira em 1 minuto) que `POST
 /list_items/restore` reinsere com os atributos originais (`Household#restore_item`,
 ignora se já há um pendente com o mesmo nome). Compra: `DELETE /shopping_trips/:id`

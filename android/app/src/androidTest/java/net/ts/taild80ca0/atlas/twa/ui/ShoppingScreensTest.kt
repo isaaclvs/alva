@@ -1,6 +1,10 @@
 package net.ts.taild80ca0.atlas.twa.ui
 
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -954,6 +958,64 @@ class ShoppingScreensTest {
         compose.onNodeWithTag("item-${item.id}").performTouchInput { swipeLeft() }
         compose.onNodeWithTag("item-${item.id}").assertIsOff()
         assertTrue(house.sent.isEmpty())
+    }
+
+    /** The checklist in a window of [height] (null: the whole one), as the keyboard or a phone on its side leaves it. */
+    private fun shoppingListIn(height: androidx.compose.ui.unit.Dp?, rows: Int): List<FakeHouse.Row> {
+        val items = (1..rows).map { house.seed("Item $it") }
+        val repository = launch()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("add-input").fetchSemanticsNodes().isNotEmpty() }
+        val snapshot = (repository.state.value as OnlineState.Ready).snapshot
+        scenario!!.onActivity { activity -> activity.setContent {
+            AlvaTheme {
+                Box(if (height == null) Modifier else Modifier.height(height)) {
+                    ListScreen(repository, snapshot, onAddItems = {}, onFailure = { error(it) }, showToast = {}, shoppingMode = true)
+                }
+            }
+        } }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("shopping-footer").fetchSemanticsNodes().isNotEmpty() }
+        return items
+    }
+
+    @Test fun aShortChecklistScrollsItsHeaderWithTheRowsAndKeepsTheFooterWithinReach() {
+        val items = shoppingListIn(300.dp, rows = 14)
+        compose.onNodeWithTag("list-title").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-${items.last().id}"))
+
+        assertTrue("the header left with the rows that scrolled", compose.onAllNodesWithTag("list-title").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("shopping-footer").assertIsDisplayed()
+        compose.onNodeWithTag("item-${items.last().id}").assertIsDisplayed()
+    }
+
+    @Test fun aTallChecklistKeepsItsHeaderPinnedWhileTheRowsScroll() {
+        val items = shoppingListIn(null, rows = 14)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-${items.last().id}"))
+
+        compose.onNodeWithTag("list-title").assertIsDisplayed()
+        compose.onNodeWithTag("shopping-footer").assertIsDisplayed()
+    }
+
+    @Test fun theListComesBackToTheRowBeingReadAfterAVisitToAdicionar() {
+        val items = (1..30).map { house.seed("Item $it") }
+        openList()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-${items[24].id}"))
+        compose.onNodeWithTag("item-${items[24].id}").assertIsDisplayed()
+
+        goToAddAndBack()
+
+        compose.onNodeWithTag("item-${items[24].id}").assertIsDisplayed()
+    }
+
+    @Test fun theLastRowScrollsAboveTheUndoToast() {
+        val items = (1..12).map { house.seed("Item $it") }
+        openList()
+        tap(items.first().id)
+        waitForText("toast-message", "marcado")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-${items.last().id}"))
+
+        val lastRowBottom = compose.onNodeWithTag("item-${items.last().id}").getBoundsInRoot().bottom.value
+        val toastTop = compose.onNodeWithTag("toast-message").getBoundsInRoot().top.value
+        assertTrue("the toast covers the last row ($lastRowBottom > $toastTop)", lastRowBottom <= toastTop + 1f)
     }
 
     @Test fun theListShowsSectionsInCategoryOrderWithXOfYCountsAndThePendingCounter() {

@@ -10,7 +10,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -21,6 +25,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -33,6 +38,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -83,6 +89,13 @@ fun ListScreen(
     rowActions: @Composable RowScope.(ListItem, () -> Unit) -> Unit = { _, _ -> },
     onMarked: () -> Unit = {},
     onShoppingFooterHeightChanged: (Int) -> Unit = {},
+    /**
+     * The list's scroll place. The host owns it so switching to Adicionar (or the history) and back, which takes
+     * this screen out of the composition, returns to the row that was being read instead of the top.
+     */
+    listState: LazyListState = rememberLazyListState(),
+    /** What the host's undo toast covers at the bottom while it shows: the last rows stay scrollable above it. */
+    toastReserve: Dp = 0.dp,
     /** The operations and their in-flight state. The host passes its own so they outlive this tab being composed. */
     actions: ListActions = rememberListActions(repository, editState, showToast, { message, _ -> onFailure(message) }, onMarked = onMarked) { shoppingMode },
 ) {
@@ -112,9 +125,11 @@ fun ListScreen(
     // One read of the device's animation scale for the whole screen; every spec below snaps when it is off.
     val animations = alvaAnimationsEnabled()
 
-    val header: @Composable () -> Unit = {
+    // [pinned]: the checklist's header above the list, which has the screen's margins of its own; inside the list the
+    // list's padding is the margin.
+    val header: @Composable (Boolean) -> Unit = { pinned ->
         Column(Modifier.fillMaxWidth()
-            .padding(start = if (shoppingMode) AlvaSpacing.xl else 0.dp, end = if (shoppingMode) AlvaSpacing.xl else 0.dp,
+            .padding(start = if (pinned) AlvaSpacing.xl else 0.dp, end = if (pinned) AlvaSpacing.xl else 0.dp,
                 top = if (shoppingMode) AlvaSpacing.md else AlvaSpacing.xxl,
                 bottom = if (shoppingMode) AlvaSpacing.md else AlvaSpacing.lg)) {
             if (!shoppingMode) {
@@ -156,71 +171,86 @@ fun ListScreen(
             if (!shoppingMode) ListSearchFilters(filterState, searchFocus)
         }
     }
-    Column(modifier.fillMaxSize().testTag("list-screen")) {
-        if (shoppingMode) header()
-        notice()
-        // Above the list and not in it: a row inserted before the first visible one would stay scrolled out of view.
-        if (shoppingMode && filters.query.isEmpty() && filters.pendingOnly && pending == 0 && purchased > 0) AllTaken()
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = AlvaSpacing.xl, end = AlvaSpacing.xl, top = AlvaSpacing.sm, bottom = AlvaSpacing.xxl)) {
-            if (!shoppingMode) item(key = "header") { header() }
-            if (groups.isEmpty()) item(key = "empty") {
-                // The mode only starts with something on the list, so an empty one means the shopping is over. "Só
-                // pendentes" is always on there: only a typed search can be what found nothing.
-                if (shoppingMode && filters.query.isEmpty()) ShoppingDone(onExitShopping)
-                else if (filters.active) Text("Nenhum item encontrado.", style = AlvaTheme.type.body, color = AlvaTheme.colors.inkSoft,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = AlvaSpacing.huge).testTag("filter-empty")
-                        .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
-                else EmptyList(onAddItems)
-            }
-            groups.forEach { group ->
-                val key = group.category?.publicId ?: "none"
-                item(key = "category-$key") { CategoryHeading(group, shoppingMode) }
-                itemsIndexed(group.items.filter { it.publicId in visibleIds }, key = { _, item -> item.publicId }) { index, item ->
-                    if (!shoppingMode && editState.itemId == item.publicId) {
-                        EditItemForm(editState, snapshot.categories, onCancel = { editState.close() }, onSave = { actions.saveEdit(item.publicId) }, remove = {
-                            RemoveItemButton(enabled = !editState.saving && !actions.isBusy(item.publicId)) { actions.remove(item, editState.version) }
-                        }, modifier = animatedItem(animations))
-                    } else ListRow(item, first = index == 0, enabled = !actions.isBusy(item.publicId) && !actions.finishing, onToggle = { actions.mark(item) }, shoppingMode = shoppingMode,
-                        pendingStatus = actions.pendingStatus(item.publicId),
-                        modifier = Modifier.swipeToRemove(!shoppingMode && !actions.isBusy(item.publicId)) { actions.remove(item) }
-                            .then(animatedItem(animations)), trailing = {
-                        if (!shoppingMode) rowActions(item) { actions.remove(item) }
-                        if (!shoppingMode) EditItemButton(item.name, Modifier.testTag("edit-${item.publicId}")) {
-                            editState.open(item, snapshot.listItems.first { it.publicId == item.publicId }.lockVersion, snapshot.dictionaryRevision)
-                        }
-                    })
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // The checklist pins its header above the list and its actions below it. With the keyboard open, or the phone on
+        // its side, or a large font, that leaves the rows no room at all (the PWA has the same rule, `max-height: 37.5em`):
+        // there the header scrolls with the rows and only the footer stays. It follows the height the screen really has,
+        // not the orientation, and the rest of the composition stays where it is, so the search field keeps its focus.
+        val compact = shoppingMode && maxHeight < CompactShoppingHeight * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val footerMaxHeight = maxHeight / 2
+        val footerScroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().testTag("list-screen")) {
+            if (shoppingMode && !compact) header(true)
+            notice()
+            // Above the list and not in it: a row inserted before the first visible one would stay scrolled out of view.
+            if (shoppingMode && filters.query.isEmpty() && filters.pendingOnly && pending == 0 && purchased > 0) AllTaken()
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState,
+                contentPadding = PaddingValues(start = AlvaSpacing.xl, end = AlvaSpacing.xl, top = AlvaSpacing.sm,
+                    bottom = maxOf(AlvaSpacing.xxl, toastReserve))) {
+                if (!shoppingMode || compact) item(key = "header") { header(false) }
+                if (groups.isEmpty()) item(key = "empty") {
+                    // The mode only starts with something on the list, so an empty one means the shopping is over. "Só
+                    // pendentes" is always on there: only a typed search can be what found nothing.
+                    if (shoppingMode && filters.query.isEmpty()) ShoppingDone(onExitShopping)
+                    else if (filters.active) Text("Nenhum item encontrado.", style = AlvaTheme.type.body, color = AlvaTheme.colors.inkSoft,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = AlvaSpacing.huge).testTag("filter-empty")
+                            .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
+                    else EmptyList(onAddItems)
                 }
-                item(key = "gap-$key") { Spacer(Modifier.height(AlvaSpacing.xxl)) }
-            }
-            if (!shoppingMode && purchased > 0) item(key = "finish-shopping") {
-                FinishShoppingButton(purchased, enabled = !actions.finishing && !actions.anyBusy) { actions.finishShopping(snapshot) }
-            }
-        }
-        if (shoppingMode) Column(Modifier.fillMaxWidth().testTag("shopping-footer")
-            .onSizeChanged { onShoppingFooterHeightChanged(it.height) }
-            .padding(start = AlvaSpacing.md, end = AlvaSpacing.md, top = AlvaSpacing.xs, bottom = AlvaSpacing.sm)) {
-            if (searchOpen) ListSearchField(filterState, searchFocus, Modifier.padding(bottom = AlvaSpacing.sm))
-            // Fits one line on a 360dp phone; with a larger font "Compra feita" takes a line of its own.
-            FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm), verticalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
-                ShoppingSearchToggle(filtering = filters.query.isNotEmpty()) {
-                    searchOpen = !searchOpen
+                groups.forEach { group ->
+                    val key = group.category?.publicId ?: "none"
+                    item(key = "category-$key") { CategoryHeading(group, shoppingMode) }
+                    itemsIndexed(group.items.filter { it.publicId in visibleIds }, key = { _, item -> item.publicId }) { index, item ->
+                        if (!shoppingMode && editState.itemId == item.publicId) {
+                            EditItemForm(editState, snapshot.categories, onCancel = { editState.close() }, onSave = { actions.saveEdit(item.publicId) }, remove = {
+                                RemoveItemButton(enabled = !editState.saving && !actions.isBusy(item.publicId)) { actions.remove(item, editState.version) }
+                            }, modifier = animatedItem(animations))
+                        } else ListRow(item, first = index == 0, enabled = !actions.isBusy(item.publicId) && !actions.finishing, onToggle = { actions.mark(item) }, shoppingMode = shoppingMode,
+                            pendingStatus = actions.pendingStatus(item.publicId),
+                            modifier = Modifier.swipeToRemove(!shoppingMode && !actions.isBusy(item.publicId)) { actions.remove(item) }
+                                .then(animatedItem(animations)), trailing = {
+                            if (!shoppingMode) rowActions(item) { actions.remove(item) }
+                            if (!shoppingMode) EditItemButton(item.name, Modifier.testTag("edit-${item.publicId}")) {
+                                editState.open(item, snapshot.listItems.first { it.publicId == item.publicId }.lockVersion, snapshot.dictionaryRevision)
+                            }
+                        })
+                    }
+                    item(key = "gap-$key") { Spacer(Modifier.height(AlvaSpacing.xxl)) }
                 }
-                ShoppingBoughtChip(purchased, filters.pendingOnly) {
-                    filterState.value = filters.copy(pendingOnly = !filters.pendingOnly)
+                if (!shoppingMode && purchased > 0) item(key = "finish-shopping") {
+                    FinishShoppingButton(purchased, enabled = !actions.finishing && !actions.anyBusy) { actions.finishShopping(snapshot) }
                 }
-                if (purchased > 0) FinishShoppingAction(enabled = !actions.finishing && !actions.anyBusy,
-                    onClick = { actions.finishShopping(snapshot) },
-                    // 8 is the nearest step below the 10dp this used to hold, so the row keeps the height it had. The
-                    // minimum keeps the button itself a 48dp target, since 8dp of padding alone leaves it at 40dp.
-                    modifier = Modifier.weight(1f).heightIn(min = AlvaSize.TouchMin),
-                    contentPadding = PaddingValues(horizontal = AlvaSpacing.xs, vertical = AlvaSpacing.sm))
+            }
+            if (shoppingMode) Column(Modifier.fillMaxWidth().testTag("shopping-footer")
+                .onSizeChanged { onShoppingFooterHeightChanged(it.height) }
+                // With little height the footer takes at most half of it and scrolls inside, so the rows keep the rest.
+                .then(if (compact) Modifier.heightIn(max = footerMaxHeight).verticalScroll(footerScroll) else Modifier)
+                .padding(start = AlvaSpacing.md, end = AlvaSpacing.md, top = AlvaSpacing.xs, bottom = AlvaSpacing.sm)) {
+                if (searchOpen) ListSearchField(filterState, searchFocus, Modifier.padding(bottom = AlvaSpacing.sm))
+                // Fits one line on a 360dp phone; with a larger font "Compra feita" takes a line of its own.
+                FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm), verticalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
+                    ShoppingSearchToggle(filtering = filters.query.isNotEmpty()) {
+                        searchOpen = !searchOpen
+                    }
+                    ShoppingBoughtChip(purchased, filters.pendingOnly) {
+                        filterState.value = filters.copy(pendingOnly = !filters.pendingOnly)
+                    }
+                    if (purchased > 0) FinishShoppingAction(enabled = !actions.finishing && !actions.anyBusy,
+                        onClick = { actions.finishShopping(snapshot) },
+                        // 8 is the nearest step below the 10dp this used to hold, so the row keeps the height it had. The
+                        // minimum keeps the button itself a 48dp target, since 8dp of padding alone leaves it at 40dp.
+                        modifier = Modifier.weight(1f).heightIn(min = AlvaSize.TouchMin),
+                        contentPadding = PaddingValues(horizontal = AlvaSpacing.xs, vertical = AlvaSpacing.sm))
+                }
             }
         }
     }
 }
+
+/** Below this height (times the font scale, since the header and footer grow with it) the checklist scrolls its header. */
+private val CompactShoppingHeight = 360.dp
 
 /**
  * `Modifier.animateItem()` of the LazyColumn: inserting, removing, reordering or archiving a row ("Compra feita")
