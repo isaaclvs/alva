@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
@@ -261,20 +262,26 @@ fun ShoppingScreens(
                         } } else null,
                         afterSummary = {
                             if (!shoppingMode && items.isNotEmpty()) {
-                                Button(onClick = {
-                                    if (editState.itemId == null) {
-                                        focus.clearFocus(); keyboard?.hide()
-                                        // The checklist starts with the bought items out of the way: the chip in the
-                                        // footer says how many are hidden and brings them back.
-                                        listFilters.value = ListFilters(pendingOnly = true)
-                                        shopping.start()
-                                    }
-                                    else editState.focusRequest++
-                                }, colors = ButtonDefaults.buttonColors(containerColor = AlvaTheme.colors.accentSoft, contentColor = AlvaTheme.colors.accentStrong),
-                                    shape = AlvaShapes.Control, modifier = Modifier.fillMaxWidth().padding(top = AlvaSpacing.md).testTag("start-shopping")
-                                        .semantics { if (editState.itemId != null) disabled() }) { Text("Iniciar compras", style = AlvaTheme.type.button) }
-                                if (editState.itemId != null) Text("Salve ou cancele a edição para iniciar as compras.", color = AlvaTheme.colors.warn,
-                                    style = AlvaTheme.type.caption, modifier = Modifier.testTag("shopping-edit-hint"))
+                                // While a correction is open the hint takes the button's place (same box, as in the PWA), so the
+                                // list does not move down under the row being edited. A tap still reaches the button behind it.
+                                Box(Modifier.fillMaxWidth().padding(top = AlvaSpacing.md)) {
+                                    Button(onClick = {
+                                        if (editState.itemId == null) {
+                                            focus.clearFocus(); keyboard?.hide()
+                                            // The checklist starts with the bought items out of the way: the chip in the
+                                            // footer says how many are hidden and brings them back.
+                                            listFilters.value = ListFilters(pendingOnly = true)
+                                            shopping.start()
+                                        }
+                                        else editState.focusRequest++
+                                    }, colors = ButtonDefaults.buttonColors(containerColor = AlvaTheme.colors.accentSoft, contentColor = AlvaTheme.colors.accentStrong),
+                                        shape = AlvaShapes.Control, modifier = Modifier.fillMaxWidth().testTag("start-shopping")
+                                            .semantics { if (editState.itemId != null) disabled() }) { Text("Iniciar compras", style = AlvaTheme.type.button) }
+                                    if (editState.itemId != null) Text("Salve ou cancele a edição para iniciar as compras.", color = AlvaTheme.colors.warn,
+                                        style = AlvaTheme.type.caption, modifier = Modifier.fillMaxWidth().heightIn(min = AlvaSize.TouchMin)
+                                            .background(AlvaTheme.colors.surface, AlvaShapes.Control).padding(horizontal = AlvaSpacing.lg)
+                                            .wrapContentHeight(Alignment.CenterVertically).testTag("shopping-edit-hint"))
+                                }
                             }
                         },
                         onMarked = { if (shoppingMode) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) },

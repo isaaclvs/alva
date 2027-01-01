@@ -1034,6 +1034,16 @@ class ShoppingScreensTest {
         for (tag in listOf("color-Teal", "color-Pink")) compose.onNodeWithTag(tag).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
     }
 
+    @Test fun openingACorrectionDoesNotMoveTheListDownForTheHint() {
+        val milk = house.seed("Leite")
+        openList()
+        val before = top("list-search")
+        press("edit-${milk.id}")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("shopping-edit-hint").fetchSemanticsNodes().isNotEmpty() }
+
+        assertEquals("what is under the button stays where it was", before.value, top("list-search").value, 1f)
+    }
+
     @Test fun theListTitleAndEveryCategoryAreHeadings() {
         seedCategories()
         house.seed("Queijo")
