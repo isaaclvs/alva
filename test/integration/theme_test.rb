@@ -36,4 +36,37 @@ class ThemeTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "html[data-theme=dark]"
   end
+
+  # The edge of a field is what shows where to type: 3:1 against every surface it
+  # can sit on in the four palettes (WCAG 1.4.11), unlike the decorative --color-line.
+  test "the field border reaches 3:1 on the surfaces in the four palettes" do
+    css = Rails.root.join("app/assets/tailwind/application.css").read
+    palettes = {
+      "dark teal" => css[/@theme \{.*?\n\}/m],
+      "light teal" => css[/html\[data-theme="light"\] \{.*?\n\}/m],
+      "dark pink" => css[/html\[data-color="pink"\]:not\(\[data-theme="light"\]\) \{.*?\n\}/m],
+      "light pink" => Rails.root.join("app/assets/tailwind/pink_light.css").read
+    }
+    token = ->(block, name) { block[/--color-#{name}:\s*(#\h{6})/, 1] }
+    luminance = lambda do |hex|
+      hex.delete("#").scan(/../).map { |pair| pair.hex / 255.0 }.map { |c| c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055)**2.4 }
+        .then { |r, g, b| 0.2126 * r + 0.7152 * g + 0.0722 * b }
+    end
+
+    palettes.each do |name, block|
+      field = token.call(block, "field-line")
+      assert field, "#{name} has no --color-field-line"
+      %w[canvas surface surface-2].each do |surface|
+        background = token.call(block, surface) || token.call(palettes["dark teal"], surface)
+        light, dark = [ luminance.call(field), luminance.call(background) ].minmax.reverse
+        assert_operator (light + 0.05) / (dark + 0.05), :>=, 3.0, "#{name}: field border on #{surface}"
+      end
+    end
+  end
+
+  test "every text field draws its edge with the field border" do
+    get root_path
+    assert_select "input#list_search.border-field-line"
+    assert_select "#list_item_form > div.border-field-line"
+  end
 end

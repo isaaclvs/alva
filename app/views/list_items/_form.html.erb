@@ -1,7 +1,7 @@
 <%# `autofocus` is off when the page opens on the list screen, so the keyboard
     does not pop up there. Responses to an add re-render it focused. %>
 <%= form_with model: list_item, id: "list_item_form", data: { controller: "duplicate-hint name-limit add-draft" } do |form| %>
-  <div class="flex items-center gap-2 rounded-card border border-line bg-surface py-2 pr-2 pl-4 shadow-sm focus-within:border-accent focus-within:ring-4 focus-within:ring-accent-soft">
+  <div class="flex items-center gap-2 rounded-card border border-field-line bg-surface py-2 pr-2 pl-4 shadow-sm focus-within:border-accent focus-within:ring-4 focus-within:ring-accent-soft">
     <%= form.label :name, "Item", class: "sr-only" %>
     <%= form.text_field :name, autofocus: local_assigns.fetch(:autofocus, true), required: true, autocomplete: "off",
           list: "list_item_name_suggestions", enterkeyhint: "done", aria: { describedby: "add_hint add_duplicate_hint add_name_limit_hint" },

@@ -74,7 +74,7 @@ class PwaThemeParityTest {
             val css = cssTokens(dark, color)
             val palette = AlvaPalettes.of(dark, color)
             val expected = mapOf(
-                "canvas" to palette.canvas, "surface" to palette.surface, "surface-2" to palette.surface2, "line" to palette.line,
+                "canvas" to palette.canvas, "surface" to palette.surface, "surface-2" to palette.surface2, "line" to palette.line, "field-line" to palette.fieldLine,
                 "ink" to palette.ink, "ink-soft" to palette.inkSoft, "ink-faint" to palette.inkFaint,
                 "accent" to palette.accent, "accent-strong" to palette.accentStrong, "accent-ink" to palette.accentInk,
                 "accent-soft" to palette.accentSoft, "warn" to palette.warn, "danger" to palette.danger,
@@ -86,7 +86,7 @@ class PwaThemeParityTest {
     }
 
     @Test fun everyColorTokenOfTheCssIsCoveredByTheTheme() {
-        val covered = setOf("canvas", "surface", "surface-2", "line", "ink", "ink-soft", "ink-faint",
+        val covered = setOf("canvas", "surface", "surface-2", "line", "field-line", "ink", "ink-soft", "ink-faint",
             "accent", "accent-strong", "accent-ink", "accent-soft", "warn", "danger")
         assertEquals(covered, block(application, "@theme").keys.map { it.removePrefix("--color-") }.toSet())
     }
@@ -215,6 +215,17 @@ class PwaThemeParityTest {
         assertDp("--text-row", tokens.getValue("--text-row"), Dp(t.row.fontSize.value))
         assertEquals("--text-row line height", 1.5f, tokens.getValue("--text-row--line-height").toFloat(), 0.001f)
         assertEquals("the row keeps the 1.5 line height", t.row.fontSize.value * 1.5f, t.row.lineHeight.value, 0.01f)
+    }
+
+    @Test fun theCategoryHeadingIsTheSameTwelvePxInBothClients() {
+        val rule = Regex("""\.shopping-category > h2 \{ letter-spacing: (-?[\d.]+em); font-size: var\(--text-(\w+)\);""").find(application)
+            ?: error(".shopping-category > h2 rule not found")
+        // Tailwind's text-xs is 0.75rem: 12 CSS px, and 12sp here. Below that the label is hard to read at any font scale.
+        assertEquals("xs", rule.groupValues[2])
+        val t = AlvaTypographyTokens
+        assertEquals(12f, t.sectionLabel.fontSize.value, 0.001f)
+        assertEquals(16f, t.sectionLabel.lineHeight.value, 0.001f)
+        assertEquals(tracking(rule.groupValues[1]), t.sectionLabel.letterSpacing.value, 0.0005f)
     }
 
     /** A CSS tracking such as `-0.045em` as the em fraction Compose's `em` uses. */

@@ -25,7 +25,8 @@ val NunitoSans = FontFamily(
 /**
  * The text styles the PWA's views use. Sizes and line heights are Tailwind's (xs 12/16, sm 14/20,
  * base 16/24, lg 18/28, 2xl 24/32) with the overrides of `application.css`: page titles at
- * 1.75rem with -0.045em tracking, category labels at 0.65rem with 0.04em, rows at 0.95rem.
+ * 1.75rem with -0.045em tracking, category labels at text-xs (0.75rem, never below 12px) with 0.04em,
+ * rows at 0.95rem.
  * Sizes are sp, so the system font scale still applies.
  */
 @Immutable
@@ -46,7 +47,7 @@ class AlvaTextStyles(
     val input: TextStyle,
     /** A list row, `.shopping-toggle > span:last-child` (`--text-row`: 0.95rem, 1.5 line height). */
     val row: TextStyle,
-    /** Category heading above a group (`.shopping-category > h2`). */
+    /** Category heading above a group (`.shopping-category > h2`: `text-xs`, 12sp at least, tracking 0.04em). */
     val sectionLabel: TextStyle,
     /** List summary under the title (`#list_summary > p`, 0.8rem). */
     val summary: TextStyle,
@@ -68,7 +69,7 @@ val AlvaTypographyTokens = AlvaTextStyles(
     caption = style(12f, 16f),
     input = style(18f, 28f),
     row = style(15.2f, 22.8f),
-    sectionLabel = style(10.4f, 15f, FontWeight.SemiBold, 0.04.em),
+    sectionLabel = style(12f, 16f, FontWeight.SemiBold, 0.04.em),
     summary = style(12.8f, 18f),
     navigation = style(12.8f, 18f),
     button = style(14f, 20f, FontWeight.SemiBold),

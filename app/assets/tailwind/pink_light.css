@@ -6,6 +6,7 @@ html[data-color="pink"][data-theme="light"] {
   --color-surface: #ffffff;
   --color-surface-2: #f6edf2;
   --color-line: #eadde4;
+  --color-field-line: #918089;
   --color-ink: #30242c;
   --color-ink-soft: #66535e;
   --color-ink-faint: #786570;

@@ -118,14 +118,14 @@ fun CategoryIcon(category: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** The add field and the search field: `rounded-2xl border-line bg-surface`, accent border on focus. */
+/** The add field and the search field: `border-field-line bg-surface`, accent border on focus. */
 @Composable
 fun alvaTextFieldColors(): TextFieldColors {
     val c = AlvaTheme.colors
     return OutlinedTextFieldDefaults.colors(
         focusedTextColor = c.ink, unfocusedTextColor = c.ink,
         focusedContainerColor = c.surface, unfocusedContainerColor = c.surface,
-        focusedBorderColor = c.accent, unfocusedBorderColor = c.line,
+        focusedBorderColor = c.accent, unfocusedBorderColor = c.fieldLine,
         cursorColor = c.accent,
         focusedLabelColor = c.inkSoft, unfocusedLabelColor = c.inkFaint,
         focusedPlaceholderColor = c.inkFaint, unfocusedPlaceholderColor = c.inkFaint,
