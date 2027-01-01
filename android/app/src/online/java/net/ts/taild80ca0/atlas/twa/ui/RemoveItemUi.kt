@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import net.ts.taild80ca0.atlas.twa.ui.theme.AlvaTheme
 
 /** Touch-only left swipe, like the PWA. Vertical scrolling and mouse gestures keep their usual behavior. */
@@ -52,10 +54,14 @@ internal fun Modifier.swipeToRemove(enabled: Boolean, onRemove: () -> Unit): Mod
         }
     }
 
-/** Reused by the inline correction form (#100); removal has no separate confirmation. */
+/**
+ * Reused by the inline correction form (#100); removal has no separate confirmation. [name] is the item it removes, so
+ * the action says which one to a screen reader ("Remover Leite"), as the PWA's `aria-label` does.
+ */
 @Composable
-fun RemoveItemButton(enabled: Boolean = true, onRemove: () -> Unit) {
-    TextButton(onClick = onRemove, enabled = enabled, modifier = Modifier.testTag("remove-item")) {
+fun RemoveItemButton(enabled: Boolean = true, name: String? = null, onRemove: () -> Unit) {
+    TextButton(onClick = onRemove, enabled = enabled,
+        modifier = Modifier.semantics { if (name != null) contentDescription = "Remover $name" }.testTag("remove-item")) {
         Text("Remover", color = AlvaTheme.colors.danger)
     }
 }
