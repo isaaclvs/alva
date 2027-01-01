@@ -3,7 +3,7 @@
     keeps their labels in sync. %>
 <% label = theme_name == "dark" ? "Tema claro" : "Tema escuro" %>
 <%= tag.button type: "button", title: label, aria: { label: label },
-      class: "flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-left text-sm text-ink active:bg-surface-2",
+      class: "flex min-h-[var(--size-touch)] w-full items-center gap-3 rounded-control px-3 text-left text-sm text-ink hover:bg-surface-2 active:bg-surface-2",
       data: { controller: "theme", action: "theme#toggle" } do %>
   <svg class="size-icon-bar text-ink-soft in-data-[theme=light]:hidden" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" aria-hidden="true">
     <circle cx="10" cy="10" r="3.5" />
