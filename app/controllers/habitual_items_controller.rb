@@ -13,7 +13,7 @@ class HabitualItemsController < ApplicationController
     end
   rescue ActiveRecord::RecordNotUnique
     @habitual_item = HabitualItem.new(name: habitual_item_params[:name], household: @household)
-    @notice = "Esse hábito já está salvo"
+    @notice = "Esse item habitual já está salvo"
     respond_with_form status: :unprocessable_entity
   end
 
