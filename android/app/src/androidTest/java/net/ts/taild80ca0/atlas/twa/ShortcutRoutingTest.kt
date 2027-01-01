@@ -28,6 +28,7 @@ import net.ts.taild80ca0.atlas.twa.online.FakeHouse
 import net.ts.taild80ca0.atlas.twa.online.OnlineAccess
 import net.ts.taild80ca0.atlas.twa.online.OnlineRepository
 import net.ts.taild80ca0.atlas.twa.preferences.DevicePreferencesStore
+import net.ts.taild80ca0.atlas.twa.shell.ShellActivity
 import net.ts.taild80ca0.atlas.twa.ui.InMemoryHouseholdBinding
 import net.ts.taild80ca0.atlas.twa.ui.SHOPPING_PREFERENCES
 import org.junit.After
@@ -39,8 +40,8 @@ import org.junit.Test
  * The three launcher shortcuts end to end (#158): following each intent of [Shortcuts] opens the screen that
  * already does its job, and a device without the house lands on the entry screen instead of breaking.
  *
- * These are the Compose screens, which the release still opens. A debug build opens the Rails pages instead
- * ([AppEntry]), covered by `RailsShellTest`, so the same intent is sent to [MainActivity] here.
+ * The app opens the Rails pages instead ([ShellActivity], covered by `RailsShellTest`), so the same intent is sent to
+ * [MainActivity] here: the Compose screens keep their tests until they are removed.
  */
 class ShortcutRoutingTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -69,7 +70,7 @@ class ShortcutRoutingTest {
         install()
         val repository = AccessGraph.onlineRepository(context)!!
         val intent = Shortcuts.intent(context, "alva-shortcut://$destination")!!
-        if (intent.component?.className == AppEntry.activity.name) intent.setClass(context, MainActivity::class.java)
+        if (intent.component?.className == ShellActivity::class.java.name) intent.setClass(context, MainActivity::class.java)
         ActivityScenario.launch<android.app.Activity>(intent).also { scenario = it }
         return repository
     }

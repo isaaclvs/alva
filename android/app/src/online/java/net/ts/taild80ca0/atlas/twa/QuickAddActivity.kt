@@ -10,6 +10,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.graphics.toArgb
 import net.ts.taild80ca0.atlas.twa.preferences.DevicePreferencesStore
+import net.ts.taild80ca0.atlas.twa.shell.ShellActivity
 import net.ts.taild80ca0.atlas.twa.ui.theme.AlvaColors
 import net.ts.taild80ca0.atlas.twa.ui.theme.AlvaPalettes
 import net.ts.taild80ca0.atlas.twa.ui.theme.AlvaRadius
@@ -91,7 +92,7 @@ class QuickAddActivity : ComponentActivity() {
         }
         submit.setOnClickListener {
             if (model.state.value.connected) model.submit()
-            else startActivity(Intent(this, AppEntry.activity))
+            else startActivity(Intent(this, ShellActivity::class.java))
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -100,7 +101,7 @@ class QuickAddActivity : ComponentActivity() {
                     if (input.text.toString() != current.draft) { input.setText(current.draft); input.setSelection(input.length()) }
                     if (openAppWhenUnpaired && !current.connected && !current.loading) {
                         // The shortcut cannot do its job without the house: hand the person to the entry screen.
-                        startActivity(Intent(this@QuickAddActivity, AppEntry.activity))
+                        startActivity(Intent(this@QuickAddActivity, ShellActivity::class.java))
                         finish()
                         return@collect
                     }

@@ -2,6 +2,7 @@ package net.ts.taild80ca0.atlas.twa
 
 import android.content.Context
 import android.content.Intent
+import net.ts.taild80ca0.atlas.twa.shell.ShellActivity
 
 /** Where a launcher shortcut of `res/xml/shortcuts.xml` lands. */
 enum class ShortcutDestination {
@@ -51,9 +52,9 @@ object Shortcuts {
     fun intent(context: Context, data: String?): Intent? = when (destination(data)) {
         ShortcutDestination.ADD_ITEM -> Intent(context, QuickAddActivity::class.java)
             .putExtra(QuickAddActivity.EXTRA_OPEN_APP_WHEN_UNPAIRED, true)
-        ShortcutDestination.LIST -> Intent(context, AppEntry.activity)
+        ShortcutDestination.LIST -> Intent(context, ShellActivity::class.java)
             .putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_LIST)
-        ShortcutDestination.SHOPPING_MODE -> Intent(context, AppEntry.activity)
+        ShortcutDestination.SHOPPING_MODE -> Intent(context, ShellActivity::class.java)
             .putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_LIST)
             .putExtra(MainActivity.EXTRA_START_SHOPPING, true)
         null -> null

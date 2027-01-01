@@ -2,9 +2,9 @@
 <!--
     Development-only manifest overlay.
 
-    The debug build opens the Rails pages in the Hotwire Native shell (ADR 0002).
-    The Compose screens stay reachable by their own tests until the shell is
-    accepted; the release build still launches them.
+    Like the release, it opens the Rails pages in the Hotwire Native shell (ADR
+    0002). The Compose screens stay here only for their own tests, until they are
+    removed.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
