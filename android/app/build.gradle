@@ -180,14 +180,17 @@ android {
             }
             minifyEnabled true
         }
-        // The release as R8 leaves it, pointed at a local Rails so script/android_rails_release_check can run it on an
-        // emulator. It exists only under that property: no other build sees it, and it is never published.
+        // The release as R8 leaves it, with its own name and id: script/android_rails_release_check runs it on an emulator
+        // against a local Rails, and it installs beside Alva on a phone to try a release before it is published.
+        // It exists only under that property, so no other build sees it.
         if (project.hasProperty('alvaMinifiedCheck')) {
             minified {
                 initWith release
                 matchingFallbacks = ['release']
                 applicationIdSuffix '.minified'
                 signingConfig signingConfigs.debug
+                resValue "string", "appName", "Alva Teste"
+                resValue "string", "launcherName", "Alva Teste"
                 resValue "string", "providerAuthority", twaManifest.applicationId + '.minified.fileprovider'
                 buildConfigField 'String', 'SERVER_URL', "\"${project.property('alvaServerUrl')}\""
             }
