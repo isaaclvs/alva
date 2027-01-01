@@ -27,7 +27,10 @@ internal enum class HttpFailure {
 }
 
 internal sealed interface HttpResult {
-    class Received(val status: Int, val body: ByteArray, val retryAfterHeader: String?) : HttpResult
+    /** [cookies]: each `Set-Cookie` as it came. Nothing here stores or sends them. */
+    class Received(
+        val status: Int, val body: ByteArray, val retryAfterHeader: String?, val cookies: List<String> = emptyList(),
+    ) : HttpResult
 
     class Failed(val failure: HttpFailure) : HttpResult
 }
@@ -89,7 +92,10 @@ internal class HttpExchange(
                 val declared = connection.contentLengthLong
                 if (stream != null && declared >= 0 && declared != received.size.toLong()) return@withContext HttpResult.Failed(HttpFailure.NETWORK)
                 reusable = stream != null
-                HttpResult.Received(status, received, connection.getHeaderField("Retry-After"))
+                HttpResult.Received(
+                    status, received, connection.getHeaderField("Retry-After"),
+                    connection.headerFields.filterKeys { it.equals("Set-Cookie", ignoreCase = true) }.values.flatten(),
+                )
             } catch (e: HttpRetryException) {
                 // The JDK (not Android) refuses to read a 401 or a redirect after a streamed body,
                 // because it could not replay it. The status is all that matters, and none of it
