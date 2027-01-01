@@ -1,6 +1,11 @@
 require "test_helper"
 
 class ThemeTest < ActionDispatch::IntegrationTest
+  test "says the page is in Brazilian Portuguese, for screen readers and translators" do
+    get root_path
+    assert_select "html[lang='pt-BR']"
+  end
+
   test "renders the dark theme by default" do
     get root_path
     assert_select "html[data-theme=dark]"
