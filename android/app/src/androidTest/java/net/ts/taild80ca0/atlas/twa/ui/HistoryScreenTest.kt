@@ -1,6 +1,8 @@
 package net.ts.taild80ca0.atlas.twa.ui
 
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -101,6 +103,23 @@ class HistoryScreenTest {
         compose.onNodeWithTag("history-readd").assertExists()
         // History is read-only: no edit or remove control reaches it.
         compose.onNodeWithText("Remover").assertDoesNotExist()
+    }
+
+    @Test fun theTitleTheTripsAndTheirCategoriesAreHeadingsAndTheRepeatNamesItsTrip() {
+        val trip = seedTrip("Banana" to FakeHouse.PRODUCE, "Sabão" to FakeHouse.CLEANING)
+        launch()
+        openHistory()
+        val heading = androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Heading)
+        compose.onNodeWithTag("history-title").assert(heading)
+        press("history-trip-summary-$trip")
+
+        compose.onNodeWithTag("history-category-Hortifruti").assert(heading)
+        compose.onNodeWithTag("history-category-Limpeza").assert(heading)
+        // Every open trip has the same button: the date tells them apart, as the PWA's own label would.
+        compose.onNodeWithTag("history-readd").assert(androidx.compose.ui.test.SemanticsMatcher("names the trip") {
+            it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.any { text -> text.startsWith("Adicionar tudo de novo: ") } == true
+        })
+        compose.onNodeWithTag("history-trip-summary-$trip").assertHeightIsAtLeast(48.dp)
     }
 
     @Test fun readdingATripPutsItsNamesBackAndSaysWhatItDid() {
