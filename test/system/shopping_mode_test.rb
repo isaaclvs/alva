@@ -305,8 +305,9 @@ class ShoppingModeSystemTest < ApplicationSystemTestCase
     fill_in "Nome", with: "Leite integral"
 
     assert_selector "#shopping_editing_hint", text: "Salve ou cancele a edição"
-    assert_selector "button[aria-disabled=true]", text: "Iniciar compras"
-    click_button "Iniciar compras"
+    # The hint takes the button's place on screen; its name stays for screen readers.
+    assert_selector "button[aria-disabled=true][aria-describedby=shopping_editing_hint]", text: "Iniciar compras", visible: :all
+    find("button[aria-disabled=true]", text: "Iniciar compras", visible: :all).click
 
     assert_no_selector "html[data-shopping-mode]"
     assert_field "Nome", with: "Leite integral"
@@ -317,6 +318,18 @@ class ShoppingModeSystemTest < ApplicationSystemTestCase
     assert_selector "button[aria-disabled=false]", text: "Iniciar compras"
     click_button "Iniciar compras"
     assert_selector "html[data-shopping-mode=on]"
+  end
+
+  test "opening a correction does not move the list down for the hint" do
+    visit_list
+    page.current_window.resize_to(390, 844)
+    header = "document.querySelector('.list-screen-header').getBoundingClientRect().height"
+    before = page.evaluate_script(header)
+
+    click_on "Editar Leite"
+    assert_selector "#shopping_editing_hint", text: "Salve ou cancele a edição"
+
+    assert_in_delta before, page.evaluate_script(header), 1
   end
 
   test "mobile and desktop have no horizontal overflow in both themes while shopping" do
