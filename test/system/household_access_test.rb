@@ -22,6 +22,7 @@ class HouseholdAccessTest < ApplicationSystemTestCase
     fill_in "Senha da casa", with: "errada"
     click_button "Entrar"
     assert_text "Senha incorreta"
+    assert_selector "input[aria-invalid=true][aria-describedby=login_error]"
     fill_in "Senha da casa", with: "senha-de-teste"
     click_button "Entrar"
     connect_turbo_cable_stream_sources
