@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.AccessibilityManager
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -108,20 +110,26 @@ fun BrandHeader(
     }
 }
 
-/** The ⋯ button of both headers ([AlvaSize.IconButton], round, `text-ink-soft`). It only opens what the caller puts in the menu. */
+/**
+ * The ⋯ button of both headers (`text-ink-soft`). It only opens what the caller puts in the menu. The pressed circle is
+ * [AlvaSize.IconButton], drawn inside a [AlvaSize.TouchMin] target: the touch area grows, the drawing stays.
+ */
 @Composable
 fun MoreButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val color = AlvaTheme.colors.inkSoft
     val source = remember { MutableInteractionSource() }
     Box(
-        modifier.size(AlvaSize.IconButton).clip(AlvaShapes.Full).pressedSurface(source, AlvaTheme.colors.surface2)
+        modifier.size(AlvaSize.TouchMin)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "Mais opções" },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(AlvaIconSize.Bar)) {
-            val scale = size.width / 20f
-            listOf(4.5f, 10f, 15.5f).forEach { drawCircle(color, 1.5f * scale, Offset(it * scale, 10f * scale)) }
+        Box(Modifier.size(AlvaSize.IconButton).clip(AlvaShapes.Full).pressedSurface(source, AlvaTheme.colors.surface2),
+            contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(AlvaIconSize.Bar)) {
+                val scale = size.width / 20f
+                listOf(4.5f, 10f, 15.5f).forEach { drawCircle(color, 1.5f * scale, Offset(it * scale, 10f * scale)) }
+            }
         }
     }
 }
@@ -146,6 +154,21 @@ class ToastMessage(val text: String, val actionLabel: String, val onAction: susp
 
 /** `toast_controller.js`: the toast goes away by itself after about five seconds. */
 const val UNDO_TOAST_MILLIS = 5_000L
+
+/**
+ * How long a message with an action stays, for this person: [original], or what the system's accessibility timeout
+ * recommends when it is longer ("Tempo para ação", TalkBack, Switch Access). A toast that leaves before a screen
+ * reader has read it, or a switch user reached its action, would be a way back that is not there.
+ */
+fun recommendedTimeoutMillis(manager: AccessibilityManager?, original: Long): Long =
+    manager?.calculateRecommendedTimeoutMillis(original, containsIcons = false, containsText = true, containsControls = true) ?: original
+
+/** [recommendedTimeoutMillis] for the device this composition runs on. */
+@Composable
+fun rememberRecommendedTimeout(original: Long): Long {
+    val manager = LocalAccessibilityManager.current
+    return remember(manager, original) { recommendedTimeoutMillis(manager, original) }
+}
 
 enum class AppScreen(val tag: String, val label: String) {
     Add("add", "Adicionar"), List("list", "Lista");
@@ -270,9 +293,9 @@ fun UndoToast(message: String, actionLabel: String, onAction: () -> Unit, modifi
         Text("·", style = AlvaTheme.type.bodySmall, color = c.inkFaint)
         Text(
             actionLabel, style = AlvaTheme.type.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = c.accentStrong,
-            modifier = Modifier.clip(AlvaShapes.Control)
+            modifier = Modifier.heightIn(min = AlvaSize.TouchMin).clip(AlvaShapes.Control)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onAction)
-                .padding(horizontal = AlvaSpacing.md, vertical = AlvaSpacing.md).testTag("toast-undo"),
+                .padding(horizontal = AlvaSpacing.md).wrapContentHeight(Alignment.CenterVertically).testTag("toast-undo"),
         )
     }
 }

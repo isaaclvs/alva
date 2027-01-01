@@ -149,8 +149,9 @@ private fun NoticeIcon(tone: NoticeTone) {
 @Composable
 fun FeedbackBanner(message: FeedbackMessage, onDismiss: () -> Unit, modifier: Modifier = Modifier,
     retryLabel: String = "Tentar de novo") {
-    LaunchedEffect(message.id) {
-        delay(FEEDBACK_MILLIS)
+    val millis = rememberRecommendedTimeout(FEEDBACK_MILLIS)
+    LaunchedEffect(message.id, millis) {
+        delay(millis)
         onDismiss()
     }
     val c = AlvaTheme.colors

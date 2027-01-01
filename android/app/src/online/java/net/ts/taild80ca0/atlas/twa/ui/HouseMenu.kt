@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,14 +35,18 @@ internal fun HouseMenu(saved: DevicePreferences, list: Boolean, working: Boolean
             DropdownMenuItem(text = { Text(if (saved.dark) "Tema claro" else "Tema escuro", style = AlvaTheme.type.bodySmall) },
                 leadingIcon = { MenuIcon(if (saved.dark) SUN else MOON) }, enabled = !working,
                 onClick = { open = false; toggleTheme() }, modifier = Modifier.testTag("toggle-theme"))
-            Row(Modifier.width(AlvaSize.MenuWidth).padding(horizontal = AlvaSpacing.md, vertical = AlvaSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically) {
+            // Each option is a 48dp target (the PWA's `size-touch`) around the 32dp ring and the 20dp dot that are drawn.
+            Row(Modifier.width(AlvaSize.MenuWidth).padding(horizontal = AlvaSpacing.md).selectableGroup()
+                .semantics { contentDescription = "Cor do tema" }, verticalAlignment = Alignment.CenterVertically) {
                 Text("Cor", Modifier.weight(1f), color = colors.inkSoft, style = AlvaTheme.type.bodySmall)
                 listOf(AlvaColor.Teal to "Teal", AlvaColor.Pink to "Rosa").forEach { (color, label) ->
-                    Box(Modifier.size(AlvaSpacing.xxxl).border(2.dp, if (color == saved.color) colors.accent else Color.Transparent, AlvaShapes.Full)
+                    Box(Modifier.size(AlvaSize.TouchMin)
                         .selectable(color == saved.color, enabled = !working, role = Role.RadioButton) { open = false; selectColor(color) }
                         .testTag("color-${color.name}").semantics { contentDescription = "Cor $label" }, contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(AlvaSize.Swatch).background(if (color == AlvaColor.Teal) Color(0xff0f766e) else Color(0xffb73570), AlvaShapes.Full))
+                        Box(Modifier.size(AlvaSize.SwatchRing).border(2.dp, if (color == saved.color) colors.accent else Color.Transparent, AlvaShapes.Full),
+                            contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(AlvaSize.Swatch).background(if (color == AlvaColor.Teal) Color(0xff0f766e) else Color(0xffb73570), AlvaShapes.Full))
+                        }
                     }
                 }
             }
