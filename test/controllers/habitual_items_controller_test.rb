@@ -25,6 +25,23 @@ class HabitualItemsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=habitual_item_form] input[name='habitual_item[name]'][value='cafe']"
   end
 
+  test "a duplicate that only the unique index catches says the same as the validation" do
+    Household.class_eval do
+      alias_method :add_habitual_item_without_race, :add_habitual_item
+      define_method(:add_habitual_item) { |*| raise ActiveRecord::RecordNotUnique }
+    end
+
+    post habitual_items_path, params: { habitual_item: { name: "Café" } }, as: :turbo_stream
+
+    assert_response :unprocessable_entity
+    assert_select "turbo-stream[target=habitual_item_form]", text: /Esse item habitual já está salvo/
+  ensure
+    Household.class_eval do
+      alias_method :add_habitual_item, :add_habitual_item_without_race
+      remove_method :add_habitual_item_without_race
+    end
+  end
+
   test "blank habits receive feedback" do
     assert_no_difference "HabitualItem.count" do
       post habitual_items_path, params: { habitual_item: { name: "  " } }, as: :turbo_stream
