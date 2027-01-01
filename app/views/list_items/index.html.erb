@@ -54,7 +54,7 @@
     </div>
   </section>
 
-  <section id="list_screen" aria-labelledby="list_screen_title" class="shopping-screen" data-controller="list-filter" data-action="shopping:started@window->list-filter#reset shopping:exited@window->list-filter#reset resize@window->list-filter#keepSearchInView"
+  <section id="list_screen" aria-labelledby="list_screen_title" class="shopping-screen" data-controller="list-filter list-scroll" data-action="shopping:started@window->list-filter#reset shopping:exited@window->list-filter#reset resize@window->list-scroll#follow resize@window->list-filter#keepSearchInView"
            data-screen-target="panel" data-screen-name="list" <%= "hidden" unless screen == "list" %>>
     <header class="list-screen-header sticky top-0 z-10 bg-canvas px-4 pt-5 pb-3">
       <div class="list-brand-row mb-5 flex items-center gap-2.5">
