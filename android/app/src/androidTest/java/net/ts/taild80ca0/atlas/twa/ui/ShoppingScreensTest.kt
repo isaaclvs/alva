@@ -1002,12 +1002,16 @@ class ShoppingScreensTest {
     }
 
     @Test fun theListComesBackToTheRowBeingReadAfterAVisitToAdicionar() {
-        val items = (1..30).map { house.seed("Item $it") }
+        val items = (10..39).map { house.seed("Item $it") } // two digits, so the name order is the number order
         openList()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-${items[24].id}"))
         compose.onNodeWithTag("item-${items[24].id}").assertIsDisplayed()
 
-        goToAddAndBack()
+        // Not goToAddAndBack: it waits for the summary of the header, which has to be out of sight here.
+        press("nav-add")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("add-input").fetchSemanticsNodes().isNotEmpty() }
+        press("nav-list")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("item-${items[24].id}").fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNodeWithTag("item-${items[24].id}").assertIsDisplayed()
     }
@@ -1037,11 +1041,14 @@ class ShoppingScreensTest {
     @Test fun openingACorrectionDoesNotMoveTheListDownForTheHint() {
         val milk = house.seed("Leite")
         openList()
-        val before = top("list-search")
+        // From the title to the field under the button: the keyboard of the form may scroll the whole list.
+        fun headerHeight() = (compose.onNodeWithTag("list-search").getUnclippedBoundsInRoot().top -
+            compose.onNodeWithTag("list-title").getUnclippedBoundsInRoot().top).value
+        val before = headerHeight()
         press("edit-${milk.id}")
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("shopping-edit-hint").fetchSemanticsNodes().isNotEmpty() }
 
-        assertEquals("what is under the button stays where it was", before.value, top("list-search").value, 1f)
+        assertEquals("what is under the button stays where it was", before, headerHeight(), 1f)
     }
 
     @Test fun theListTitleAndEveryCategoryAreHeadings() {
@@ -1057,9 +1064,9 @@ class ShoppingScreensTest {
     }
 
     /** The checklist with Laticínios on top and a long list under it, as one phone sees it before the other adds a section. */
-    private fun shoppingWithOnlyDairy(rows: Int = 14): Pair<OnlineRepository, List<FakeHouse.Row>> {
+    private fun shoppingWithOnlyDairy(rows: Int = 30): Pair<OnlineRepository, List<FakeHouse.Row>> {
         seedCategories()
-        val items = (1..rows).map { house.seed("Item $it") }
+        val items = (10 until 10 + rows).map { house.seed("Item $it") }
         val repository = launch()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("nav-list").fetchSemanticsNodes().isNotEmpty() }
         press("nav-list")
@@ -1084,28 +1091,30 @@ class ShoppingScreensTest {
 
     @Test fun aNewFirstSectionDoesNotMoveSomeoneHalfwayDownTheChecklist() {
         val (repository, items) = shoppingWithOnlyDairy()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-${items[10].id}"))
-        compose.onNodeWithTag("item-${items[10].id}").assertIsDisplayed()
-        val before = top("item-${items[10].id}")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-${items[20].id}"))
+        compose.onNodeWithTag("item-${items[20].id}").assertIsDisplayed()
+        val before = top("item-${items[20].id}")
 
         house.seed("Maçã", category = fruit)
         kotlinx.coroutines.runBlocking { repository.refresh() }
-        compose.waitUntil(10_000) { house.rows.size == items.size + 1 }
+        waitForText("list-summary", "${items.size + 1} pendentes")
         compose.waitForIdle()
 
-        compose.onNodeWithTag("item-${items[10].id}").assertIsDisplayed()
-        assertEquals("the row being read stays where it was", before.value, top("item-${items[10].id}").value, 1f)
+        compose.onNodeWithTag("item-${items[20].id}").assertIsDisplayed()
+        assertEquals("the row being read stays where it was", before.value, top("item-${items[20].id}").value, 1f)
     }
 
     @Test fun theLastRowScrollsAboveTheUndoToast() {
-        val items = (1..12).map { house.seed("Item $it") }
+        // The marked row goes to the end of its section, which is the end of the list.
+        val items = (10..21).map { house.seed("Item $it") }
         openList()
         tap(items.first().id)
         waitForText("toast-message", "marcado")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-${items.last().id}"))
+        compose.onNode(hasScrollToNodeAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        compose.waitForIdle()
 
-        val lastRowBottom = compose.onNodeWithTag("item-${items.last().id}").getBoundsInRoot().bottom.value
-        val toastTop = compose.onNodeWithTag("toast-message").getBoundsInRoot().top.value
+        val lastRowBottom = compose.onNodeWithTag("item-${items.first().id}").getBoundsInRoot().bottom.value
+        val toastTop = compose.onNodeWithTag("toast-undo").getBoundsInRoot().top.value
         assertTrue("the toast covers the last row ($lastRowBottom > $toastTop)", lastRowBottom <= toastTop + 1f)
     }
 
