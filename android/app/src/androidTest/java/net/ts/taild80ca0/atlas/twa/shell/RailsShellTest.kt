@@ -180,6 +180,21 @@ class RailsShellTest {
         assertTrue(access.state.value != AccessState.Connected)
     }
 
+    @Test fun theSystemBarsFollowTheThemeWithoutANewPage() {
+        launch()
+        waitForTheHouse()
+        fun canvas(): Int { var color = 0; scenario!!.onActivity { color = it.canvas }; return color }
+        // The app starts watching once the page is rendered.
+        waitForPage("the app to watch the theme", "window.alvaShellWatch !== undefined")
+        val before = canvas()
+
+        page("document.querySelector('[data-controller=\"theme\"]').click()")
+        waitFor("the other theme on the system bars") { canvas() != before }
+
+        page("document.querySelector('[data-controller=\"theme\"]').click()")
+        waitFor("the first theme back") { canvas() == before }
+    }
+
     @Test fun theHistoryOpensOverTheListAndBackReturnsToIt() {
         launch()
         waitForTheHouse()
