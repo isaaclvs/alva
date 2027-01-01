@@ -35,7 +35,7 @@ internal fun buyAgainDismissLabel(name: String): String = "Agora não: $name"
 
 /**
  * The "Comprar de novo" chips, in the server's order: a name whose cadence already passed comes first and
- * says how often it runs out. "Agora não" hides that suggestion on this device for a few days (DataStore,
+ * has a line of its own, with how often it runs out and, at the end, "Agora não". That hides that suggestion on this device for a few days (DataStore,
  * never the house), so the hint does not become noise. The chips keep their 48dp touch target and shape.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -58,8 +58,12 @@ internal fun BuyAgainShortcuts(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
             shown.forEach { suggestion ->
-                Column(Modifier.testTag("buy-again-suggestion-${suggestion.name}")) {
-                    Row(Modifier.heightIn(min = AlvaSize.TouchMin).background(colors.surface, AlvaShapes.Full)
+                val cadence = suggestion.cadenceDays.takeIf { suggestion.due }
+                Row(Modifier.then(if (cadence != null) Modifier.fillMaxWidth() else Modifier).testTag("buy-again-suggestion-${suggestion.name}"),
+                    horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                    // Beside its notes the chip takes what it needs up to half of their line, and a long name wraps inside it.
+                    Row(Modifier.then(if (cadence != null) Modifier.weight(1f, fill = false) else Modifier)
+                        .heightIn(min = AlvaSize.TouchMin).background(colors.surface, AlvaShapes.Full)
                         .border(1.dp, colors.line, AlvaShapes.Full)
                         .clickable(enabled = enabled, role = Role.Button) { onAdd(suggestion.name) }
                         .testTag("buy-again-${suggestion.name}").padding(horizontal = AlvaSpacing.md, vertical = AlvaSpacing.sm),
@@ -68,12 +72,13 @@ internal fun BuyAgainShortcuts(
                         Text("+", style = AlvaTheme.type.caption, color = colors.accent, modifier = Modifier.clearAndSetSemantics { })
                         Text(suggestion.name, style = AlvaTheme.type.caption, color = colors.ink)
                     }
-                    if (suggestion.due && suggestion.cadenceDays != null) {
-                        Text(buyAgainCadence(suggestion.cadenceDays), style = AlvaTheme.type.caption, color = colors.inkFaint,
-                            modifier = Modifier.testTag("buy-again-due-${suggestion.name}"))
+                    if (cadence != null) {
+                        Text(buyAgainCadence(cadence), style = AlvaTheme.type.caption, color = colors.inkFaint,
+                            modifier = Modifier.weight(1f).testTag("buy-again-due-${suggestion.name}"))
                         // Which item it is about, as the PWA's `aria-label="Agora não: <nome>"`: the same words repeat per chip.
                         Text("Agora não", style = AlvaTheme.type.caption, color = colors.inkFaint,
                             modifier = Modifier.heightIn(min = AlvaSize.TouchMin).clickable(role = Role.Button) { onDismiss(suggestion.name) }
+                                .wrapContentHeight(Alignment.CenterVertically)
                                 .semantics { contentDescription = buyAgainDismissLabel(suggestion.name) }
                                 .testTag("buy-again-dismiss-${suggestion.name}"))
                     }

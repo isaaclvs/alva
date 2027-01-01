@@ -151,7 +151,11 @@ class AddScreenTest {
         compose.onNodeWithTag("buy-again-due-Arroz").assertExists()
         compose.onNodeWithText("costuma acabar a cada ~12 dias").assertExists()
         compose.onNodeWithTag("buy-again-dismiss-Arroz").assertHeightIsAtLeast(48.dp)
-        // The same words repeat under every due chip, so each says which item it is about.
+        // One line: the chip, how often it runs out, and the way to put it off.
+        val chip = compose.onNodeWithTag("buy-again-Arroz").getBoundsInRoot()
+        val dismiss = compose.onNodeWithTag("buy-again-dismiss-Arroz").getBoundsInRoot()
+        assertTrue("Agora não is beside the chip", dismiss.left >= chip.right && dismiss.top < chip.bottom)
+        // The same words repeat on every due chip, so each says which item it is about.
         compose.onNodeWithTag("buy-again-dismiss-Arroz").assertContentDescriptionEquals("Agora não: Arroz")
         // The chip is named by the item: the plus is only for the eye.
         compose.onNodeWithTag("buy-again-Arroz").assertTextEquals("Arroz")
