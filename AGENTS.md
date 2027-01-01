@@ -26,7 +26,7 @@ servidor Rails, sem modo offline.
 
 O app nativo tem paridade com a PWA (mesmas funcionalidades, temas, cores e
 fontes). O servidor é a fonte da verdade, sem fila local; o cliente usa a API v1.
-A versão publicada em `/downloads` é a 2.0.8 (código 13). Em 19/11/2026 o usuário
+A versão publicada em `/downloads` é a 2.0.9 (código 14). Em 19/11/2026 o usuário
 aprovou o app nos dois celulares (#111), que passaram a usar só ele, e a #92 foi
 concluída. Ele instala por cima do antigo APK TWA 1.x, com o mesmo identificador e
 a mesma chave; os APKs TWA ficam em `/downloads` só como histórico. Build,
