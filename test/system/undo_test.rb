@@ -91,8 +91,8 @@ class UndoTest < ApplicationSystemTestCase
 
     assert_selector "##{dom_id(milk)}", text: "Leite"
     assert_no_selector "#toast [role=status]"
-    assert_equal "Leite", page.evaluate_script("document.activeElement.textContent.trim()")
-    assert page.evaluate_script("document.activeElement.hasAttribute('aria-pressed')")
+    # The toast hands the focus over on the next frame, so this waits for it.
+    assert_selector "##{dom_id(milk)} button[aria-pressed]:focus", text: "Leite"
   end
 
   test "the keyboard on Desfazer after Compra feita lands on Compra feita" do
@@ -104,7 +104,7 @@ class UndoTest < ApplicationSystemTestCase
 
     assert_button "Compra feita"
     assert_no_selector "#toast [role=status]"
-    assert_equal "Compra feita", page.evaluate_script("document.activeElement.textContent.trim()")
+    assert_selector "#list_finish button:focus", text: "Compra feita"
   end
 
   test "a new toast replaces the previous one" do
