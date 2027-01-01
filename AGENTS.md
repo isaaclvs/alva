@@ -336,8 +336,9 @@ teclado) e `current_screen` passa a ser sempre `list`, sem mexer no cookie
 "Sair das compras", lupa, categorias, checkbox + nome em linhas maiores, "Compra
 feita" e o toast com Desfazer, que fica acima do rodapé e nunca o cobre. Como a marcação dos fragments de broadcast não depende do
 cookie, lista atualizada por outro aparelho nunca traz controles de volta. Com um
-formulário de correção aberto o botão fica `aria-disabled` com a dica "Salve ou
-cancele a edição" (e o foco vai para o campo), para não perder o rascunho. Em compras,
+formulário de correção aberto o botão fica `aria-disabled` e a dica "Salve ou
+cancele a edição para iniciar as compras." ocupa o lugar dele (mesma caixa, então a
+lista não desce; o nome do botão continua para leitores de tela), e o foco vai para o campo, para não perder o rascunho. Em compras,
 cada categoria mostra quantos itens faltam ("2 restantes", "tudo pego"; fora de
 compras só aparece "x/y" quando algo já foi comprado), a tela fica acesa (Wake Lock API, pedido de novo ao voltar ao app) e
 marcar vibra rapidamente quando o aparelho suporta. Iniciar
@@ -393,7 +394,12 @@ por aparelho no cookie `theme` (`<html data-theme>` vem do servidor). As cores
 são tokens semânticos em `app/assets/tailwind/application.css` (`canvas`,
 `surface`, `line`, `ink`, `accent`…), redefinidos por `html[data-theme=light]`.
 Views usam os tokens, não a paleta fixa do Tailwind (exceção: os fundos
-translúcidos dos ícones de categoria, que funcionam nos dois temas).
+translúcidos dos ícones de categoria, que funcionam nos dois temas). A borda de
+um campo (busca, adicionar, correção, habituais, login) é `--color-field-line`
+(`border-field-line`), com pelo menos 3:1 sobre canvas, surface e surface-2 nas
+quatro paletas; `--color-line` é só o divisor decorativo (1.4:1) e não desenha
+campos. No Android é `AlvaColors.fieldLine`, e o `PwaThemeParityTest` e o
+`PaletteContrastTest` cobram o valor e a razão.
 
 **Tokens de dimensão:** raio, espaço, elevação, ícone e tamanhos de controle têm
 uma escala única declarada no bloco `@theme` de `application.css` (`--spacing`,
@@ -408,7 +414,8 @@ e no XML em `values/alva_dimens.xml`. Nada de valor fracionário transliterado d
 `rem` (`18.9.dp`, `22.4.dp`, `5.6.dp`): arredonde para o degrau da escala. O
 `PwaThemeParityTest` compara as três camadas e falha quando uma diverge; ao
 mudar uma escala, mude as três. Os alvos de toque continuam 44px na PWA e 48dp
-no Android.
+no Android, inclusive o ⋯, a busca e as cores do menu: o desenho pode ser menor, a
+área de toque não.
 
 **Tokens de movimento:** a mesma ideia para o tempo, em `--duration-fast` (120ms,
 a resposta direta ao toque: check, riscado, opacidade do "enviando"), `--duration-base`
@@ -432,7 +439,11 @@ item…") e o toast, "Compra guardada no histórico", com Desfazer. Iguais no An
 
 **Desfazer:** remover um item e "Compra feita" não pedem confirmação; em vez disso
 a resposta HTTP (nunca o broadcast, então só o aparelho que agiu) preenche o
-`#toast` por ~5 s com "Desfazer" (o tempo para enquanto o mouse está sobre ele ou o teclado está nele). Remoção: o toast leva um `ListItemSnapshot`
+`#toast` por ~5 s com "Desfazer" (o tempo para enquanto o mouse está sobre ele ou o teclado está nele; se o teclado
+está no "Desfazer" quando o toast sai, o foco vai para o que voltou: a linha
+restaurada, "Compra feita" ou o campo de adicionar, via `data-toast-focus-value`;
+no Android o toast e os avisos de falha e de adicionar ficam o tempo que o sistema
+de acessibilidade recomenda, quando é maior que o padrão). Remoção: o toast leva um `ListItemSnapshot`
 assinado (`message_verifier(:undo)`, expira em 1 minuto) que `POST
 /list_items/restore` reinsere com os atributos originais (`Household#restore_item`,
 ignora se já há um pendente com o mesmo nome). Compra: `DELETE /shopping_trips/:id`
