@@ -30,8 +30,8 @@ Hotwire Native; widgets, painel rápido e pareamento continuam em Kotlin. **Muda
 interface é feita só na web**, mesmo onde este documento descreve um par no Android.
 As telas Compose só recebem correção do que impede o uso. O que os widgets, o painel
 rápido e o pareamento usam (cores, ícones, textos) continua igual nos dois lados, e os
-testes que comparam web e Android continuam valendo até as telas saírem. A casca já existe na
-variante debug: `docs/plans/android-hybrid-shell.md`.
+testes que comparam web e Android continuam valendo até as telas saírem. O código do debug e
+do release já abre a casca (`docs/plans/android-hybrid-shell.md`); a versão publicada ainda não.
 
 O app publicado tem paridade com a PWA (mesmas funcionalidades, temas, cores e
 fontes). O servidor é a fonte da verdade, sem fila local; o cliente usa a API v1.

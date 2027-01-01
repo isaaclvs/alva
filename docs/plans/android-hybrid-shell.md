@@ -1,8 +1,8 @@
 # Casca híbrida do Android
 
 Como o app abre as páginas do Rails ([ADR 0002](../adr/0002-android-hibrido-com-hotwire-native.md)).
-Por enquanto só na variante debug ("Alva Dev"); o release continua nas telas Compose.
-Código em `android/app/src/debug/java/net/ts/taild80ca0/atlas/twa/shell/`.
+Vale para o debug ("Alva Dev") e para o release; a versão publicada em `/downloads` só muda na 3.0.0.
+Código em `android/app/src/online/java/net/ts/taild80ca0/atlas/twa/shell/`.
 
 ## Peças
 
@@ -13,7 +13,6 @@ Código em `android/app/src/debug/java/net/ts/taild80ca0/atlas/twa/shell/`.
 | `WebSession` | Troca a credencial do cofre pelo cookie (`POST /api/v1/web_session`) |
 | `ShellRoute` | Reconhece os endereços que o app trata: login, "Sair" e PDF |
 | `ShellPreferences` | Lê e grava os cookies que a PWA já usa (tema, cor, tela, modo compras) |
-| `AppEntry` | Qual tela o ícone, os atalhos e os widgets abrem em cada variante |
 
 Não há pontes JavaScript: as páginas são as mesmas da PWA e não sabem que estão no app.
 
@@ -28,12 +27,17 @@ Não há pontes JavaScript: as páginas são as mesmas da PWA e não sabem que e
 - **PDF:** `/lista.pdf` é baixado pela credencial e compartilhado pelo Android.
 - **Atalhos e widgets:** gravam os cookies `screen` e `shopping_mode` e recarregam.
 - **Ao sair da tela:** tema e cor vão para os widgets, e a lista deles é atualizada.
+- **Tema e cor:** a página troca os dois sem pedir nada ao servidor. O app observa os atributos do `<html>` e a
+  barra de status acompanha na hora.
+- **Ícone:** no release, o ícone entra por um `activity-alias` chamado `MainActivity`, o nome que ele tem desde a
+  2.0. Com outro nome, a atualização poderia tirar da tela inicial o ícone que a pessoa colocou lá.
 - **Primeira abertura sobre o app Compose:** tema, cor e tela escolhidos lá viram cookies.
 
 ## Testar
 
 `script/android_rails_shell_check` roda `RailsShellTest` num emulador contra um Rails isolado; o CI o executa no job
-"Android sync cycle on an emulator against real Rails". No celular, `assembleDebug` instala o "Alva Dev" ao lado
+"Android sync cycle on an emulator against real Rails". No mesmo job, `script/android_rails_release_check` usa por fora
+o release como o R8 o deixa: ícone, senha, lista, atalho de compras e nova abertura. No celular, `assembleDebug` instala o "Alva Dev" ao lado
 do Alva. O servidor precisa ter `POST /api/v1/web_session`.
 
 Só um celular responde: o teclado abre sozinho em Adicionar, a tela fica acesa e marcar vibra em compras, e quanto
@@ -41,5 +45,4 @@ tempo leva para abrir.
 
 ## Falta
 
-- A barra de status só acompanha a troca de tema na página seguinte.
-- Levar a casca ao release e remover as telas Compose (etapas 4 e 5 do ADR).
+- Publicar a 3.0.0 depois do teste no celular e remover as telas Compose (etapas 4 e 5 do ADR).
