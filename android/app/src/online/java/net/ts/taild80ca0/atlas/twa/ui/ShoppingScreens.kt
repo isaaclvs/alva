@@ -6,11 +6,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +64,9 @@ fun ShoppingScreens(
 ) {
     val state by repository.state.collectAsState()
     val editState = rememberEditItemState()
+    // Where the list was being read. It lives here, with the edit draft and the filters, because the Adicionar tab and
+    // the history replace the Lista in the composition, and the scroll place would go with it.
+    val listState = rememberLazyListState()
     var screen by rememberSaveable { mutableStateOf(preferences.screen) }
     // The read-only history is a screen of its own over the two tabs, opened from the ⋯ menu.
     var historyOpen by rememberSaveable { mutableStateOf(false) }
@@ -90,6 +95,7 @@ fun ShoppingScreens(
     // The toast rises by `--spacing` × 2 (8dp), the smallest step that reads as movement.
     val toastRise = with(density) { AlvaSpacing.sm.roundToPx() }
     var shoppingFooterHeight by remember { mutableIntStateOf(0) }
+    var toastHeight by remember { mutableIntStateOf(0) }
     // Hosted here, with this scope and this state, so a mark, removal or correction sent from the Lista tab goes on
     // (and keeps its "sending" hint and its undo) when the person switches to Adicionar before the server answers.
     val listActions = rememberListActions(repository, editState,
@@ -272,6 +278,9 @@ fun ShoppingScreens(
                         onMarked = { if (shoppingMode) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
                         actions = listActions,
                         onShoppingFooterHeightChanged = { shoppingFooterHeight = it },
+                        listState = listState,
+                        // The toast covers the bottom of the list for a few seconds: the last rows scroll above it.
+                        toastReserve = if (toast != null) with(density) { toastHeight.toDp() } + AlvaSpacing.md else 0.dp,
                     )
                     else -> Column(Modifier.fillMaxSize().padding(horizontal = AlvaSpacing.xl).padding(top = AlvaSpacing.xl)) {
                         BrandHeader(markSize = AlvaSize.Chip, gap = AlvaSpacing.sm,
@@ -301,7 +310,7 @@ fun ShoppingScreens(
                         bottom = if (shoppingMode) with(density) { shoppingFooterHeight.toDp() } + AlvaSpacing.md else AlvaSpacing.md),
             ) {
                 toast?.let { current ->
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().onSizeChanged { toastHeight = it.height }, contentAlignment = Alignment.Center) {
                         UndoToast(current.text, current.actionLabel, onAction = {
                             toast = null
                             scope.launch { current.onAction() }
