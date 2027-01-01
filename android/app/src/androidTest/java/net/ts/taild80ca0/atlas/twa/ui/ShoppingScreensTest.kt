@@ -1041,9 +1041,13 @@ class ShoppingScreensTest {
     @Test fun openingACorrectionDoesNotMoveTheListDownForTheHint() {
         val milk = house.seed("Leite")
         openList()
-        // From the title to the field under the button: the keyboard of the form may scroll the whole list.
-        fun headerHeight() = (compose.onNodeWithTag("list-search").getUnclippedBoundsInRoot().top -
-            compose.onNodeWithTag("list-title").getUnclippedBoundsInRoot().top).value
+        // From the title to the field under the button: the keyboard of the form may scroll the whole list. Both places
+        // are read in one turn of the main thread, so that scroll never lands between the two reads.
+        fun headerHeight(): Float {
+            val title = compose.onNodeWithTag("list-title").fetchSemanticsNode()
+            val search = compose.onNodeWithTag("list-search").fetchSemanticsNode()
+            return compose.runOnIdle { (search.positionInRoot.y - title.positionInRoot.y) / title.layoutInfo.density.density }
+        }
         val before = headerHeight()
         press("edit-${milk.id}")
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("shopping-edit-hint").fetchSemanticsNodes().isNotEmpty() }
