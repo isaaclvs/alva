@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsEnabled
@@ -76,6 +77,19 @@ class EntryScreenTest {
         compose.onNodeWithTag("message").assertIsDisplayed().assertTextEquals("Senha incorreta. Tente novamente.")
         assertEquals("", passwordText)
         compose.onNodeWithTag("connect").assertIsEnabled()
+    }
+
+    @Test
+    fun theErrorIsAnnouncedAndReportedByThePasswordFieldItself() {
+        show()
+        compose.onNodeWithTag("password").assert(androidx.compose.ui.test.SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        message = "Senha incorreta. Tente novamente."
+        compose.waitForIdle()
+
+        // The PWA's `aria-invalid` + `aria-describedby`: a screen reader says why with the field, and the message is a live region.
+        compose.onNodeWithTag("password").assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(SemanticsProperties.Error, "Senha incorreta. Tente novamente."))
+        compose.onNodeWithTag("message").assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(
+            SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Assertive))
     }
 
     @Test
