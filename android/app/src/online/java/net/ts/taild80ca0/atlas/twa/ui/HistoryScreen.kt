@@ -248,8 +248,9 @@ private fun HistoryTripCard(
             .testTag("history-trip-summary-${trip.publicId}"),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
+                // The PWA's `h2` of a trip and `h3` of a category: TalkBack can jump from one to the next.
                 Text(HistoryDate.label(trip.finishedAtMicros, zone), style = AlvaTheme.type.body.copy(fontWeight = FontWeight.Medium),
-                    color = colors.ink)
+                    color = colors.ink, modifier = Modifier.semantics { heading() })
                 Text(HistoryDate.itemsLabel(trip.itemsCount), style = AlvaTheme.type.caption, color = colors.inkFaint,
                     modifier = Modifier.padding(top = 2.dp))
             }
@@ -262,7 +263,7 @@ private fun HistoryTripCard(
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
                         CategoryIcon(group.categoryName)
                         Text(group.label, style = AlvaTheme.type.sectionLabel, color = colors.inkSoft,
-                            modifier = Modifier.weight(1f).testTag("history-category-${group.label}"))
+                            modifier = Modifier.weight(1f).semantics { heading() }.testTag("history-category-${group.label}"))
                         Text("${group.items.size}", style = AlvaTheme.type.caption, color = colors.inkFaint)
                     }
                     group.items.forEachIndexed { index, item ->
@@ -274,7 +275,7 @@ private fun HistoryTripCard(
                 }
                 Box(Modifier.fillMaxWidth()
                     .padding(start = AlvaSpacing.lg, end = AlvaSpacing.lg, top = AlvaSpacing.md, bottom = AlvaSpacing.lg)) {
-                    ReadAgainButton(enabled = enabled, reading = reading, onClick = onReadd)
+                    ReadAgainButton(HistoryDate.label(trip.finishedAtMicros, zone), enabled = enabled, reading = reading, onClick = onReadd)
                 }
             }
         }
@@ -282,12 +283,14 @@ private fun HistoryTripCard(
 }
 
 @Composable
-private fun ReadAgainButton(enabled: Boolean, reading: Boolean, onClick: () -> Unit) {
+private fun ReadAgainButton(trip: String, enabled: Boolean, reading: Boolean, onClick: () -> Unit) {
     val colors = AlvaTheme.colors
     Box(Modifier.fillMaxWidth().heightIn(min = AlvaSize.TouchMin)
         .background(colors.accentSoft, AlvaShapes.Control)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled && !reading,
             role = Role.Button, onClick = onClick)
+        // Every open trip has the same button: the date tells them apart.
+        .semantics { contentDescription = "${if (reading) "Adicionando" else "Adicionar tudo de novo"}: $trip" }
         .testTag("history-readd"),
         contentAlignment = Alignment.Center) {
         Text(if (reading) "Adicionando…" else "Adicionar tudo de novo",
