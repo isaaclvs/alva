@@ -22,7 +22,7 @@ class LauncherShortcutsTest {
 
     private fun declared(): List<Declared> {
         val info = context.packageManager.getActivityInfo(
-            android.content.ComponentName(context, MainActivity::class.java), PackageManager.GET_META_DATA)
+            android.content.ComponentName(context, AppEntry.activity), PackageManager.GET_META_DATA)
         val resId = info.metaData.getInt("android.app.shortcuts")
         assertTrue("the launcher activity must declare android.app.shortcuts", resId != 0)
         val parser = context.resources.getXml(resId)
@@ -79,12 +79,12 @@ class LauncherShortcutsTest {
             add.getBooleanExtra(QuickAddActivity.EXTRA_OPEN_APP_WHEN_UNPAIRED, false))
 
         val list = Shortcuts.intent(context, "alva-shortcut://list")!!
-        assertEquals(MainActivity::class.java.name, list.component?.className)
+        assertEquals(AppEntry.activity.name, list.component?.className)
         assertEquals(MainActivity.SCREEN_LIST, list.getStringExtra(MainActivity.EXTRA_SCREEN))
         assertEquals(false, list.getBooleanExtra(MainActivity.EXTRA_START_SHOPPING, false))
 
         val shopping = Shortcuts.intent(context, "alva-shortcut://shopping")!!
-        assertEquals(MainActivity::class.java.name, shopping.component?.className)
+        assertEquals(AppEntry.activity.name, shopping.component?.className)
         assertEquals(MainActivity.SCREEN_LIST, shopping.getStringExtra(MainActivity.EXTRA_SCREEN))
         assertTrue(shopping.getBooleanExtra(MainActivity.EXTRA_START_SHOPPING, false))
     }

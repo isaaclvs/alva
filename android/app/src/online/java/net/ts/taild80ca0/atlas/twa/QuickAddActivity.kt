@@ -91,7 +91,7 @@ class QuickAddActivity : ComponentActivity() {
         }
         submit.setOnClickListener {
             if (model.state.value.connected) model.submit()
-            else startActivity(Intent(this, MainActivity::class.java))
+            else startActivity(Intent(this, AppEntry.activity))
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -100,7 +100,7 @@ class QuickAddActivity : ComponentActivity() {
                     if (input.text.toString() != current.draft) { input.setText(current.draft); input.setSelection(input.length()) }
                     if (openAppWhenUnpaired && !current.connected && !current.loading) {
                         // The shortcut cannot do its job without the house: hand the person to the entry screen.
-                        startActivity(Intent(this@QuickAddActivity, MainActivity::class.java))
+                        startActivity(Intent(this@QuickAddActivity, AppEntry.activity))
                         finish()
                         return@collect
                     }

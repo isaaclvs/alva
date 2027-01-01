@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_retry">Tentar de novo</string>
+
+    <!-- Hotwire Native needs an AppCompat theme; the colors come from the palette at run time. -->
+    <style name="Theme.AlvaShell" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/devBackground</item>
+    </style>
+</resources>

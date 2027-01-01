@@ -9,7 +9,7 @@ import androidx.activity.ComponentActivity
  * [Shortcuts]'s intent for its URI to the screen that already implements it, and finishes. It exists because a
  * static shortcut's XML cannot carry extras, while the quick panel should not be exported to other apps.
  *
- * A device that is not paired yet needs nothing special: [MainActivity] shows its entry screen for the two list
+ * A device that is not paired yet needs nothing special: [AppEntry] shows its entry screen for the two list
  * shortcuts, and the quick panel opens it instead of asking for a name that could not be sent.
  */
 class ShortcutsActivity : ComponentActivity() {

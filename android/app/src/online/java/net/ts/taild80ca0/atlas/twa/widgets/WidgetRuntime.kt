@@ -180,7 +180,7 @@ object WidgetRuntime {
     }
 
     fun openList(context: Context): PendingIntent = PendingIntent.getActivity(context, 600,
-        Intent(context, MainActivity::class.java).putExtra("widget_screen", "list")
+        Intent(context, AppEntry.activity).putExtra("widget_screen", "list")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 }

@@ -256,6 +256,11 @@ dependencies {
 
     // Persistent synchronization belongs only to the native development client.
     debugImplementation 'androidx.work:work-runtime-ktx:2.12.0'
+
+    // The Rails pages as the app's screens (docs/adr/0002-android-hibrido-com-hotwire-native.md). Debug-only
+    // until the shell replaces the Compose screens.
+    debugImplementation 'dev.hotwire:core:1.5.0'
+    debugImplementation 'dev.hotwire:navigation-fragments:1.5.0'
     implementation 'com.squareup.okhttp3:okhttp:5.3.2'
     androidTestImplementation 'androidx.work:work-testing:2.12.0'
 
@@ -287,11 +292,14 @@ abstract class VerifyLauncherEntry extends DefaultTask {
     @Input
     abstract Property<Boolean> getExpectNativeEntry()
 
+    @Input
+    abstract Property<String> getNativeEntry()
+
     @TaskAction
     void verify() {
         def text = mergedManifest.get().asFile.getText('UTF-8')
         def twaName = 'net.ts.taild80ca0.atlas.twa.LauncherActivity'
-        def nativeName = 'net.ts.taild80ca0.atlas.twa.MainActivity'
+        def nativeName = nativeEntry.get()
 
         // Captures a whole <activity> element by its android:name. Every activity
         // we inspect has children (intent-filters), so the closing tag is found.
@@ -361,12 +369,15 @@ abstract class VerifyAccessPolicy extends DefaultTask {
 }
 
 androidComponents {
+    // Hotwire Native needs Android 9. Release keeps its own minimum until it ships the shell.
+    beforeVariants(selector().withBuildType('debug')) { it.minSdk = 28 }
     onVariants(selector().all()) { variant ->
         def capitalized = variant.name.capitalize()
         tasks.register("verify${capitalized}Manifest", VerifyLauncherEntry) {
             mergedManifest.set(variant.artifacts.get(
                 com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE))
             expectNativeEntry.set(true)
+            nativeEntry.set('net.ts.taild80ca0.atlas.twa.' + (variant.name == 'debug' ? 'shell.ShellActivity' : 'MainActivity'))
         }
         tasks.register("verify${capitalized}AccessPolicy", VerifyAccessPolicy) {
             mergedManifest.set(variant.artifacts.get(
@@ -387,7 +398,7 @@ tasks.register('verifyReleaseHasNoLocalPersistence') {
             .collect { it.moduleVersion?.group }.findAll { it != null }.toSet()
     }
     doLast {
-        def banned = ['androidx.room', 'androidx.work']
+        def banned = ['androidx.room', 'androidx.work', 'dev.hotwire']
         banned.each { group ->
             if (releaseGroups.get().any { it.startsWith(group) }) {
                 throw new GradleException("Release runtime classpath must not contain ${group}")

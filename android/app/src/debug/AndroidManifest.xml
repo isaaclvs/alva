@@ -2,9 +2,9 @@
 <!--
     Development-only manifest overlay.
 
-    The debug build is the native Compose entry point used to build the offline
-    client. The Trusted Web Activity stays in the production (release) build; in
-    debug its launcher is disabled so there is a single launcher icon.
+    The debug build opens the Rails pages in the Hotwire Native shell (ADR 0002).
+    The Compose screens stay reachable by their own tests until the shell is
+    accepted; the release build still launches them.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -21,9 +21,18 @@
         <activity
             android:name="MainActivity"
             android:windowSoftInputMode="adjustResize"
+            android:exported="false"
+            android:theme="@style/Theme.AlvaDev" />
+
+        <!-- Rotation, theme and font changes never reload the page; a shortcut reuses the open one. -->
+        <activity
+            android:name=".shell.ShellActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection|locale"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true"
             android:label="@string/launcherName"
-            android:theme="@style/Theme.AlvaDev">
+            android:theme="@style/Theme.AlvaShell">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -31,7 +40,7 @@
             <!-- The long-press shortcuts of the launcher icon: "Adicionar item", "Lista" and "Modo compras". -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
-        <!-- The one target of the shortcut intents: it opens the quick panel or MainActivity and finishes. -->
+        <!-- The one target of the shortcut intents: it opens the quick panel or the shell and finishes. -->
         <activity
             android:name=".ShortcutsActivity"
             android:exported="true"
