@@ -38,7 +38,7 @@ mas perderia os widgets e o painel rápido.
 2. Casca na variante debug, sem alterar o release. Primeiro o que ainda não foi
    verificado num aparelho: teclado em Adicionar, tempo de abertura, tela acesa e
    vibração em compras.
-3. Pontes: tema dos widgets, sair, PDF e atualização dos widgets.
+3. O que sobrar de integração. Sair, PDF, atalhos e widgets já ficaram na etapa 2, sem pontes JavaScript.
 4. Versão 3.0.0 nos dois celulares, com uso real e aceite do usuário.
 5. Remoção das telas Compose, dos seus testes e dos restos do TWA.
 

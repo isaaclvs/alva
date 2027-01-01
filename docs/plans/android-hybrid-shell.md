@@ -1,0 +1,45 @@
+# Casca híbrida do Android
+
+Como o app abre as páginas do Rails ([ADR 0002](../adr/0002-android-hibrido-com-hotwire-native.md)).
+Por enquanto só na variante debug ("Alva Dev"); o release continua nas telas Compose.
+Código em `android/app/src/debug/java/net/ts/taild80ca0/atlas/twa/shell/`.
+
+## Peças
+
+| Peça | O que faz |
+| --- | --- |
+| `ShellActivity` | Decide entre as páginas, a tela de senha e o aviso de erro |
+| `ShellWebFragment` | Uma página, sem a barra de título da biblioteca |
+| `WebSession` | Troca a credencial do cofre pelo cookie (`POST /api/v1/web_session`) |
+| `ShellRoute` | Reconhece os endereços que o app trata: login, "Sair" e PDF |
+| `ShellPreferences` | Lê e grava os cookies que a PWA já usa (tema, cor, tela, modo compras) |
+| `AppEntry` | Qual tela o ícone, os atalhos e os widgets abrem em cada variante |
+
+Não há pontes JavaScript: as páginas são as mesmas da PWA e não sabem que estão no app.
+
+## Comportamento
+
+- **Abrir:** com cookie guardado, a página abre direto e a sessão é renovada em segundo plano, o que
+  estende os 30 dias e percebe um aparelho revogado. Sem cookie, a sessão é aberta antes.
+- **Sessão vencida:** o servidor manda para `/entrar`, e o app abre outra sessão com a credencial e recarrega.
+  Se uma sessão recém-aberta cair de novo no login, aparece um erro com "Tentar de novo", nunca um laço.
+- **Sair:** para o app, o Rails redireciona a `/entrar?signed_out=1`. É essa marca que diferencia
+  "Sair" de uma sessão vencida e faz o app esquecer a credencial.
+- **PDF:** `/lista.pdf` é baixado pela credencial e compartilhado pelo Android.
+- **Atalhos e widgets:** gravam os cookies `screen` e `shopping_mode` e recarregam.
+- **Ao sair da tela:** tema e cor vão para os widgets, e a lista deles é atualizada.
+- **Primeira abertura sobre o app Compose:** tema, cor e tela escolhidos lá viram cookies.
+
+## Testar
+
+`script/android_rails_shell_check` roda `RailsShellTest` num emulador contra um Rails isolado; o CI o executa no job
+"Android sync cycle on an emulator against real Rails". No celular, `assembleDebug` instala o "Alva Dev" ao lado
+do Alva. O servidor precisa ter `POST /api/v1/web_session`.
+
+Só um celular responde: o teclado abre sozinho em Adicionar, a tela fica acesa e marcar vibra em compras, e quanto
+tempo leva para abrir.
+
+## Falta
+
+- A barra de status só acompanha a troca de tema na página seguinte.
+- Levar a casca ao release e remover as telas Compose (etapas 4 e 5 do ADR).
