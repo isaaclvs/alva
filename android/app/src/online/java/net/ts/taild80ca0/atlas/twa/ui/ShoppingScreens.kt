@@ -118,10 +118,12 @@ fun ShoppingScreens(
             shopping.refresh()
         }
     }
-    // The undo toast is the device's own: it lives here, never in the snapshot, and fades after ~5 s.
-    LaunchedEffect(toast) {
+    // The undo toast is the device's own: it lives here, never in the snapshot, and fades after ~5 s, or after the
+    // time the system's accessibility settings ask for when that is longer.
+    val toastMillis = rememberRecommendedTimeout(UNDO_TOAST_MILLIS)
+    LaunchedEffect(toast, toastMillis) {
         if (toast != null) {
-            delay(UNDO_TOAST_MILLIS)
+            delay(toastMillis)
             toast = null
         }
     }

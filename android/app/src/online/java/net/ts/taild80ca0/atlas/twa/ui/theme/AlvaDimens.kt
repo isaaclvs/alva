@@ -132,11 +132,14 @@ object AlvaSize {
 
     // The few fixed dimensions that are not a step of a scale but are shared by two or more places.
 
-    /** A header icon button, the ⋯ of both screens (`size-10`): 40dp. */
+    /** What is drawn of a header icon button, the ⋯ of both screens (`size-10`): a 40dp circle inside a [TouchMin] target. */
     val IconButton = 40.dp
 
-    /** The colour swatch of the theme menu (`size-20dp` inside its 32dp ring). */
+    /** The colour swatch of the theme menu (`size-20dp` inside its 32dp ring, inside a [TouchMin] target). */
     val Swatch = 20.dp
+
+    /** The ring around the selected colour swatch, drawn inside the [TouchMin] target that takes the touch. */
+    val SwatchRing = 32.dp
 
     /** The selected tab of the menu wants a fixed row, 224dp (`w-56`). */
     val MenuWidth: Dp = 224.dp

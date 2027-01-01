@@ -64,13 +64,15 @@ fun rememberListFilterState(initial: ListFilters = ListFilters()) =
 internal fun SearchButton(focus: FocusRequester) {
     val keyboard = LocalSoftwareKeyboardController.current
     val color = AlvaTheme.colors.inkSoft
+    // A 48dp target around the 32dp circle that is drawn: the touch area grows, the drawing stays.
     IconButton(onClick = { focus.requestFocus(); keyboard?.show() },
-        modifier = Modifier.size(AlvaSpacing.xxxl).background(AlvaTheme.colors.surface2, AlvaShapes.Full)
-            .semantics { contentDescription = "Buscar na lista" }.testTag("search-icon")) {
-        Canvas(Modifier.size(AlvaIconSize.Bar)) {
-            val u = size.width / 20f
-            drawCircle(color, 5.25f*u, Offset(9*u, 9*u), style = Stroke(AlvaIconSize.Stroke*u))
-            drawLine(color, Offset(13*u, 13*u), Offset(17*u, 17*u), AlvaIconSize.Stroke*u, StrokeCap.Round)
+        modifier = Modifier.size(AlvaSize.TouchMin).semantics { contentDescription = "Buscar na lista" }.testTag("search-icon")) {
+        Box(Modifier.size(AlvaSpacing.xxxl).background(AlvaTheme.colors.surface2, AlvaShapes.Full), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(AlvaIconSize.Bar)) {
+                val u = size.width / 20f
+                drawCircle(color, 5.25f*u, Offset(9*u, 9*u), style = Stroke(AlvaIconSize.Stroke*u))
+                drawLine(color, Offset(13*u, 13*u), Offset(17*u, 17*u), AlvaIconSize.Stroke*u, StrokeCap.Round)
+            }
         }
     }
 }
@@ -82,7 +84,7 @@ internal fun ListSearchField(state: ListFilterState, focus: FocusRequester, modi
     val filters = state.value
     val keyboard = LocalSoftwareKeyboardController.current
     Row(modifier.fillMaxWidth().heightIn(min = AlvaSize.TouchMin).background(c.surface, AlvaShapes.Control)
-        .border(1.dp, c.line, AlvaShapes.Control), verticalAlignment = Alignment.CenterVertically) {
+        .border(1.dp, c.fieldLine, AlvaShapes.Control), verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(filters.query, onValueChange = { state.value = filters.copy(query = it) }, singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
