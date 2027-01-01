@@ -7,7 +7,7 @@
   <header class="sticky top-0 z-10 bg-canvas px-4 pt-5 pb-3">
     <div class="flex items-center gap-2.5">
       <%= link_to root_path, title: "Voltar para a lista", aria: { label: "Voltar para a lista" },
-            class: "grid size-touch shrink-0 place-items-center rounded-full text-ink-soft active:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" do %>
+            class: "grid size-touch shrink-0 place-items-center rounded-full text-ink-soft active:bg-surface-2" do %>
         <svg class="size-icon-bar" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 4 6 10l6 6" />
         </svg>
@@ -21,17 +21,17 @@
     <%# One page per month: the month in the middle, the ones beside it as the
         page before and after. Months without a trip have no page. %>
     <% if @page.month %>
-      <nav aria-label="Meses" class="mt-4 flex items-center justify-between gap-2">
+      <nav aria-label="Meses" class="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-1">
         <% if @page.older_month %>
           <%= link_to "Mês anterior", shopping_history_path(month: @page.older_month.key),
-                class: "flex min-h-[var(--size-touch)] items-center rounded-control px-3 text-sm font-medium text-accent-strong active:bg-surface-2" %>
+                class: "justify-self-start flex min-h-[var(--size-touch)] items-center rounded-control px-2 text-sm font-medium text-accent-strong hover:bg-surface-2 active:bg-surface-2" %>
         <% else %>
           <span class="min-h-[var(--size-touch)] px-3" aria-hidden="true"></span>
         <% end %>
-        <p id="history_month" class="text-sm font-semibold text-ink"><%= history_month_label(@page.month) %></p>
+        <p id="history_month" class="text-center text-sm font-semibold text-ink"><%= history_month_label(@page.month) %></p>
         <% if @page.newer_month %>
           <%= link_to "Próximo mês", shopping_history_path(month: @page.newer_month.key),
-                class: "flex min-h-[var(--size-touch)] items-center rounded-control px-3 text-sm font-medium text-accent-strong active:bg-surface-2" %>
+                class: "justify-self-end flex min-h-[var(--size-touch)] items-center rounded-control px-2 text-sm font-medium text-accent-strong hover:bg-surface-2 active:bg-surface-2" %>
         <% else %>
           <span class="min-h-[var(--size-touch)] px-3" aria-hidden="true"></span>
         <% end %>
@@ -58,12 +58,12 @@
               month stays a short list of days. %>
           <li>
             <details class="overflow-hidden rounded-card border border-line bg-surface" data-history-trip="<%= entry.trip.public_id %>">
-              <summary class="flex min-h-[var(--size-touch)] cursor-pointer list-none items-center gap-3 px-4 py-3 active:bg-surface-2">
+              <summary class="flex min-h-[var(--size-touch)] scroll-mt-36 list-none items-center gap-3 px-4 py-3 hover:bg-surface-2 active:bg-surface-2">
                 <span class="min-w-0 flex-1">
-                  <span class="block text-base font-medium text-ink"><%= history_trip_label(entry.trip) %></span>
+                  <h2 class="text-base font-medium text-ink"><%= history_trip_label(entry.trip) %></h2>
                   <span class="mt-0.5 block text-xs text-ink-faint"><%= history_items_label(entry.items_count) %></span>
                 </span>
-                <svg class="size-icon-inline shrink-0 text-ink-faint transition-transform" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg class="disclosure-chevron size-icon-inline shrink-0 text-ink-faint" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="m4 6 4 4 4-4" />
                 </svg>
               </summary>

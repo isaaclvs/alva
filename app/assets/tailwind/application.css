@@ -101,6 +101,17 @@ html {
   color-scheme: dark;
 }
 
+/* One focus ring and one pointer for every control. This is the base layer, so
+   a view that draws its own focus (the add field's ring) still wins. */
+@layer base {
+  :where(a, button, summary, input, select):focus-visible {
+    outline: 2px solid var(--color-accent-strong);
+    outline-offset: 2px;
+  }
+  :where(input, select):focus-visible { outline-offset: -1px; }
+  :where(button, summary, select, [type="submit"]):not(:disabled, [aria-disabled="true"]) { cursor: pointer; }
+}
+
 html[data-theme="light"] {
   color-scheme: light;
 
@@ -138,6 +149,8 @@ html[data-color="pink"]:not([data-theme="light"]) {
 input[list]::-webkit-calendar-picker-indicator {
   display: none !important;
 }
+/* The search has its own "Limpar busca"; Chromium's would be a second ×. */
+#list_search::-webkit-search-cancel-button { display: none; }
 
 /* On phones the add screen fills the viewport and its controls (mt-auto) sit
    at the bottom, by the thumb. With interactive-widget=resizes-content in the
@@ -246,7 +259,7 @@ html[data-color="pink"] .navigation-items > button[aria-current="page"] {
   font-size: var(--text-title); letter-spacing: var(--text-title--letter-spacing); line-height: var(--text-title--line-height);
 }
 .list-screen-header { padding: calc(var(--spacing) * 6) calc(var(--spacing) * 5) calc(var(--spacing) * 4); }
-.list-brand-row { padding-bottom: var(--spacing); }
+.list-brand-row { padding-bottom: var(--spacing); flex-wrap: wrap; }
 #list_summary > p { font-size: .8rem; margin-top: calc(var(--spacing) * 2); }
 #list_summary > [role="progressbar"] { display: none; }
 #list_summary > button { margin-top: calc(var(--spacing) * 5); border-radius: var(--radius-control); }
@@ -254,24 +267,14 @@ html[data-color="pink"] .navigation-items > button[aria-current="page"] {
 #list_search_panel input[type="search"] {
   min-height: calc(var(--spacing) * 12); border-radius: var(--radius-control); padding-left: calc(var(--spacing) * 10);
 }
-/* The magnifier is drawn here, not an `<svg>`: it keeps the spacing base (12px),
-   which is what its 0.8rem drew before, instead of the 16px inline icon size. */
-#list_search_panel > .relative::before {
-  content: ""; pointer-events: none; position: absolute; left: 1rem; top: 50%;
-  width: calc(var(--spacing) * 3); height: calc(var(--spacing) * 3); border: 1.5px solid var(--color-ink-soft);
-  border-radius: 50%; transform: translateY(-65%); z-index: 1;
-}
-#list_search_panel > .relative::after {
-  content: ""; pointer-events: none; position: absolute; left: 1.75rem; top: 57%;
-  width: calc(var(--spacing) * 2); height: 1.5px; background: var(--color-ink-soft); transform: rotate(45deg); z-index: 1;
-}
 .list-filter-options label { font-size: .75rem; }
 .shopping-categories { padding-inline: calc(var(--spacing) * 5); }
 .shopping-category { margin-bottom: calc(var(--spacing) * 6); }
-.shopping-category > h2 { letter-spacing: .04em; font-size: .65rem; padding-bottom: calc(var(--spacing) * 2); }
-.shopping-category > h2 > span:last-child { font-size: .65rem; }
+.shopping-category > h2 { letter-spacing: .04em; font-size: var(--text-xs); padding-bottom: calc(var(--spacing) * 2); }
 .shopping-toggle { padding-left: var(--spacing); font-size: .9rem; }
 .shopping-toggle > span:last-child { font-size: var(--text-row); line-height: var(--text-row--line-height); }
+/* The rows clip what leaves them, so their focus ring is drawn inside. */
+#list_items li :focus-visible { outline-offset: -2px; }
 .shopping-check {
   border-width: 1.5px; width: var(--size-check); height: var(--size-check);
 }
@@ -357,7 +360,11 @@ html[data-shopping-mode="on"] #finish_shopping_hint { display: none; }
    at the sides and below it. No bar edge to edge, so nothing is blurred. This
    block comes after the tab rules above so the capsule wins the cascade. */
 @media (max-width: 1023px) {
-  html { --navigation-clearance: calc(env(safe-area-inset-bottom) + var(--size-touch) + var(--spacing) * 8); }
+  html {
+    --navigation-clearance: calc(env(safe-area-inset-bottom) + var(--size-touch) + var(--spacing) * 8);
+    /* A control reached with Tab stops above the capsule, not behind it. */
+    scroll-padding-bottom: var(--navigation-clearance);
+  }
 
   html:not([data-shopping-mode="on"]) .app-navigation {
     inset-inline: calc(var(--spacing) * 4);
@@ -418,6 +425,23 @@ html[data-shopping-mode="on"] #finish_shopping_hint { display: none; }
 
 #list_items { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
 
+/* A short window (the keyboard open under the search, a phone on its side, a
+   zoomed page) has no room for pinned controls: they left the rows with no
+   height at all. There the whole screen scrolls, header included, and only the
+   checklist's footer stays, over its own background. */
+@media (max-height: 37.5em) {
+  #list_screen:not([hidden]) { overflow-y: auto; scroll-padding-bottom: var(--navigation-clearance, 0px); }
+  #list_items { flex: none; overflow: visible; }
+  html[data-shopping-mode="on"] #list_screen { scroll-padding-bottom: var(--shopping-footer); }
+  html[data-shopping-mode="on"] .list-finish { position: fixed; z-index: 10; background: var(--color-canvas); }
+}
+
+/* Only where there is a real pointer: on touch a hover would stick after the tap. */
+@media (hover: hover) and (pointer: fine) {
+  .shopping-toggle:hover,
+  .navigation-items > button:not([aria-current="page"]):hover { background: var(--color-surface-2); }
+}
+
 /* Muted category cues share a single rounded outline style: the chip is
    `--size-chip` with the `--radius-xs` corner, its glyph `--size-icon-inline`. */
 .category-icon {
@@ -477,6 +501,10 @@ html[data-theme="light"] .category-icon:not([data-tone="other"]) {
   .add-screen-content { margin-bottom: .75rem; }
 }
 
+/* The arrow of what opens in place (Habituais, a trip in Compras). */
+.disclosure-chevron { transition: rotate var(--duration-fast) var(--ease-standard); }
+details[open] > summary .disclosure-chevron { rotate: 180deg; }
+
 /* A native checkbox retains keyboard and form behavior, exposed as a switch. */
 .pending-switch {
   appearance: none; flex-shrink: 0; cursor: pointer; position: relative;
@@ -509,7 +537,7 @@ html[data-theme="light"] .category-icon:not([data-tone="other"]) {
   .shopping-check, .shopping-name,
   li[data-mutation-in-flight], li:has(> turbo-frame[busy]),
   li:has(> turbo-frame[aria-busy="true"]),
-  .navigation-items > button, .shopping-progress-fill {
+  .navigation-items > button, .shopping-progress-fill, .disclosure-chevron {
     transition: none;
   }
   li[data-mutation-in-flight] .shopping-toggle[aria-pressed="true"] .mutation-check,

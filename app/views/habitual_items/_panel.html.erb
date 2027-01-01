@@ -1,8 +1,8 @@
 <div id="habitual_items" data-controller="habitual-selection" data-action="change->habitual-selection#sync">
-  <details <%= "open" if local_assigns[:open] %> class="group rounded-card border border-line bg-surface">
-    <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink-soft">
+  <details <%= "open" if local_assigns[:open] %> class="rounded-card border border-line bg-surface">
+    <summary class="flex min-h-[var(--size-touch)] list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink-soft">
       <span>Habituais</span>
-      <span aria-hidden="true" class="text-xs text-ink-faint transition-transform group-open:rotate-180">⌄</span>
+      <svg aria-hidden="true" class="disclosure-chevron size-icon-inline shrink-0 text-ink-faint" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4" /></svg>
     </summary>
     <div class="space-y-3 border-t border-line px-4 py-3">
       <%= render "habitual_items/form", habitual_item: habitual_item, message: local_assigns[:message] %>

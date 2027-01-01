@@ -18,7 +18,7 @@
 <% end %>
 <%= link_to edit_list_item_path(list_item), data: { turbo_frame: dom_id(list_item, :row) },
       title: "Editar #{list_item.name}", aria: { label: "Editar #{list_item.name}" },
-      class: "shopping-hide grid size-touch shrink-0 place-items-center text-ink-faint active:text-accent" do %>
+      class: "shopping-hide grid size-touch shrink-0 place-items-center text-ink-faint hover:text-ink active:text-accent" do %>
   <svg class="size-icon-inline" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M10.5 2.5l3 3L6 13H3v-3l7.5-7.5z" />
   </svg>
