@@ -14,7 +14,7 @@ const ALL_TAKEN = "Tudo pego. Toque em Compra feita para fechar."
 // this element (data-search-open, data-bought-shown), out of the reach of
 // broadcasts, and CSS reads them too.
 export default class extends Controller {
-  static targets = ["query", "pending", "clear", "empty", "toggle", "bought"]
+  static targets = ["panel", "query", "pending", "clear", "empty", "toggle", "bought"]
 
   connect() {
     this.observer = new MutationObserver(() => this.apply())
@@ -98,6 +98,13 @@ export default class extends Controller {
     this.queryTarget.value = ""
     this.apply()
     this.queryTarget.focus()
+  }
+
+  // The keyboard that opens under the search leaves a short window, where the
+  // whole screen scrolls (application.css): the field goes to the top so the
+  // room left is for the results. With the header pinned nothing moves.
+  keepSearchInView() {
+    if (document.activeElement === this.queryTarget) this.panelTarget.scrollIntoView({ block: "start" })
   }
 
   // Entering and leaving the checklist both start clean.
