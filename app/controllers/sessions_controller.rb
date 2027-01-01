@@ -16,10 +16,7 @@ class SessionsController < ApplicationController
 
     if HouseholdAccess.authenticate(params[:password])
       reset_session
-      cookies.encrypted[HouseholdAccess::COOKIE] = {
-        value: HouseholdAccess.token, expires: HouseholdAccess::DURATION.from_now,
-        httponly: true, same_site: :lax, secure: request.ssl?
-      }
+      cookies.encrypted[HouseholdAccess::COOKIE] = HouseholdAccess.cookie(secure: request.ssl?)
       redirect_to root_path, status: :see_other
     else
       render_login_error("Senha incorreta. Tente novamente.", :unprocessable_entity)
