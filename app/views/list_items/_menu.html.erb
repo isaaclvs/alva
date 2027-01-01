@@ -3,7 +3,7 @@
     the way so the headers only carry what is used every day. %>
 <details class="shopping-hide relative" data-controller="color-picker menu" data-action="click->color-picker#select">
   <summary data-menu-target="button" title="Mais opções" aria-label="Mais opções"
-           class="grid size-touch list-none place-items-center rounded-full text-ink-soft hover:bg-surface-2 active:bg-surface-2">
+           class="grid size-touch list-none place-items-center rounded-full text-ink-soft hover:bg-surface-2 active:bg-line">
     <svg class="size-icon-bar" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
       <circle cx="4.5" cy="10" r="1.5" /><circle cx="10" cy="10" r="1.5" /><circle cx="15.5" cy="10" r="1.5" />
     </svg>
@@ -15,9 +15,9 @@
       <span class="flex-1 text-sm text-ink-soft">Cor</span>
       <% [["teal", "Teal", "#0f766e"], ["pink", "Rosa", "#b73570"]].each do |value, label, swatch| %>
         <button type="button" aria-pressed="<%= color_name == value %>" aria-label="Cor <%= label %>" title="Cor <%= label %>"
-                class="group grid size-touch place-items-center rounded-full"
+                class="color-swatch grid size-touch place-items-center rounded-full"
                 data-color-picker-value-param="<%= value %>">
-          <span aria-hidden="true" class="grid size-8 place-items-center rounded-full border-2 border-transparent group-aria-pressed:border-accent">
+          <span aria-hidden="true" class="grid size-8 place-items-center rounded-full border-2 border-transparent in-aria-pressed:border-accent">
             <span class="size-icon-bar rounded-full" style="background-color: <%= swatch %>"></span>
           </span>
         </button>
@@ -26,7 +26,7 @@
 
     <% if local_assigns[:pdf] %>
       <%= link_to list_export_path, title: "Baixar PDF", aria: { label: "Baixar PDF" }, download: true, data: { turbo: false },
-            class: "flex min-h-[var(--size-touch)] items-center gap-3 rounded-control px-3 text-sm text-ink hover:bg-surface-2 active:bg-surface-2" do %>
+            class: "flex min-h-[var(--size-touch)] items-center gap-3 rounded-control px-3 text-sm text-ink hover:bg-surface-2 active:bg-line" do %>
         <svg class="size-icon-bar text-ink-soft" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14v1.5A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5V14" />
         </svg>
@@ -36,7 +36,7 @@
 
     <%# Read-only history: what each "Compra feita" archived, by month. %>
     <%= link_to shopping_history_path, title: "Compras", aria: { label: "Compras" },
-          class: "flex min-h-[var(--size-touch)] items-center gap-3 rounded-control px-3 text-sm text-ink hover:bg-surface-2 active:bg-surface-2" do %>
+          class: "flex min-h-[var(--size-touch)] items-center gap-3 rounded-control px-3 text-sm text-ink hover:bg-surface-2 active:bg-line" do %>
       <svg class="size-icon-bar text-ink-soft" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="var(--stroke-icon)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 3.5h12v13H4zM7 7h6M7 10h6M7 13h4" />
       </svg>
@@ -45,7 +45,7 @@
 
     <% if HouseholdAccess.enabled? %>
       <%= button_to "Sair", logout_path, method: :delete, data: { turbo: false }, form: { class: "border-t border-line mt-1 pt-1" },
-            class: "min-h-[var(--size-touch)] w-full rounded-control px-3 text-left text-sm text-ink-soft hover:bg-surface-2 active:bg-surface-2" %>
+            class: "min-h-[var(--size-touch)] w-full rounded-control px-3 text-left text-sm text-ink-soft hover:bg-surface-2 active:bg-line" %>
     <% end %>
   </div>
 </details>

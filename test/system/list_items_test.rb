@@ -257,11 +257,11 @@ class ListItemsTest < ApplicationSystemTestCase
     JS
 
     assert_text "Não foi possível atualizar a lista"
-    assert_button "Tentar novamente"
+    assert_button "Tentar de novo"
 
     page.execute_script("window.fetch = window.__alvaFetch")
-    click_button "Tentar novamente"
-    assert_no_button "Tentar novamente"
+    click_button "Tentar de novo"
+    assert_no_button "Tentar de novo"
   end
 
   test "a resync preserves a typed add draft and an in-progress correction" do

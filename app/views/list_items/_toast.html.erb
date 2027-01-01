@@ -8,5 +8,5 @@
   <span class="text-ink-faint" aria-hidden="true">·</span>
   <%= button_to "Desfazer", undo.fetch(:path), method: undo.fetch(:method, :post), params: undo.fetch(:params, {}),
         form: { class: "shrink-0" },
-        class: "min-h-[var(--size-touch)] px-3 font-semibold text-accent-strong active:opacity-80" %>
+        class: "min-h-[var(--size-touch)] px-3 font-semibold text-accent-strong hover:bg-line active:opacity-80" %>
 <% end %>

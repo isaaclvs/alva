@@ -137,7 +137,7 @@ class MutationFailuresTest < ApplicationSystemTestCase
     assert_no_error
     assert_text "Não foi possível atualizar a lista"
     page.execute_script("window.__reachable = true")
-    click_button "Tentar novamente"
+    click_button "Tentar de novo"
     assert_no_selector "#list_refresh_status"
   end
 
