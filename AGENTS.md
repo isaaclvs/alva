@@ -325,25 +325,37 @@ dele com Tab e com um toque fora, que só fecha e nunca marca o item de trás
 (`menu_controller.js`). O anel de foco é um só, na camada `base` de
 `application.css`; não repetir `focus-visible:outline-*` nas views.
 
-**Iniciar compras:** botão no resumo da Lista (só com itens na lista viva, também
-quando todos já estão marcados) que a transforma em checklist. A preferência é do
-aparelho, no cookie `shopping_mode=on` (24 h; separado do antigo `market_mode`),
-gravado por `shopping_controller.js` e nunca transmitido. O servidor renderiza
-`<html data-shopping-mode="on">` a partir do cookie (sem flash de controles nem
-teclado) e `current_screen` passa a ser sempre `list`, sem mexer no cookie
-`screen`. Todo o resto é CSS em `application.css` (`.shopping-hide`,
-`.shopping-only`, navegação oculta): ficam só cabeçalho "Em compras" com resumo e
-"Sair das compras", lupa, categorias, checkbox + nome em linhas maiores, "Compra
-feita" e o toast com Desfazer, que fica acima do rodapé e nunca o cobre. Como a marcação dos fragments de broadcast não depende do
-cookie, lista atualizada por outro aparelho nunca traz controles de volta. Com um
-formulário de correção aberto o botão fica `aria-disabled` e a dica "Salve ou
-cancele a edição para iniciar as compras." ocupa o lugar dele (mesma caixa, então a
-lista não desce; o nome do botão continua para leitores de tela), e o foco vai para o campo, para não perder o rascunho. Em compras,
-cada categoria mostra quantos itens faltam ("2 restantes", "tudo pego"; fora de
-compras só aparece "x/y" quando algo já foi comprado), a tela fica acesa (Wake Lock API, pedido de novo ao voltar ao app) e
-marcar vibra rapidamente quando o aparelho suporta. Iniciar
-e sair só mudam a tela: nada é alterado nos itens nem finalizado. Compra feita
-mantém o modo. `screen#show` ignora trocas de tela enquanto o modo está ativo.
+**Hover e pressionado (PWA):** o hover só existe onde há ponteiro de verdade: a
+variante `hover:` é redefinida em `application.css` para `(hover: hover) and
+(pointer: fine)` (`PointerStatesTest`), então um toque nunca deixa o estado
+preso. Cada controle habilitado tem os três passos distintos: hover
+(`surface-2`, `accent-strong` no botão cheio, `accent/20` no tingido, só texto
+mais forte no link), pressionado (`line` ou 80% de opacidade) e selecionado
+(`accent-soft`: aba atual, busca aberta). Controle `aria-disabled` não tem hover
+nem cursor de mão.
+
+**Iniciar compras:** botão no resumo da Lista (só com itens na lista viva,
+também quando todos já estão marcados) que a transforma em checklist. A
+preferência é do aparelho, no cookie `shopping_mode=on` (24 h; separado do
+antigo `market_mode`), gravado por `shopping_controller.js` e nunca transmitido.
+O servidor renderiza `<html data-shopping-mode="on">` a partir do cookie (sem
+flash de controles nem teclado) e `current_screen` passa a ser sempre `list`,
+sem mexer no cookie `screen`. Todo o resto é CSS em `application.css`
+(`.shopping-hide`, `.shopping-only`, navegação oculta): ficam só cabeçalho
+"Em compras" com resumo e "Sair das compras", lupa, categorias, checkbox + nome
+em linhas maiores, "Compra feita" e o toast com Desfazer, que fica acima do
+rodapé e nunca o cobre. Como a marcação dos fragments de broadcast não depende
+do cookie, lista atualizada por outro aparelho nunca traz controles de volta.
+Com um formulário de correção aberto o botão fica `aria-disabled` e a dica
+"Salve ou cancele a edição para iniciar as compras." ocupa o lugar dele (mesma
+caixa, então a lista não desce; o nome do botão continua para leitores de tela),
+e o foco vai para o campo, para não perder o rascunho. Em compras, cada
+categoria mostra quantos itens faltam ("2 restantes", "tudo pego"; fora de
+compras só aparece "x/y" quando algo já foi comprado), a tela fica acesa (Wake
+Lock API, pedido de novo ao voltar ao app) e marcar vibra rapidamente quando o
+aparelho suporta. Iniciar e sair só mudam a tela: nada é alterado nos itens nem
+finalizado. Compra feita mantém o modo. `screen#show` ignora trocas de tela
+enquanto o modo está ativo.
 
 **Comprados fora do caminho em compras:** como no Android (#143), o modo abre
 mostrando só os pendentes. Com comprados na lista, o rodapé fixo é uma linha com
@@ -437,18 +449,19 @@ desligamento nos dois lados.
 histórico para sugerir depois; pendentes continuam na lista." (ou "Guarda 1
 item…") e o toast, "Compra guardada no histórico", com Desfazer. Iguais no Android.
 
-**Desfazer:** remover um item e "Compra feita" não pedem confirmação; em vez disso
-a resposta HTTP (nunca o broadcast, então só o aparelho que agiu) preenche o
-`#toast` por ~5 s com "Desfazer" (o tempo para enquanto o mouse está sobre ele ou o teclado está nele; se o teclado
-está no "Desfazer" quando o toast sai, o foco vai para o que voltou: a linha
-restaurada, "Compra feita" ou o campo de adicionar, via `data-toast-focus-value`;
-no Android o toast e os avisos de falha e de adicionar ficam o tempo que o sistema
-de acessibilidade recomenda, quando é maior que o padrão). Remoção: o toast leva um `ListItemSnapshot`
-assinado (`message_verifier(:undo)`, expira em 1 minuto) que `POST
-/list_items/restore` reinsere com os atributos originais (`Household#restore_item`,
-ignora se já há um pendente com o mesmo nome). Compra: `DELETE /shopping_trips/:id`
-(`Household#undo_shopping!`, só a viagem mais recente) devolve os itens à lista e
-apaga a viagem. Cada ação e cada desfazer fazem um único broadcast.
+**Desfazer:** remover um item e "Compra feita" não pedem confirmação; em vez
+disso a resposta HTTP (nunca o broadcast, então só o aparelho que agiu) preenche
+o `#toast` por ~5 s com "Desfazer" (o tempo para enquanto o mouse está sobre ele
+ou o teclado está nele; se o teclado está no "Desfazer" quando o toast sai, o
+foco vai para o que voltou: a linha restaurada, "Compra feita" ou o campo de
+adicionar, via `data-toast-focus-value`; no Android o toast e os avisos de falha
+e de adicionar ficam o tempo que o sistema de acessibilidade recomenda, quando é
+maior que o padrão). Remoção: o toast leva um `ListItemSnapshot` assinado
+(`message_verifier(:undo)`, expira em 1 minuto) que `POST /list_items/restore`
+reinsere com os atributos originais (`Household#restore_item`, ignora se já há
+um pendente com o mesmo nome). Compra: `DELETE /shopping_trips/:id`
+(`Household#undo_shopping!`, só a viagem mais recente) devolve os itens à lista
+e apaga a viagem. Cada ação e cada desfazer fazem um único broadcast.
 
 `CatalogItem` (o que o sistema "sabe") é separado de `ListItem` (o que está na
 lista agora). Essa separação é o que permite categorização automática sem

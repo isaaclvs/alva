@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "./pink_light.css";
 
+/* `hover:` only where there is a real pointer (a mouse, a trackpad): on touch a
+   hover would stick after the tap, and Tailwind's own variant also matches a
+   phone that has a mouse plugged in. */
+@custom-variant hover { @media (hover: hover) and (pointer: fine) { &:hover { @slot; } } }
+
 /*
  * Theme tokens. Views use these semantic colors (bg-canvas, bg-surface,
  * text-ink, border-line, bg-accent…) instead of a fixed palette, so both
@@ -113,7 +118,7 @@ html {
     outline-offset: 2px;
   }
   :where(input, select):focus-visible { outline-offset: -1px; }
-  :where(button, summary, select, [type="submit"]):not(:disabled, [aria-disabled="true"]) { cursor: pointer; }
+  :where(button, summary, select, [type="submit"], [type="checkbox"]):not(:disabled, [aria-disabled="true"]) { cursor: pointer; }
 }
 
 html[data-theme="light"] {
@@ -460,6 +465,11 @@ html:has(#toast > [role="status"]) { --toast-clearance: calc(var(--size-touch) +
 @media (hover: hover) and (pointer: fine) {
   .shopping-toggle:hover,
   .navigation-items > button:not([aria-current="page"]):hover { background: var(--color-surface-2); }
+  .habitual-action:not([data-primary]):hover { background: var(--color-surface-2); }
+  .habitual-action[data-primary]:hover { background: var(--color-accent-strong); border-color: var(--color-accent-strong); }
+  .pending-switch:not(:checked):hover { background: var(--color-line); }
+  .pending-switch:checked:hover { background: var(--color-accent-strong); border-color: var(--color-accent-strong); }
+  .color-swatch:not([aria-pressed="true"]):hover > span { border-color: var(--color-ink-faint); }
 }
 
 /* Muted category cues share a single rounded outline style: the chip is

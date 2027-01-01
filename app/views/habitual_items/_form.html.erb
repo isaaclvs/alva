@@ -3,7 +3,7 @@
     <%= form.label :name, "Salvar item habitual", class: "sr-only" %>
     <%= form.text_field :name, placeholder: "Ex.: café", maxlength: 100,
           class: "min-w-0 flex-1 rounded-control border border-field-line bg-canvas min-h-[var(--size-touch)] px-3 py-2 text-sm text-ink placeholder:text-ink-faint" %>
-    <%= form.submit "Salvar", class: "min-h-[var(--size-touch)] rounded-control bg-surface-2 px-3 text-sm font-medium text-ink active:opacity-80" %>
+    <%= form.submit "Salvar", class: "min-h-[var(--size-touch)] rounded-control bg-surface-2 px-3 text-sm font-medium text-ink hover:bg-line active:opacity-80" %>
   <% end %>
   <% if local_assigns[:message].present? %>
     <p role="status" aria-live="polite" class="mt-2 text-xs text-danger"><%= local_assigns[:message] %></p>

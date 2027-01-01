@@ -4,11 +4,11 @@
     <div class="flex flex-wrap items-stretch gap-2">
       <%# The checklist opens with the bought rows out of the way. Whether they
           show is up to this device: list_filter_controller.js owns the label. %>
-      <button type="button" class="shopping-only min-h-12 shrink-0 rounded-card bg-surface-2 px-3 text-sm font-medium text-ink-soft active:opacity-80"
+      <button type="button" class="shopping-only min-h-12 max-w-full shrink-0 rounded-card bg-surface-2 px-3 text-sm font-medium text-ink-soft hover:bg-line active:opacity-80"
               data-list-filter-target="bought" data-action="list-filter#toggleBought" data-count="<%= purchased_count %>">Mostrar comprados (<%= purchased_count %>)</button>
       <%= button_to "Compra feita", shopping_trips_path, form: { class: "contents" },
             aria: { describedby: "finish_shopping_hint" },
-            class: "min-h-12 flex-1 whitespace-nowrap rounded-card border border-accent bg-accent-soft py-3 text-base font-semibold text-accent-strong active:opacity-80" %>
+            class: "min-h-12 flex-1 whitespace-nowrap rounded-card border border-accent bg-accent-soft py-3 text-base font-semibold text-accent-strong hover:bg-accent/20 active:opacity-80" %>
     </div>
     <p id="finish_shopping_hint" class="mt-2 text-center text-xs text-ink-faint">
       Guarda <%= pluralize(purchased_count, "item", plural: "itens") %> no histórico para sugerir depois; pendentes continuam na lista.

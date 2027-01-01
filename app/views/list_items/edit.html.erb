@@ -10,7 +10,7 @@
     <%= form.label :category_id, "Categoria", class: "sr-only" %>
     <%= form.collection_select :category_id, Category.order(:position), :id, :name,
           { include_blank: (Category::NONE_LABEL if @list_item.category.nil?) },
-          class: "w-full rounded-control border border-field-line bg-canvas min-h-[var(--size-touch)] px-3 py-2 text-base focus:border-accent focus:outline-none" %>
+          class: "w-full rounded-control border border-field-line bg-canvas min-h-[var(--size-touch)] px-3 py-2 text-base hover:border-ink-faint focus:border-accent focus:outline-none" %>
 
     <% if @list_item.errors.of_kind?(:name, :duplicate_pending) %>
       <p class="px-1 text-sm text-warn" role="status"><%= @list_item.name %> já está na lista</p>
@@ -20,16 +20,16 @@
       <p class="px-1 text-sm text-danger" role="status">O nome pode ter até <%= ListItem::MAX_NAME_LENGTH %> caracteres</p>
     <% end %>
 
-    <div class="flex items-center justify-end gap-2">
+    <div class="flex flex-wrap items-center justify-end gap-2">
       <%# Removing lives here (and in the row's swipe), not as an always-visible
           button next to every name. The form attribute keeps the button inside
           this layout while it submits the separate delete form below. %>
       <button type="submit" form="<%= dom_id(@list_item, :remove) %>" aria-label="Remover <%= @list_item.name %>" title="Remover <%= @list_item.name %>"
-              class="mr-auto min-h-[var(--size-touch)] rounded-control px-3 text-sm font-medium text-danger hover:bg-surface-2 active:bg-surface-2">Remover</button>
+              class="mr-auto min-h-[var(--size-touch)] rounded-control px-3 text-sm font-medium text-danger hover:bg-surface-2 active:bg-line">Remover</button>
       <%= link_to "Cancelar", list_item_path(@list_item),
-            class: "flex min-h-[var(--size-touch)] items-center rounded-control px-4 text-sm font-medium text-ink-soft hover:bg-surface-2 active:bg-surface-2" %>
+            class: "flex min-h-[var(--size-touch)] items-center rounded-control px-4 text-sm font-medium text-ink-soft hover:bg-surface-2 active:bg-line" %>
       <%= form.submit "Salvar",
-            class: "min-h-[var(--size-touch)] rounded-control bg-accent px-4 text-sm font-semibold text-accent-ink active:opacity-80" %>
+            class: "min-h-[var(--size-touch)] rounded-control bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-strong active:opacity-80" %>
     </div>
   <% end %>
   <%= form_with url: list_item_path(@list_item), method: :delete, id: dom_id(@list_item, :remove), class: "hidden" do %>
