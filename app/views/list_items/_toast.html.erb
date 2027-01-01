@@ -1,7 +1,8 @@
 <%# One toast, shown only to whoever did the action (it comes in the HTTP
     response, never in the broadcast). `undo` is the "Desfazer" button_to
-    options: { path:, method:, params: }. %>
-<%= tag.div role: "status", data: { controller: "toast", turbo_temporary: true },
+    options: { path:, method:, params: }. `focus` (optional) is the selector of
+    the control the undo brings back, where a keyboard on "Desfazer" lands. %>
+<%= tag.div role: "status", data: { controller: "toast", toast_focus_value: local_assigns[:focus], turbo_temporary: true },
       class: "pointer-events-auto flex items-center gap-1 rounded-card border border-line bg-surface-2 py-1 pr-1 pl-4 text-sm text-ink shadow-float" do %>
   <span class="line-clamp-2 min-w-0 break-words"><%= message %></span>
   <span class="text-ink-faint" aria-hidden="true">·</span>

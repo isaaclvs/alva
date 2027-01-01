@@ -94,7 +94,7 @@ class ListItemsController < ApplicationController
     end
 
     message = @list_item.purchased? ? "#{@list_item.name} marcado" : "#{@list_item.name} desmarcado"
-    render_list(category: @list_item.category, toast: { message: message,
+    render_list(category: @list_item.category, toast: { message: message, focus: row_toggle_selector(@list_item),
       undo: { path: undo_purchase_list_item_path(@list_item), params: { token: @purchase_undo } } })
   rescue ListItem::StaleAction
     stale_list_action
@@ -133,7 +133,8 @@ class ListItemsController < ApplicationController
     undo = { path: restore_list_items_path, params: { token: ListItemSnapshot.dump(@list_item) } }
     undo[:params][:from] = "recent" if from_recent
     render_list extra: (turbo_stream.remove(helpers.dom_id(@list_item, :recent)) if from_recent),
-      toast: { message: "#{@list_item.name} removido", undo: undo }
+      toast: { message: "#{@list_item.name} removido", undo: undo,
+        focus: from_recent ? "#list_item_name" : row_toggle_selector(@list_item) }
   end
 
   # "Desfazer" on the toast. The token must be a valid, unexpired snapshot of
@@ -189,6 +190,12 @@ class ListItemsController < ApplicationController
   # response: the other device is not told what someone else typed.
   def add_feedback_stream(message, tone)
     turbo_stream.update "add_feedback", partial: "list_items/add_feedback", locals: { message: message, tone: tone }
+  end
+
+  # Where the keyboard lands when "Desfazer" takes the toast away: the row the
+  # undo brings back (removing keeps the id, see Household#restore_item).
+  def row_toggle_selector(item)
+    "##{helpers.dom_id(item)} button[aria-pressed]"
   end
 
   def toast_stream(toast)
