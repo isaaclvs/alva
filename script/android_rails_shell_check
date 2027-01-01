@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Runs the hybrid app (the Hotwire Native shell and the device's web view) against a REAL Rails server, in isolation.
+#
+#   script/android_rails_shell_check          # needs ONE running emulator or device (or ANDROID_SERIAL)
+#
+# Like script/android_rails_online_check: an isolated Rails (RAILS_ENV=test, a throwaway SQLite file, fixtures only)
+# on 127.0.0.1, reached with `adb reverse`, and throwaway credentials. It runs the instrumented RailsShellTest (the
+# credential opens the real pages without the password, an add reaches the server, the shopping shortcut, an expired
+# session, "Sair", the history and back) and fails if that class was skipped or did not run.
+#
+# Needs Ruby (the version in .ruby-version), JDK 21, the Android SDK (ANDROID_HOME) and a device on adb.
+# Override the gradle invocation with GRADLE_CMD (default: ./gradlew --max-workers=2).
+set -euo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/lib/android_rails_harness.sh"
+
+ADB="${ADB:-${ANDROID_HOME:+$ANDROID_HOME/platform-tools/}adb}"
+if [[ -z "${ANDROID_SERIAL:-}" ]]; then
+  devices="$("$ADB" devices | awk 'NR>1 && $2=="device" {print $1}')"
+  if [[ "$(wc -l <<<"$devices")" -ne 1 || -z "$devices" ]]; then
+    echo "needs exactly one running emulator/device (or ANDROID_SERIAL); found: ${devices:-none}" >&2
+    exit 1
+  fi
+  export ANDROID_SERIAL="$devices"
+fi
+
+harness_up
+reversed=""
+trap '[[ -n "$reversed" ]] && "$ADB" reverse --remove "tcp:$port" >/dev/null 2>&1 || true; harness_cleanup' EXIT
+"$ADB" reverse "tcp:$port" "tcp:$port" >/dev/null
+reversed=1
+
+sync_a="$(ruby -rjson -e 'puts JSON.parse(File.read(ARGV[0]))["sync_token"]' "$work/harness.json")"
+
+echo "== running the hybrid app on $ANDROID_SERIAL against it"
+results="android/app/build/outputs/androidTest-results/connected"
+rm -rf "$results"
+(
+  cd android
+  unset RAILS_ENV DATABASE_URL ALVA_PASSWORD_DIGEST
+  ${GRADLE_CMD:-./gradlew --max-workers=2} --console=plain connectedDebugAndroidTest \
+    -Pandroid.testInstrumentationRunnerArguments.class=net.ts.taild80ca0.atlas.twa.shell.RailsShellTest \
+    -Pandroid.testInstrumentationRunnerArguments.railsUrl="http://127.0.0.1:$port" \
+    -Pandroid.testInstrumentationRunnerArguments.syncTokenA="$sync_a"
+)
+
+report="$(find "$results" -name 'TEST-*.xml' | head -n1)"
+harness_require_run "${report:-missing}" RailsShellTest
+echo "== OK: the hybrid app opened, used and left the real pages"
