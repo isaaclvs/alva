@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -180,12 +181,14 @@ fun EntryScreen(working: Boolean, message: String?, onSubmit: (String) -> Unit, 
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .background(colors.surface, AlvaShapes.Control)
-                        .border(if (focused) 2.dp else 1.dp, if (focused) colors.accent else colors.line, AlvaShapes.Control)
+                        .border(if (focused) 2.dp else 1.dp, if (focused) colors.accent else colors.fieldLine, AlvaShapes.Control)
                         .focusRequester(focus)
                         .onFocusChanged { focused = it.isFocused }
                         .semantics {
                             contentType = ContentType.Password
                             contentDescription = AccessMessages.PASSWORD_LABEL
+                            // The PWA's `aria-invalid` + `aria-describedby`: TalkBack reads the reason with the field.
+                            message?.let { error(it) }
                         }
                         .testTag("password"),
                     decorationBox = { field ->
