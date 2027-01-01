@@ -48,6 +48,7 @@ import net.ts.taild80ca0.atlas.twa.online.PdfClient
 import net.ts.taild80ca0.atlas.twa.online.PdfResult
 import net.ts.taild80ca0.atlas.twa.preferences.DevicePreferencesStore
 import net.ts.taild80ca0.atlas.twa.ui.PdfShare
+import net.ts.taild80ca0.atlas.twa.ui.theme.AlvaColor
 import net.ts.taild80ca0.atlas.twa.ui.theme.AlvaColors
 import net.ts.taild80ca0.atlas.twa.ui.theme.AlvaPalettes
 import net.ts.taild80ca0.atlas.twa.ui.theme.AlvaTheme
@@ -243,8 +244,9 @@ class ShellActivity : HotwireActivity() {
         }
     }
 
-    private fun paint() {
-        palette = AlvaPalettes.of(preferences.dark, preferences.color)
+    /** The system bars and the native screens take the theme of the pages: the saved one, or the one just picked. */
+    fun paint(dark: Boolean = preferences.dark, color: AlvaColor = preferences.color) {
+        palette = AlvaPalettes.of(dark, color)
         applyAlvaSystemBars(palette)
         findViewById<View>(R.id.shell_root).setBackgroundColor(canvas)
     }
