@@ -21,6 +21,8 @@ Rails.application.routes.draw do
     namespace :v1 do
       # Explicit sync enrollment; the other protected sync endpoints come with their tasks.
       resources :devices, only: :create
+      # The PWA's cookie for an app that already holds a sync credential.
+      post "web_session", to: "web_sessions#create", format: false
       # Idempotent batch of commands; JSON only like the snapshot.
       post "commands", to: "commands#create", format: false, defaults: { format: :json }
       # JSON only; a format suffix is not a way to ask for anything else.
