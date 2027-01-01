@@ -217,7 +217,8 @@ Os atalhos são atualizados junto com a lista em `list_items/_refresh`. Cadênci
 intervalos entre dias de compra (um dia por viagem, no relógio da casa); quando
 `hoje − último dia > mediana` ele vem **primeiro** na lista e leva o rótulo
 "costuma acabar a cada ~N dias" com um "Agora não" que o esconde por 3 dias no
-aparelho (`buy_again_controller.js` no localStorage, `DevicePreferencesStore` no
+aparelho. Atalho, rótulo e "Agora não" ficam na mesma linha, nos dois clientes, para
+cinco sugestões vencidas não empurrarem o campo para fora da tela (`buy_again_controller.js` no localStorage, `DevicePreferencesStore` no
 Android; nunca broadcast, nunca o servidor). O snapshot entrega `cadence_days` e
 `due` de forma aditiva.
 

@@ -76,6 +76,31 @@ class BuyAgainTest < ApplicationSystemTestCase
     end
   end
 
+  test "a due suggestion takes one line on a phone, and a long name keeps its two notes together" do
+    household = households(:home)
+    travel_to Time.zone.local(2026, 11, 18, 9) do
+      [ Date.new(2026, 10, 5), Date.new(2026, 10, 15), Date.new(2026, 10, 29) ].each do |date|
+        rhythm = household.shopping_trips.create!(finished_at: Time.zone.local(date.year, date.month, date.day, 10))
+        [ "Arroz", "Papel higiênico folha dupla" ].each do |name|
+          household.list_items.create!(name: name, status: :purchased, purchased_at: rhythm.finished_at, shopping_trip: rhythm)
+        end
+      end
+
+      visit root_path
+      show_add
+      page.current_window.resize_to(360, 800)
+      assert_selector "[data-buy-again-dismiss]", count: 2
+
+      box = ->(selector) { page.evaluate_script("document.querySelector(#{selector.to_json}).getBoundingClientRect().toJSON()") }
+      assert_operator box.("[data-buy-again-suggestion=Arroz]")["height"], :<, 60
+      long = "[data-buy-again-suggestion^=Papel]"
+      assert_operator box.(long)["height"], :<, 110
+      assert_in_delta box.("#{long} span.flex-1")["y"] + box.("#{long} span.flex-1")["height"] / 2,
+        box.("#{long} [data-buy-again-dismiss]")["y"] + box.("#{long} [data-buy-again-dismiss]")["height"] / 2, 2
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0
+    end
+  end
+
   test "Agora não hides the due label on this device for a few days" do
     household = households(:home)
     travel_to Time.zone.local(2026, 11, 18, 9) do
