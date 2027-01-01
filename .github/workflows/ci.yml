@@ -396,6 +396,7 @@ jobs:
           script: |
             script/android_rails_sync_check
             script/android_rails_online_check
+            script/android_rails_shell_check
 
   database:
     name: migrations, seeds and autoloading
