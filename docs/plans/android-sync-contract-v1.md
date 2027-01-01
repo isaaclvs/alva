@@ -1093,6 +1093,22 @@ credencial `sync` em vez do cookie.
   widget). O cookie da PWA não autoriza este endpoint, e a rota `/lista.pdf` da
   PWA não muda.
 
+### Sessão web (`POST /api/v1/web_session`)
+
+Endpoint aditivo para o app híbrido ([ADR 0002](../adr/0002-android-hibrido-com-hotwire-native.md)):
+troca a credencial `sync` pelo cookie que o login da PWA entrega, para as páginas
+abrirem dentro do app sem pedir a senha de novo.
+
+- `POST` com `Authorization: Bearer <segredo>`, sem corpo nem parâmetros. Não há
+  `GET`: um link não abre sessão.
+- Resposta `204`, sem corpo, `Cache-Control: no-store`, com o `Set-Cookie` de
+  `alva_access` (`HouseholdAccess.cookie`, o mesmo do formulário: cifrado,
+  `HttpOnly`, `SameSite=Lax`, `Secure` em HTTPS, 30 dias).
+- Trocar a senha da casa encerra a sessão e a credencial. Revogar só a credencial
+  impede abrir outra sessão, mas a que já está aberta vale até o cookie vencer.
+- Erros iguais aos do snapshot, sem `Set-Cookie`: `401 {"error":"unauthorized"}` e
+  `403 {"error":"forbidden_scope"}`.
+
 ### Histórico: sem corte na v1
 
 "Comprar de novo" (`BuyAgainSuggestions`) não é um filtro sobre as últimas
