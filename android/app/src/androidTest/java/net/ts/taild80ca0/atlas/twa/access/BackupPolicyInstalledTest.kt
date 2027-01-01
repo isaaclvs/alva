@@ -1,6 +1,7 @@
 package net.ts.taild80ca0.atlas.twa.access
 
 import android.content.pm.ApplicationInfo
+import android.content.res.XmlResourceParser
 import android.os.Build
 import android.security.NetworkSecurityPolicy
 import androidx.test.core.app.ApplicationProvider
@@ -11,6 +12,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.xmlpull.v1.XmlPullParser
+import java.io.IOException
 
 /**
  * Checks the *installed* debug app, not just the source files: the Android
@@ -25,18 +27,33 @@ class BackupPolicyInstalledTest {
      * The resource an attribute of the installed `<application>` points to, read from
      * the manifest of the APK on the device (ApplicationInfo does not expose these).
      */
-    private fun applicationAttribute(name: String): Int {
-        val parser = context.assets.openXmlResourceParser("AndroidManifest.xml")
-        parser.use {
-            var event = it.eventType
-            while (event != XmlPullParser.END_DOCUMENT) {
-                if (event == XmlPullParser.START_TAG && it.name == "application") {
-                    return it.getAttributeResourceValue(android, name, 0)
-                }
-                event = it.next()
+    private fun applicationAttribute(name: String): Int = ownManifest().use {
+        var event = it.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG && it.name == "application") {
+                return@use it.getAttributeResourceValue(android, name, 0)
             }
+            event = it.next()
         }
-        return 0
+        0
+    }
+
+    /**
+     * This app's manifest, positioned at `<manifest>`. Every APK in the process has one, and a web view opened by
+     * an earlier test adds the WebView package's, so the file is chosen by its package and not by its name alone.
+     */
+    private fun ownManifest(): XmlResourceParser {
+        for (cookie in 1..MAX_APKS) {
+            val parser = try {
+                context.assets.openXmlResourceParser(cookie, "AndroidManifest.xml")
+            } catch (_: IOException) {
+                continue
+            }
+            while (parser.eventType != XmlPullParser.START_TAG) parser.next()
+            if (parser.getAttributeValue(null, "package") == context.packageName) return parser
+            parser.close()
+        }
+        throw AssertionError("The installed manifest of ${context.packageName} was not found")
     }
 
     private val fullBackupContent get() = applicationAttribute("fullBackupContent")
@@ -108,5 +125,10 @@ class BackupPolicyInstalledTest {
             "net.ts.taild80ca0.atlas.twa.debug",
             InstrumentationRegistry.getInstrumentation().targetContext.packageName,
         )
+    }
+
+    private companion object {
+        /** Far more APKs than a process loads (framework, app, WebView, overlays). */
+        const val MAX_APKS = 64
     }
 }
