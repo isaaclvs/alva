@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -372,10 +373,11 @@ fun AddScreen(
         }
     }
 
+    val feedbackMillis = rememberRecommendedTimeout(AddScreenState.FEEDBACK_MILLIS)
     state.feedback?.let { current ->
-        LaunchedEffect(current.id) {
+        LaunchedEffect(current.id, feedbackMillis) {
             if (current.tone != AddFeedback.Tone.Problem) {
-                delay(AddScreenState.FEEDBACK_MILLIS)
+                delay(feedbackMillis)
                 state.dismiss(current)
             }
         }
@@ -460,7 +462,7 @@ private fun AddField(state: AddScreenState, focus: FocusRequester) {
                 }
             }
             .background(colors.surface, AlvaShapes.Card)
-            .border(1.dp, if (focused) colors.accent else colors.line, AlvaShapes.Card)
+            .border(1.dp, if (focused) colors.accent else colors.fieldLine, AlvaShapes.Card)
             .padding(start = AlvaSpacing.lg, top = AlvaSpacing.sm, end = AlvaSpacing.sm, bottom = AlvaSpacing.sm),
         horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -469,7 +471,11 @@ private fun AddField(state: AddScreenState, focus: FocusRequester) {
             value = state.draft,
             onValueChange = { state.editDraft(it) },
             modifier = Modifier.weight(1f).focusRequester(focus).onFocusChanged { focused = it.isFocused }
-                .semantics { contentDescription = "Item" }.testTag("add-input"),
+                .semantics {
+                    contentDescription = "Item"
+                    // A refused add is reported by the field, not only in red under it (the PWA's `role="alert"`).
+                    state.feedback?.takeIf { it.tone == AddFeedback.Tone.Problem }?.let { error(it.text) }
+                }.testTag("add-input"),
             textStyle = AlvaTheme.type.input.copy(color = colors.ink),
             cursorBrush = SolidColor(colors.accent),
             // Names may also come on separate lines (pasted); the field grows up to four, then scrolls.

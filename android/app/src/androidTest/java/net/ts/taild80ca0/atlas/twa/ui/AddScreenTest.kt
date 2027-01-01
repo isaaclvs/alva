@@ -1,6 +1,7 @@
 package net.ts.taild80ca0.atlas.twa.ui
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
@@ -150,6 +151,10 @@ class AddScreenTest {
         compose.onNodeWithTag("buy-again-due-Arroz").assertExists()
         compose.onNodeWithText("costuma acabar a cada ~12 dias").assertExists()
         compose.onNodeWithTag("buy-again-dismiss-Arroz").assertHeightIsAtLeast(48.dp)
+        // The same words repeat under every due chip, so each says which item it is about.
+        compose.onNodeWithTag("buy-again-dismiss-Arroz").assertContentDescriptionEquals("Agora não: Arroz")
+        // The chip is named by the item: the plus is only for the eye.
+        compose.onNodeWithTag("buy-again-Arroz").assertTextEquals("Arroz")
 
         compose.onNodeWithTag("buy-again-dismiss-Arroz").performScrollTo()
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
@@ -202,10 +207,40 @@ class AddScreenTest {
         val itemId = house.named("Café").single().id
         compose.onNodeWithTag("recent-category-$itemId").assertHeightIsAtLeast(48.dp)
 
+        compose.onNodeWithTag("habitual-toggle").performScrollTo().assertHeightIsAtLeast(48.dp)
         clickHabitual("habitual-toggle")
         compose.onNodeWithTag("habitual-select-Café").assertHeightIsAtLeast(48.dp)
         compose.onNodeWithContentDescription("Remover item habitual Café")
             .assertHeightIsAtLeast(48.dp)
+        // The field and its button are 48dp too, and the disclosure says its state in words.
+        compose.onNodeWithTag("habitual-name").performScrollTo().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("habitual-save").assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag("habitual-toggle").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Aberto"))
+    }
+
+    @Test fun aRefusedHabitualNameIsReportedByItsField() {
+        launch()
+        clickHabitual("habitual-toggle")
+        compose.onNodeWithTag("habitual-name").performScrollTo().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        compose.onNodeWithTag("habitual-save").performScrollTo()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
+
+        compose.onNodeWithTag("habitual-name").assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Digite o nome do item habitual"))
+        waitForText("habitual-feedback", "Digite o nome do item habitual")
+    }
+
+    @Test fun aRefusedAddIsReportedByTheFieldAndTheMessageIsAnnounced() {
+        launch()
+        compose.onNodeWithTag("add-input").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        house.commandSteps += Step.ServerError
+        typeAndAdd("Farinha")
+        waitForText("feedback", "O servidor não está disponível agora")
+
+        compose.onNodeWithTag("add-input").assert(SemanticsMatcher("reports the error") {
+            it.config.getOrNull(SemanticsProperties.Error)?.contains("O servidor não está disponível agora") == true
+        })
+        compose.onNodeWithTag("feedback").assert(SemanticsMatcher.expectValue(
+            SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
     }
 
     @Test fun failedShortcutKeepsTheDraftAndRecommendationsFollowTheNextSnapshot() {

@@ -10,6 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +29,9 @@ import net.ts.taild80ca0.atlas.twa.ui.theme.AlvaSpacing
  * from the archive. One day is "todo dia"; the rest are "a cada ~N dias".
  */
 internal fun buyAgainCadence(days: Int): String = if (days <= 1) "costuma acabar todo dia" else "costuma acabar a cada ~$days dias"
+
+/** What a screen reader hears on a suggestion's "Agora não": it says which suggestion it is about. */
+internal fun buyAgainDismissLabel(name: String): String = "Agora não: $name"
 
 /**
  * The "Comprar de novo" chips, in the server's order: a name whose cadence already passed comes first and
@@ -59,14 +64,17 @@ internal fun BuyAgainShortcuts(
                         .clickable(enabled = enabled, role = Role.Button) { onAdd(suggestion.name) }
                         .testTag("buy-again-${suggestion.name}").padding(horizontal = AlvaSpacing.md, vertical = AlvaSpacing.sm),
                         horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                        Text("+", style = AlvaTheme.type.caption, color = colors.accent)
+                        // The plus is a sign for the eye (the PWA hides it with `aria-hidden`): the chip is named by the item.
+                        Text("+", style = AlvaTheme.type.caption, color = colors.accent, modifier = Modifier.clearAndSetSemantics { })
                         Text(suggestion.name, style = AlvaTheme.type.caption, color = colors.ink)
                     }
                     if (suggestion.due && suggestion.cadenceDays != null) {
                         Text(buyAgainCadence(suggestion.cadenceDays), style = AlvaTheme.type.caption, color = colors.inkFaint,
                             modifier = Modifier.testTag("buy-again-due-${suggestion.name}"))
+                        // Which item it is about, as the PWA's `aria-label="Agora não: <nome>"`: the same words repeat per chip.
                         Text("Agora não", style = AlvaTheme.type.caption, color = colors.inkFaint,
                             modifier = Modifier.heightIn(min = AlvaSize.TouchMin).clickable(role = Role.Button) { onDismiss(suggestion.name) }
+                                .semantics { contentDescription = buyAgainDismissLabel(suggestion.name) }
                                 .testTag("buy-again-dismiss-${suggestion.name}"))
                     }
                 }

@@ -19,11 +19,16 @@ class HabitualPanelState(private val repository: OnlineRepository, private val s
     var busy by mutableStateOf(false)
         private set
 
+    /** Why the name typed was refused before it left the phone: what the field itself reports to a screen reader. */
+    var nameError by mutableStateOf<String?>(null)
+        private set
+
     fun create() {
         val submitted = draft
         val name = RubyText.squish(submitted)
-        if (name.isEmpty()) { message = "Digite o nome do item habitual"; return }
-        if (name.codePointCount(0, name.length) > 100) { message = "O item habitual deve ter até 100 caracteres"; return }
+        nameError = null
+        if (name.isEmpty()) { nameError = "Digite o nome do item habitual"; message = nameError; return }
+        if (name.codePointCount(0, name.length) > 100) { nameError = "O item habitual deve ter até 100 caracteres"; message = nameError; return }
         perform(CreateHabitual(name)) { result ->
             val data = JSONObject(result.receipt.dataJson ?: "{}")
             if (data.optString("outcome") == "duplicate") "Esse item habitual já está salvo"

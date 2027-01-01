@@ -12,4 +12,10 @@ class BuyAgainCadenceTest {
     @Test fun oneDayIsEveryDay() {
         assertEquals("costuma acabar todo dia", buyAgainCadence(1))
     }
+
+    @Test fun eachNotNowNamesTheSuggestionItIsAbout() {
+        // The same two words repeat under every due chip, so a screen reader needs the item (the PWA's aria-label).
+        assertEquals("Agora não: Arroz", buyAgainDismissLabel("Arroz"))
+        assertEquals("Agora não: Leite em pó", buyAgainDismissLabel("Leite em pó"))
+    }
 }

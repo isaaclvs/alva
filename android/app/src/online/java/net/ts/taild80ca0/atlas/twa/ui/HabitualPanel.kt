@@ -33,9 +33,13 @@ internal fun HabitualPanel(state: HabitualPanelState, habits: List<SnapshotHabit
     LaunchedEffect(habits) { state.selected.retainAll(habits.map { it.publicId }.toSet()) }
     Column(Modifier.padding(top = AlvaSpacing.sm).fillMaxWidth().background(colors.surface, AlvaShapes.Card)
         .border(1.dp, colors.line, AlvaShapes.Card).testTag("habitual-panel")) {
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { state.expanded = !state.expanded }
-            .testTag("habitual-toggle").padding(horizontal = AlvaSpacing.lg, vertical = AlvaSpacing.md),
-            horizontalArrangement = Arrangement.SpaceBetween) {
+        // The disclosure of a `<details>`: 48dp to touch, and its state said in words instead of the chevron glyph.
+        Row(Modifier.fillMaxWidth().heightIn(min = AlvaSize.TouchMin).clickable(role = Role.Button) { state.expanded = !state.expanded }
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Habituais"
+                stateDescription = if (state.expanded) "Aberto" else "Fechado"
+            }.testTag("habitual-toggle").padding(horizontal = AlvaSpacing.lg),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Habituais", color = colors.inkSoft, style = AlvaTheme.type.bodySmall)
             Text(if (state.expanded) "⌃" else "⌄", color = colors.inkSoft)
         }
@@ -47,9 +51,18 @@ internal fun HabitualPanel(state: HabitualPanelState, habits: List<SnapshotHabit
                     BasicTextField(state.draft, { state.draft = it }, singleLine = true,
                         textStyle = AlvaTheme.type.bodySmall.copy(color = colors.ink), cursorBrush = SolidColor(colors.accent),
                         modifier = Modifier.weight(1f).background(colors.canvas, AlvaShapes.Control)
-                            .border(1.dp, colors.line, AlvaShapes.Control).padding(horizontal = AlvaSpacing.md, vertical = AlvaSpacing.sm)
-                            .testTag("habitual-name").semantics { contentDescription = "Salvar item habitual" },
-                        decorationBox = { field -> Box { if (state.draft.isEmpty()) Text("Ex.: café", color = colors.inkFaint, style = AlvaTheme.type.bodySmall); field() } })
+                            .border(1.dp, colors.fieldLine, AlvaShapes.Control)
+                            .testTag("habitual-name").semantics {
+                                contentDescription = "Salvar item habitual"
+                                // A refused name: the message below is the reason, read with the field.
+                                state.nameError?.let { error(it) }
+                            },
+                        decorationBox = { field ->
+                            Box(Modifier.fillMaxWidth().heightIn(min = AlvaSize.TouchMin).padding(horizontal = AlvaSpacing.md), contentAlignment = Alignment.CenterStart) {
+                                if (state.draft.isEmpty()) Text("Ex.: café", color = colors.inkFaint, style = AlvaTheme.type.bodySmall)
+                                field()
+                            }
+                        })
                     HabitualButton("Salvar", !state.busy, "habitual-save", false, state::create)
                 }
                 if (habits.isEmpty()) Text("Salve o que vocês sempre compram e adicione tudo de uma vez.", color = colors.inkFaint, style = AlvaTheme.type.bodySmall)
@@ -98,10 +111,10 @@ internal fun addSelectedLabel(marked: Int) = when (marked) {
 @Composable
 private fun HabitualButton(label: String, enabled: Boolean, tag: String, accent: Boolean, click: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AlvaTheme.colors
-    Box(modifier.background(if (accent) colors.accent else colors.surface2, AlvaShapes.Control)
+    Box(modifier.heightIn(min = AlvaSize.TouchMin).background(if (accent) colors.accent else colors.surface2, AlvaShapes.Control)
         .border(1.dp, if (accent) colors.accent else colors.line, AlvaShapes.Control)
         .clickable(enabled = enabled, role = Role.Button, onClick = click).testTag(tag)
-        .padding(horizontal = AlvaSpacing.md, vertical = AlvaSpacing.md), contentAlignment = Alignment.Center) {
+        .padding(horizontal = AlvaSpacing.md), contentAlignment = Alignment.Center) {
         Text(label, color = if (accent) colors.accentInk else colors.inkSoft, style = AlvaTheme.type.bodySmall)
     }
 }
