@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -85,12 +86,22 @@ internal fun EditItemForm(state: EditItemState, categories: List<Category>, onCa
             enabled = !state.saving,
             textStyle = AlvaTheme.type.body.copy(color = colors.ink), cursorBrush = SolidColor(colors.accent),
             modifier = Modifier.fillMaxWidth().background(colors.canvas, AlvaShapes.Control)
-                .border(1.dp, colors.line, AlvaShapes.Control).padding(horizontal = AlvaSpacing.md, vertical = AlvaSpacing.sm)
-                .focusRequester(focus).semantics { contentDescription = "Nome" }.testTag("edit-name"))
+                .border(1.dp, colors.fieldLine, AlvaShapes.Control)
+                .focusRequester(focus).semantics {
+                    contentDescription = "Nome"
+                    // The PWA's `aria-describedby` on the field: the reason is read with it, not only shown in red.
+                    state.error?.let { error(it) }
+                }.testTag("edit-name"),
+            // 48dp to touch (the PWA's `min-h-touch`), the text centered in it.
+            decorationBox = { field ->
+                Box(Modifier.fillMaxWidth().heightIn(min = AlvaSize.TouchMin).padding(horizontal = AlvaSpacing.md), contentAlignment = Alignment.CenterStart) { field() }
+            })
         Box {
+            val category = categories.firstOrNull { it.publicId == state.categoryId }?.name ?: "Sem categoria"
             OutlinedButton(onClick = { menu = true }, enabled = !state.saving, shape = AlvaShapes.Control,
-                modifier = Modifier.fillMaxWidth().testTag("edit-category")) {
-                Text(categories.firstOrNull { it.publicId == state.categoryId }?.name ?: "Sem categoria", color = colors.ink)
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Categoria: $category"; role = Role.DropdownList }
+                    .testTag("edit-category")) {
+                Text(category, color = colors.ink)
             }
             DropdownMenu(menu, onDismissRequest = { menu = false }) {
                 categories.sortedBy { it.position }.forEach { category ->

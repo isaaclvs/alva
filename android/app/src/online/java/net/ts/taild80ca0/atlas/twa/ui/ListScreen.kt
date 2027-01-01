@@ -21,6 +21,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.alpha
@@ -138,8 +140,9 @@ fun ListScreen(
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
                 Text(if (shoppingMode) "Em compras" else "Lista de compras", style = AlvaTheme.type.pageTitle, color = AlvaTheme.colors.ink,
-                    modifier = Modifier.weight(1f).testTag("list-title"))
-                if (!shoppingMode) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.xs)) {
+                    modifier = Modifier.weight(1f).semantics { heading() }.testTag("list-title"))
+                // Two 48dp targets side by side: their circles are drawn smaller, so the gap between them is already there.
+                if (!shoppingMode) Row(verticalAlignment = Alignment.CenterVertically) {
                     SearchButton(searchFocus)
                     headerActions()
                 } else onExitShopping?.let { exit ->
@@ -184,6 +187,13 @@ fun ListScreen(
             notice()
             // Above the list and not in it: a row inserted before the first visible one would stay scrolled out of view.
             if (shoppingMode && filters.query.isEmpty() && filters.pendingOnly && pending == 0 && purchased > 0) AllTaken()
+            // What the list starts with: the header when it scrolls with the rows, otherwise the first section. Not when the
+            // keyboard has just made the checklist compact: there the rows keep the little room, with the header above them.
+            KeepTopWhenFirstItemChanges(listState, enabled = !compact, firstKey = when {
+                !shoppingMode || compact -> "header"
+                groups.isEmpty() -> "empty"
+                else -> "category-${groups.first().category?.publicId ?: "none"}"
+            })
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState,
                 contentPadding = PaddingValues(start = AlvaSpacing.xl, end = AlvaSpacing.xl, top = AlvaSpacing.sm,
                     bottom = maxOf(AlvaSpacing.xxl, toastReserve))) {
@@ -204,7 +214,7 @@ fun ListScreen(
                     itemsIndexed(group.items.filter { it.publicId in visibleIds }, key = { _, item -> item.publicId }) { index, item ->
                         if (!shoppingMode && editState.itemId == item.publicId) {
                             EditItemForm(editState, snapshot.categories, onCancel = { editState.close() }, onSave = { actions.saveEdit(item.publicId) }, remove = {
-                                RemoveItemButton(enabled = !editState.saving && !actions.isBusy(item.publicId)) { actions.remove(item, editState.version) }
+                                RemoveItemButton(enabled = !editState.saving && !actions.isBusy(item.publicId), name = item.name) { actions.remove(item, editState.version) }
                             }, modifier = animatedItem(animations))
                         } else ListRow(item, first = index == 0, enabled = !actions.isBusy(item.publicId) && !actions.finishing, onToggle = { actions.mark(item) }, shoppingMode = shoppingMode,
                             pendingStatus = actions.pendingStatus(item.publicId),
@@ -249,6 +259,22 @@ fun ListScreen(
     }
 }
 
+/**
+ * A list that is at its very top stays there when the item it starts with changes. The LazyColumn keeps the row that was
+ * first anchored, so a section another phone just put above it (the new first category of a pinned checklist) would
+ * sit out of sight above the fold. Whoever was halfway down keeps the place they were reading, as before.
+ *
+ * Whether the list was at its top is read while the new list composes, before it is measured: after the measure the
+ * anchored row has already moved to index 1 and the answer is lost.
+ */
+@Composable
+internal fun KeepTopWhenFirstItemChanges(state: LazyListState, enabled: Boolean, firstKey: Any) {
+    val wasAtTop = remember(firstKey) {
+        Snapshot.withoutReadObservation { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }
+    }
+    LaunchedEffect(firstKey) { if (enabled && wasAtTop) state.requestScrollToItem(0) }
+}
+
 /** Below this height (times the font scale, since the header and footer grow with it) the checklist scrolls its header. */
 private val CompactShoppingHeight = 360.dp
 
@@ -275,7 +301,8 @@ private fun CategoryHeading(group: ListGroup, shoppingMode: Boolean = false) {
         .testTag("category-${group.label}"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AlvaSpacing.sm)) {
         CategoryIcon(group.label)
-        Text(group.label, style = AlvaTheme.type.sectionLabel, color = AlvaTheme.colors.inkSoft, modifier = Modifier.weight(1f))
+        Text(group.label, style = AlvaTheme.type.sectionLabel, color = AlvaTheme.colors.inkSoft,
+            modifier = Modifier.weight(1f).semantics { heading() })
         if (shoppingMode || group.purchased > 0) Text(
             if (shoppingMode) remaining(group.items.size - group.purchased) else "${group.purchased}/${group.items.size}",
             // `h2 > span:last-child` is the (hidden) shopping span, so the count keeps text-xs; it inherits the 0.04em tracking.
@@ -319,7 +346,8 @@ internal fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).testTag("item-${item.publicId}")
+            // 48dp to touch even where the padding and the 22.8dp line leave 46.8 (the pencil beside it is 48 anyway).
+            Modifier.weight(1f).heightIn(min = AlvaSize.TouchMin).testTag("item-${item.publicId}")
                 .alpha(rowAlpha)
                 .then(if (pendingStatus == null) Modifier else Modifier.semantics {
                     // Replaces the checkbox's own "marcado/desmarcado" for TalkBack, so it must still say which one.
@@ -382,7 +410,8 @@ private fun EmptyList(onAddItems: () -> Unit) {
         Text(
             "Adicionar itens",
             style = AlvaTheme.type.button.copy(textDecoration = TextDecoration.Underline), color = AlvaTheme.colors.accentStrong,
-            modifier = Modifier.padding(top = AlvaSpacing.md).clickable(role = Role.Button, onClick = onAddItems).testTag("empty-add"),
+            modifier = Modifier.padding(top = AlvaSpacing.md).heightIn(min = AlvaSize.TouchMin).clickable(role = Role.Button, onClick = onAddItems)
+                .wrapContentHeight(Alignment.CenterVertically).testTag("empty-add"),
         )
     }
 }

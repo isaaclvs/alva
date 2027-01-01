@@ -853,6 +853,12 @@ class ShoppingScreensTest {
         compose.onNodeWithTag("edit-save").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
         waitForText("edit-error", "Digite um nome")
         assertTrue(house.sent.isEmpty())
+        // The reason is also the field's own error, read with it (the PWA's aria-describedby), and the form names what it removes.
+        compose.onNodeWithTag("edit-name").assert(SemanticsMatcher("reports the error") {
+            it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Error)?.contains("Digite um nome") == true
+        })
+        compose.onNodeWithTag("remove-item").assertContentDescriptionEquals("Remover Leite")
+        compose.onNodeWithTag("edit-name").assertHeightIsAtLeast(48.dp)
         compose.onNodeWithTag("edit-name").performTextReplacement("Café")
         house.commandSteps += Step.ServerError
         compose.onNodeWithTag("edit-save").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) { it() }
@@ -1004,6 +1010,81 @@ class ShoppingScreensTest {
         goToAddAndBack()
 
         compose.onNodeWithTag("item-${items[24].id}").assertIsDisplayed()
+    }
+
+    private val heading = SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Heading)
+
+    @Test fun theHeaderButtonsAndTheUndoActionAreFortyEightDpTargets() {
+        val milk = house.seed("Leite")
+        openList()
+        compose.onNodeWithTag("house-menu").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        compose.onNodeWithTag("search-icon").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        tap(milk.id)
+        waitForText("toast-message", "marcado")
+        compose.onNodeWithTag("toast-undo").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        // Announced when it appears: a polite live region around the message and its action.
+        compose.onNode(hasAnyDescendant(hasTestTag("toast-undo")) and SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite)).assertExists()
+    }
+
+    @Test fun theColourOptionsOfTheMenuAreFortyEightDpTargets() {
+        house.seed("Leite")
+        openList()
+        press("house-menu")
+        for (tag in listOf("color-Teal", "color-Pink")) compose.onNodeWithTag(tag).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+    }
+
+    @Test fun theListTitleAndEveryCategoryAreHeadings() {
+        seedCategories()
+        house.seed("Queijo")
+        house.seed("Maçã", category = fruit)
+        openList()
+        waitForText("list-summary", "2 pendentes")
+
+        compose.onNodeWithTag("list-title").assert(heading)
+        compose.onNode(hasText("Laticínios") and heading).assertExists()
+        compose.onNode(hasText("Hortifruti") and heading).assertExists()
+    }
+
+    /** The checklist with Laticínios on top and a long list under it, as one phone sees it before the other adds a section. */
+    private fun shoppingWithOnlyDairy(rows: Int = 14): Pair<OnlineRepository, List<FakeHouse.Row>> {
+        seedCategories()
+        val items = (1..rows).map { house.seed("Item $it") }
+        val repository = launch()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("nav-list").fetchSemanticsNodes().isNotEmpty() }
+        press("nav-list")
+        press("start-shopping")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("category-Laticínios").fetchSemanticsNodes().isNotEmpty() }
+        return repository to items
+    }
+
+    @Test fun aNewFirstSectionShowsAtTheTopOfAChecklistThatWasAtItsVeryTop() {
+        val (repository, _) = shoppingWithOnlyDairy()
+        compose.onNodeWithTag("category-Laticínios").assertIsDisplayed()
+
+        // Another phone adds the first item of a category that comes before the one on screen.
+        house.seed("Maçã", category = fruit)
+        kotlinx.coroutines.runBlocking { repository.refresh() }
+
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("category-Hortifruti").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("category-Hortifruti").assertIsDisplayed()
+        assertTrue("the new section is above the old first one", top("category-Hortifruti") < top("category-Laticínios"))
+    }
+
+    @Test fun aNewFirstSectionDoesNotMoveSomeoneHalfwayDownTheChecklist() {
+        val (repository, items) = shoppingWithOnlyDairy()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("item-${items[10].id}"))
+        compose.onNodeWithTag("item-${items[10].id}").assertIsDisplayed()
+        val before = top("item-${items[10].id}")
+
+        house.seed("Maçã", category = fruit)
+        kotlinx.coroutines.runBlocking { repository.refresh() }
+        compose.waitUntil(10_000) { house.rows.size == items.size + 1 }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("item-${items[10].id}").assertIsDisplayed()
+        assertEquals("the row being read stays where it was", before.value, top("item-${items[10].id}").value, 1f)
     }
 
     @Test fun theLastRowScrollsAboveTheUndoToast() {
