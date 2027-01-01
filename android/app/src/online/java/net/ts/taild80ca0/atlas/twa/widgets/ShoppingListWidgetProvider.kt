@@ -13,6 +13,7 @@ import android.widget.RemoteViewsService
 import net.ts.taild80ca0.atlas.twa.R
 import net.ts.taild80ca0.atlas.twa.QuickAddActivity
 import net.ts.taild80ca0.atlas.twa.data.matching.TextNormalizer
+import net.ts.taild80ca0.atlas.twa.shell.ShellActivity
 import net.ts.taild80ca0.atlas.twa.sync.SnapshotItem
 import kotlinx.coroutines.withTimeout
 
@@ -155,7 +156,7 @@ class WidgetListActionActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.getStringExtra("operation") == "open") {
-            startActivity(Intent(this, net.ts.taild80ca0.atlas.twa.AppEntry.activity)
+            startActivity(Intent(this, ShellActivity::class.java)
                 .putExtra("widget_screen", "list").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
         } else if (intent.getStringExtra("operation") == "mark") {
             sendBroadcast(Intent(this, ShoppingListWidgetProvider::class.java).setAction(ShoppingListWidgetProvider.ACTION)

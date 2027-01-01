@@ -53,7 +53,7 @@ android {
     namespace 'net.ts.taild80ca0.atlas.twa'
     defaultConfig {
         applicationId 'net.ts.taild80ca0.atlas.twa'
-        minSdkVersion 24
+        minSdkVersion 28 // Hotwire Native needs Android 9.
         targetSdkVersion 36
         versionCode 14
         versionName '2.0.9'
@@ -257,10 +257,9 @@ dependencies {
     // Persistent synchronization belongs only to the native development client.
     debugImplementation 'androidx.work:work-runtime-ktx:2.12.0'
 
-    // The Rails pages as the app's screens (docs/adr/0002-android-hibrido-com-hotwire-native.md). Debug-only
-    // until the shell replaces the Compose screens.
-    debugImplementation 'dev.hotwire:core:1.5.0'
-    debugImplementation 'dev.hotwire:navigation-fragments:1.5.0'
+    // The Rails pages as the app's screens (docs/adr/0002-android-hibrido-com-hotwire-native.md).
+    implementation 'dev.hotwire:core:1.5.0'
+    implementation 'dev.hotwire:navigation-fragments:1.5.0'
     implementation 'com.squareup.okhttp3:okhttp:5.3.2'
     androidTestImplementation 'androidx.work:work-testing:2.12.0'
 
@@ -282,56 +281,45 @@ dependencies {
     androidTestImplementation 'com.squareup.okhttp3:mockwebserver:5.3.2'
 }
 
-// Verifies the effective merged manifest of each variant: exactly one launcher
-// entry, the native Compose screen only in debug, the TWA launcher kept in
-// release. Both variants now launch the native client. Wired into `check` and CI.
+// Verifies the effective merged manifest of each variant: exactly one launcher entry, it opens the Hotwire Native
+// shell, and the TWA launcher is disabled. Release enters through the `MainActivity` alias, the component name of the
+// icon already on people's home screens. Wired into `check` and CI.
 abstract class VerifyLauncherEntry extends DefaultTask {
     @InputFile
     abstract RegularFileProperty getMergedManifest()
 
     @Input
-    abstract Property<Boolean> getExpectNativeEntry()
-
-    @Input
-    abstract Property<String> getNativeEntry()
+    abstract Property<Boolean> getLaunchedThroughAlias()
 
     @TaskAction
     void verify() {
-        def text = mergedManifest.get().asFile.getText('UTF-8')
-        def twaName = 'net.ts.taild80ca0.atlas.twa.LauncherActivity'
-        def nativeName = nativeEntry.get()
-
-        // Captures a whole <activity> element by its android:name. Every activity
-        // we inspect has children (intent-filters), so the closing tag is found.
-        def activityBlock = { String name ->
-            def pattern = '(?s)<activity\\b[^>]*android:name="' +
-                java.util.regex.Pattern.quote(name) + '".*?</activity>'
-            def matcher = (text =~ pattern)
-            matcher.find() ? matcher.group() : null
+        def android = new groovy.xml.Namespace('http://schemas.android.com/apk/res/android')
+        def root = 'net.ts.taild80ca0.atlas.twa.'
+        def shell = root + 'shell.ShellActivity'
+        def application = new groovy.xml.XmlParser().parse(mergedManifest.get().asFile).application[0]
+        def launchers = application.children().findAll { entry ->
+            entry.'intent-filter'.category.any { it.attribute(android.name) == 'android.intent.category.LAUNCHER' }
         }
 
-        def launcherCount = (text =~ /android\.intent\.category\.LAUNCHER/).count
-        if (launcherCount != 1) {
-            throw new GradleException("Expected exactly one launcher entry, found ${launcherCount}")
+        if (launchers.size() != 1) {
+            throw new GradleException("Expected exactly one launcher entry, found ${launchers.size()}")
+        }
+        def launcher = launchers[0]
+        def name = launcher.attribute(android.name)
+        if (launchedThroughAlias.get()) {
+            if (launcher.name() != 'activity-alias' || name != root + 'MainActivity' || launcher.attribute(android.targetActivity) != shell) {
+                throw new GradleException("The launcher must be the alias ${root}MainActivity of ${shell}, found ${name}")
+            }
+        } else if (name != shell) {
+            throw new GradleException("The launcher must be ${shell}, found ${name}")
+        }
+        if (!launcher.'meta-data'.any { it.attribute(android.name) == 'android.app.shortcuts' }) {
+            throw new GradleException('The launcher entry must declare the shortcuts')
         }
 
-        def nativeBlock = activityBlock(nativeName)
-        def twaBlock = activityBlock(twaName)
-
-        if (expectNativeEntry.get()) {
-            if (nativeBlock == null || !nativeBlock.contains('android.intent.category.LAUNCHER')) {
-                throw new GradleException("Native launcher must be ${nativeName}")
-            }
-            if (twaBlock == null || !twaBlock.contains('android:enabled="false"')) {
-                throw new GradleException('Native manifest must disable the TWA LauncherActivity')
-            }
-        } else {
-            if (twaBlock == null || !twaBlock.contains('android.intent.category.LAUNCHER')) {
-                throw new GradleException("Release launcher must be ${twaName}")
-            }
-            if (nativeBlock != null) {
-                throw new GradleException('Release manifest must not ship the native MainActivity')
-            }
+        def twa = application.activity.find { it.attribute(android.name) == root + 'LauncherActivity' }
+        if (twa == null || twa.attribute(android.enabled) != 'false') {
+            throw new GradleException('The manifest must disable the TWA LauncherActivity')
         }
     }
 }
@@ -369,15 +357,12 @@ abstract class VerifyAccessPolicy extends DefaultTask {
 }
 
 androidComponents {
-    // Hotwire Native needs Android 9. Release keeps its own minimum until it ships the shell.
-    beforeVariants(selector().withBuildType('debug')) { it.minSdk = 28 }
     onVariants(selector().all()) { variant ->
         def capitalized = variant.name.capitalize()
         tasks.register("verify${capitalized}Manifest", VerifyLauncherEntry) {
             mergedManifest.set(variant.artifacts.get(
                 com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE))
-            expectNativeEntry.set(true)
-            nativeEntry.set('net.ts.taild80ca0.atlas.twa.' + (variant.name == 'debug' ? 'shell.ShellActivity' : 'MainActivity'))
+            launchedThroughAlias.set(variant.name != 'debug')
         }
         tasks.register("verify${capitalized}AccessPolicy", VerifyAccessPolicy) {
             mergedManifest.set(variant.artifacts.get(
@@ -398,7 +383,7 @@ tasks.register('verifyReleaseHasNoLocalPersistence') {
             .collect { it.moduleVersion?.group }.findAll { it != null }.toSet()
     }
     doLast {
-        def banned = ['androidx.room', 'androidx.work', 'dev.hotwire']
+        def banned = ['androidx.room', 'androidx.work']
         banned.each { group ->
             if (releaseGroups.get().any { it.startsWith(group) }) {
                 throw new GradleException("Release runtime classpath must not contain ${group}")

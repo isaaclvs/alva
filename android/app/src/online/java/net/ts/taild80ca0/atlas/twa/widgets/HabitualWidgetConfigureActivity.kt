@@ -25,11 +25,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import net.ts.taild80ca0.atlas.twa.AppEntry
 import net.ts.taild80ca0.atlas.twa.access.AccessGraph
 import net.ts.taild80ca0.atlas.twa.online.OnlineState
 import net.ts.taild80ca0.atlas.twa.online.OnlineProblem
 import net.ts.taild80ca0.atlas.twa.preferences.DevicePreferencesStore
+import net.ts.taild80ca0.atlas.twa.shell.ShellActivity
 import net.ts.taild80ca0.atlas.twa.sync.SnapshotHabitual
 import net.ts.taild80ca0.atlas.twa.ui.theme.*
 
@@ -57,7 +57,7 @@ class HabitualWidgetConfigureActivity : ComponentActivity() {
                         loaded = ready != null,
                         problem = (state as? OnlineState.Ready)?.problem?.message ?: (state as? OnlineState.Failed)?.problem?.message,
                         back = ::finish,
-                        manage = { startActivity(Intent(this@HabitualWidgetConfigureActivity, AppEntry.activity).putExtra("widget_screen", "add")) },
+                        manage = { startActivity(Intent(this@HabitualWidgetConfigureActivity, ShellActivity::class.java).putExtra("widget_screen", "add")) },
                         save = { chosen ->
                             HabitualWidgetSettings.save(this@HabitualWidgetConfigureActivity, id, chosen)
                             HabitualWidgetProvider.update(this@HabitualWidgetConfigureActivity)
