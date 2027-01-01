@@ -81,6 +81,32 @@ class UndoTest < ApplicationSystemTestCase
     assert_no_selector "#list_items", text: "Leite"
   end
 
+  test "the keyboard on Desfazer lands on the row that came back" do
+    milk = list_items(:milk)
+    visit_list
+    remove_item "Leite"
+    assert_selector "#toast [role=status]"
+
+    find("#toast button", text: "Desfazer").send_keys(:enter)
+
+    assert_selector "##{dom_id(milk)}", text: "Leite"
+    assert_no_selector "#toast [role=status]"
+    assert_equal "Leite", page.evaluate_script("document.activeElement.textContent.trim()")
+    assert page.evaluate_script("document.activeElement.hasAttribute('aria-pressed')")
+  end
+
+  test "the keyboard on Desfazer after Compra feita lands on Compra feita" do
+    visit_list
+    click_on "Compra feita"
+    assert_selector "#toast [role=status]", text: "Compra guardada"
+
+    find("#toast button", text: "Desfazer").send_keys(:enter)
+
+    assert_button "Compra feita"
+    assert_no_selector "#toast [role=status]"
+    assert_equal "Compra feita", page.evaluate_script("document.activeElement.textContent.trim()")
+  end
+
   test "a new toast replaces the previous one" do
     visit_list
 
