@@ -48,6 +48,18 @@ class HouseholdAccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to login_path
   end
 
+  test "the login page tells the app apart from an expired session after Sair" do
+    post login_path, params: { password: "senha-de-teste" }
+    delete logout_path, headers: { "User-Agent" => "Hotwire Native Android; Turbo Native Android; bridge-components: [];" }
+    assert_redirected_to login_path(signed_out: 1)
+    get root_path
+    assert_redirected_to login_path
+
+    post login_path, params: { password: "senha-de-teste" }
+    delete logout_path
+    assert_redirected_to login_path
+  end
+
   test "rotating the password invalidates an existing device" do
     post login_path, params: { password: "senha-de-teste" }
     ENV["ALVA_PASSWORD_DIGEST"] = BCrypt::Password.create("outra-senha", cost: 4).to_s

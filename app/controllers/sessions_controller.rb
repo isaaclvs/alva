@@ -26,7 +26,8 @@ class SessionsController < ApplicationController
   def destroy
     cookies.delete(HouseholdAccess::COOKIE)
     reset_session
-    redirect_to login_path, status: :see_other
+    # The app reopens an expired session by itself; the mark tells it this one was ended on purpose.
+    redirect_to login_path(signed_out: hotwire_native_app? ? 1 : nil), status: :see_other
   end
 
   private
