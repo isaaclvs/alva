@@ -4,6 +4,10 @@ import { Turbo } from "@hotwired/turbo-rails"
 const REFRESH_COOLDOWN_MS = 1500
 const REQUEST_TIMEOUT_MS = 12000
 const ROW_FOCUS_WINDOW_MS = 5000
+const PLACE_ANCHORS = 6
+// The two controls of a row that an action can take the focus from.
+const ROW_TOGGLE = "button[aria-pressed]"
+const ROW_EDIT = "a[href$='/edit']"
 
 // ActionCable reconnects do not replay broadcasts missed while this client was
 // away. Re-fetch the current list on reconnect and when the app returns to the
@@ -19,6 +23,7 @@ export default class extends Controller {
     this.handleStreamRender = this.handleStreamRender.bind(this)
     this.handleSubmitStart = this.handleSubmitStart.bind(this)
     this.handleSubmitEnd = this.handleSubmitEnd.bind(this)
+    this.handleFrameRender = this.handleFrameRender.bind(this)
     this.handleWindowBlur = this.handleWindowBlur.bind(this)
     this.handleWindowFocus = this.handleWindowFocus.bind(this)
     this.streamRevision = 0
@@ -35,6 +40,7 @@ export default class extends Controller {
     document.addEventListener("turbo:before-stream-render", this.handleStreamRender)
     document.addEventListener("turbo:submit-start", this.handleSubmitStart)
     document.addEventListener("turbo:submit-end", this.handleSubmitEnd)
+    document.addEventListener("turbo:frame-render", this.handleFrameRender)
 
     this.cableObserver = new MutationObserver(() => this.cableStateChanged())
     document.querySelectorAll("turbo-cable-stream-source").forEach((source) => this.cableObserver.observe(source, {
@@ -55,6 +61,7 @@ export default class extends Controller {
     document.removeEventListener("turbo:before-stream-render", this.handleStreamRender)
     document.removeEventListener("turbo:submit-start", this.handleSubmitStart)
     document.removeEventListener("turbo:submit-end", this.handleSubmitEnd)
+    document.removeEventListener("turbo:frame-render", this.handleFrameRender)
     this.cableObserver?.disconnect()
     this.activeRequest?.abort()
   }
@@ -77,14 +84,23 @@ export default class extends Controller {
   }
 
   handleSubmitStart(event) {
-    if (event.target.closest?.("#list_items") && event.target.querySelector("button[aria-pressed]")) {
-      this.togglingRow = { id: event.target.closest("li")?.id, at: Date.now() }
+    if (event.target.closest?.("#list_items") && event.target.querySelector(ROW_TOGGLE)) {
+      this.submittedRow = { id: event.target.closest("li")?.id, control: ROW_TOGGLE, at: Date.now() }
     }
     const correction = this.correctionFormFor(event.target)
     if (correction) {
+      this.submittedRow = { id: correction.closest("li")?.id, control: ROW_EDIT, at: Date.now() }
       this.submittedCorrectionForms ||= new WeakSet()
       this.submittedCorrectionForms.add(correction)
     }
+  }
+
+  // "Cancelar" puts the row back in place of the form, and the focus returns to
+  // the pencil that opened it.
+  handleFrameRender(event) {
+    const frame = event.target
+    if (!frame.closest("#list_items") || document.activeElement !== document.body) return
+    frame.querySelector(ROW_EDIT)?.focus({ preventScroll: true })
   }
 
   handleWindowBlur() {
@@ -333,14 +349,14 @@ export default class extends Controller {
     const activeElement = document.activeElement
     const selectionStart = this.selectionStart(activeElement)
     const selectionEnd = this.selectionEnd(activeElement)
-    // A row's check button is replaced with the list (Turbo also disables it
-    // while it submits, which already drops its focus). Its successor gets the
-    // focus back, unless the user has since moved it elsewhere, so the checklist
-    // can be walked with the keyboard.
-    const submittedRow = this.togglingRow && Date.now() - this.togglingRow.at < ROW_FOCUS_WINDOW_MS ? this.togglingRow.id : null
-    const toggledRowId = submittedRow || (activeElement?.matches?.("#list_items button[aria-pressed]") ? activeElement.closest("li")?.id : null)
-    this.togglingRow = null
-    const rowIds = toggledRowId ? Array.from(document.querySelectorAll("#list_items li"), (row) => row.id) : []
+    // The control that acted is replaced with the list (Turbo also disables a
+    // submit button, which already drops its focus). Its successor gets the
+    // focus back, unless the user has since moved it elsewhere, so the list can
+    // be walked with the keyboard.
+    const row = this.rowToFocus(activeElement)
+    this.submittedRow = null
+    const rowIds = row ? Array.from(document.querySelectorAll("#list_items li"), (item) => item.id) : []
+    const place = targets.some((target) => target.id === "list_items") ? this.rememberPlace() : null
     const correctionForms = Array.from(document.querySelectorAll("#list_items turbo-frame form[data-list-refresh-correction]"))
       .filter((form) => targets.some((target) => target.contains(form)) && !this.submittedCorrectionForms?.has(form))
 
@@ -359,8 +375,9 @@ export default class extends Controller {
     })
 
     targets.forEach((target) => target.replaceWith(fragment))
-    if (toggledRowId) {
-      if (document.activeElement === document.body) this.focusRow(toggledRowId, rowIds)
+    if (place) this.restorePlace(place)
+    if (row) {
+      if (document.activeElement === document.body) this.focusRow(row, rowIds)
     } else if (activeElement?.isConnected && document.activeElement !== activeElement) {
       activeElement.focus({ preventScroll: true })
       if (selectionStart !== null && typeof activeElement.setSelectionRange === "function") {
@@ -369,13 +386,53 @@ export default class extends Controller {
     }
   }
 
-  // While shopping a ticked row leaves the checklist, so the focus goes on to
-  // the next one still there, or back to the previous.
-  focusRow(id, rowIds) {
+  rowToFocus(activeElement) {
+    if (this.submittedRow && Date.now() - this.submittedRow.at < ROW_FOCUS_WINDOW_MS) return this.submittedRow
+    const control = [ROW_TOGGLE, ROW_EDIT].find((selector) => activeElement?.matches?.(`#list_items ${selector}`))
+    return control ? { id: activeElement.closest("li")?.id, control } : null
+  }
+
+  // While shopping a ticked row leaves the checklist, and a removed one leaves
+  // the list, so the focus goes on to the next one still there, or back to the
+  // previous.
+  focusRow({ id, control }, rowIds) {
     const index = rowIds.indexOf(id)
     for (const candidate of [id, ...rowIds.slice(index + 1), ...rowIds.slice(0, Math.max(index, 0)).reverse()]) {
-      const button = document.querySelector(`#${CSS.escape(candidate)} button[aria-pressed]`)
-      if (button?.checkVisibility()) return button.focus({ preventScroll: true })
+      const successor = document.querySelector(`#${CSS.escape(candidate)} ${control}`)
+      if (successor?.checkVisibility()) return successor.focus({ preventScroll: true })
+    }
+  }
+
+  // A new #list_items starts at its top. Whoever was halfway down the list (the
+  // other phone added something, the app came back to the foreground) stays at
+  // the same row, even when rows were added above it. Several rows on screen are
+  // remembered, in order: the one at the edge may be the row that left (bought
+  // on the other phone and archived), and the next one then holds the place.
+  // The screen itself is what scrolls in a short window, see application.css.
+  rememberPlace() {
+    const list = document.getElementById("list_items")
+    const scroller = [list, list.closest("#list_screen")].find((element) => element?.scrollTop > 0)
+    if (!scroller) return null
+
+    const edge = scroller.getBoundingClientRect().top
+    const anchors = Array.from(list.querySelectorAll("li"))
+      .filter((item) => item.checkVisibility() && item.getBoundingClientRect().bottom > edge)
+      .slice(0, PLACE_ANCHORS)
+      .map((item) => [item.id, item.getBoundingClientRect().top])
+    return { scrollerId: scroller.id, scrollTop: scroller.scrollTop, anchors }
+  }
+
+  restorePlace({ scrollerId, scrollTop, anchors }) {
+    const scroller = document.getElementById(scrollerId)
+    if (!scroller) return
+
+    scroller.scrollTop = scrollTop
+    for (const [id, top] of anchors) {
+      const row = document.getElementById(id)
+      if (!row?.checkVisibility()) continue
+
+      scroller.scrollTop += row.getBoundingClientRect().top - top
+      return
     }
   }
 

@@ -183,11 +183,16 @@ html[data-shopping-mode="on"] .shopping-check {
    comprados" and "Compra feita", pinned below the scrolling rows, and the toast
    sits above it. */
 html[data-shopping-mode="on"] {
-  --shopping-footer: calc(env(safe-area-inset-bottom) + var(--spacing) * 18);
+  /* The footer is 74px tall (8 + the 50px buttons + 16): a row scrolled to its
+     edge must end above it, with the focus ring, not 2px under. */
+  --shopping-footer: calc(env(safe-area-inset-bottom) + var(--spacing) * 19);
 }
 html[data-shopping-mode="on"] #list_screen { position: relative; padding-bottom: calc(env(safe-area-inset-bottom) + var(--spacing) * 4); }
 html[data-shopping-mode="on"] #list_screen:has(#list_finish:not([hidden])) { padding-bottom: var(--shopping-footer); }
-html[data-shopping-mode="on"] #toast { padding-bottom: calc(var(--shopping-footer) + var(--spacing) * 2); }
+/* The toast clears the footer only while there is one: "Compra feita" takes the
+   last bought row, and with it the footer, away. */
+html[data-shopping-mode="on"] #toast { padding-bottom: calc(env(safe-area-inset-bottom) + var(--spacing) * 4); }
+html[data-shopping-mode="on"]:has(#list_finish:not([hidden])) #toast { padding-bottom: calc(var(--shopping-footer) + var(--spacing) * 2); }
 /* What list_filter_controller.js decides, also right before it runs: the
    search is folded and the bought rows are out of the way. */
 html[data-shopping-mode="on"] #list_screen:not([data-search-open]) #list_search_panel,
@@ -425,14 +430,23 @@ html[data-shopping-mode="on"] #finish_shopping_hint { display: none; }
 
 #list_items { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
 
+/* The toast rests over the bottom of the list for a few seconds. While it is
+   there the list makes room under its last row and Tab's scrolling stops above
+   it, so a row that has the focus is never behind "Desfazer". */
+html:has(#toast > [role="status"]) { --toast-clearance: calc(var(--size-touch) + var(--spacing) * 4); }
+#list_items { padding-bottom: var(--toast-clearance, 0px); scroll-padding-bottom: var(--toast-clearance, 0px); }
+
 /* A short window (the keyboard open under the search, a phone on its side, a
    zoomed page) has no room for pinned controls: they left the rows with no
    height at all. There the whole screen scrolls, header included, and only the
    checklist's footer stays, over its own background. */
 @media (max-height: 37.5em) {
-  #list_screen:not([hidden]) { overflow-y: auto; scroll-padding-bottom: var(--navigation-clearance, 0px); }
+  #list_screen:not([hidden]) {
+    overflow-y: auto;
+    scroll-padding-bottom: calc(var(--navigation-clearance, 0px) + var(--toast-clearance, 0px));
+  }
   #list_items { flex: none; overflow: visible; }
-  html[data-shopping-mode="on"] #list_screen { scroll-padding-bottom: var(--shopping-footer); }
+  html[data-shopping-mode="on"] #list_screen { scroll-padding-bottom: calc(var(--shopping-footer) + var(--toast-clearance, 0px)); }
   html[data-shopping-mode="on"] .list-finish { position: fixed; z-index: 10; background: var(--color-canvas); }
 }
 
