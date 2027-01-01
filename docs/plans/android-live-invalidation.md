@@ -3,7 +3,7 @@
 O cliente Alva Dev usa o [endpoint Cable nativo](android-sync-invalidation.md)
 somente enquanto as telas estão retomadas e há credencial sync disponível.
 `ForegroundInvalidation` observa acesso/ciclo de vida; `OkHttpCableConnector`
-cuida de framing ActionCable. OkHttp **4.12.0** é dependência debug, como o
+cuida de framing ActionCable. OkHttp **5.3.2** é dependência debug, como o
 MockWebServer já usado nos testes. Release TWA e seu widget continuam iguais.
 
 ## Conexão e leitura
