@@ -5,12 +5,12 @@
     <%= form.hidden_field :lock_version %>
     <%= form.label :name, "Nome", class: "sr-only" %>
     <%= form.text_field :name, autofocus: true, required: true, autocomplete: "off", maxlength: ListItem::MAX_NAME_LENGTH,
-          class: "w-full rounded-control border border-line bg-canvas min-h-[var(--size-touch)] px-3 py-2 text-base focus:border-accent focus:outline-none" %>
+          class: "w-full rounded-control border border-field-line bg-canvas min-h-[var(--size-touch)] px-3 py-2 text-base focus:border-accent focus:outline-none" %>
 
     <%= form.label :category_id, "Categoria", class: "sr-only" %>
     <%= form.collection_select :category_id, Category.order(:position), :id, :name,
           { include_blank: (Category::NONE_LABEL if @list_item.category.nil?) },
-          class: "w-full rounded-control border border-line bg-canvas min-h-[var(--size-touch)] px-3 py-2 text-base focus:border-accent focus:outline-none" %>
+          class: "w-full rounded-control border border-field-line bg-canvas min-h-[var(--size-touch)] px-3 py-2 text-base focus:border-accent focus:outline-none" %>
 
     <% if @list_item.errors.of_kind?(:name, :duplicate_pending) %>
       <p class="px-1 text-sm text-warn" role="status"><%= @list_item.name %> já está na lista</p>

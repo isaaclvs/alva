@@ -19,8 +19,8 @@
               <%= suggestion.name %>
             <% end %>
             <% if suggestion.due? %>
-              <span class="mt-1 text-[11px] leading-tight text-ink-faint"><%= buy_again_cadence(suggestion) %></span>
-              <button type="button" class="min-h-[var(--size-touch)] text-[11px] text-ink-faint underline underline-offset-2 active:text-ink"
+              <span class="mt-1 text-xs leading-tight text-ink-faint"><%= buy_again_cadence(suggestion) %></span>
+              <button type="button" class="min-h-[var(--size-touch)] text-xs text-ink-faint underline underline-offset-2 active:text-ink"
                       data-action="buy-again#dismiss" data-buy-again-dismiss="<%= suggestion.name %>" aria-label="Agora não: <%= suggestion.name %>">Agora não</button>
             <% end %>
           <% end %>

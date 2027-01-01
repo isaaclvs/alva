@@ -30,6 +30,8 @@ class AlvaColors(
     val surface: Color,
     val surface2: Color,
     val line: Color,
+    /** The edge of a field: at least 3:1 on every surface, unlike the decorative [line]. */
+    val fieldLine: Color,
     val ink: Color,
     val inkSoft: Color,
     val inkFaint: Color,
