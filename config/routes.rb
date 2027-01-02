@@ -13,9 +13,6 @@ Rails.application.routes.draw do
   post "entrar", to: "sessions#create"
   delete "sair", to: "sessions#destroy", as: :logout
 
-  post "api/android/devices", to: "android_devices#create"
-  post "api/quick_add", to: "quick_add#create"
-
   namespace :api do
     namespace :v1 do
       # Explicit sync enrollment; the other protected sync endpoints come with their tasks.

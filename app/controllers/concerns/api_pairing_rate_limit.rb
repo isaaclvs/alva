@@ -1,5 +1,4 @@
-# Same 5 attempts / 15 minutes / network budget for every pairing route, so the v1
-# enrollment is never a second quota to bypass the widget limit.
+# 5 attempts / 15 minutes / network for the pairing route (see ApiPairing).
 module ApiPairingRateLimit
   extend ActiveSupport::Concern
 

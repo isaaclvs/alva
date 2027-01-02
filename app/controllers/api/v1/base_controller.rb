@@ -2,7 +2,7 @@ module Api
   module V1
     # Protected base for sync endpoints. The household comes from the bearer
     # credential; ids sent by the client never select it. Only `sync`
-    # credentials pass: the widget's add_only token gets 403 here.
+    # credentials pass: an add_only token of the 1.x widget gets 403 here.
     class BaseController < ActionController::API
       include ApiErrorResponses
 

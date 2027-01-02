@@ -15,9 +15,9 @@ class ApiPairingRateLimitTest < ActionDispatch::IntegrationTest
     ApiPairing::RATE_LIMIT_STORE.clear
   end
 
-  test "the legacy and v1 routes share one 5 per 15 minutes budget" do
+  test "pairing has a 5 per 15 minutes budget" do
     5.times do
-      post "/api/android/devices", params: { password: "errada" }, env: { "REMOTE_ADDR" => "203.0.113.9" }
+      post "/api/v1/devices", params: { password: "errada" }, env: { "REMOTE_ADDR" => "203.0.113.9" }
       assert_response :unauthorized
     end
 

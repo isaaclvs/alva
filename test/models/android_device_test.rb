@@ -10,7 +10,7 @@ class AndroidDeviceTest < ActiveSupport::TestCase
     ENV["ALVA_PASSWORD_DIGEST"] = @previous_digest
   end
 
-  test "legacy issue emits add_only and never promotes to an arbitrary scope" do
+  test "issue defaults to add_only and never promotes to an arbitrary scope" do
     device, secret = AndroidDevice.issue(household: households(:home), name: "Widget")
 
     assert_equal AndroidDevice::ADD_ONLY, device.scope

@@ -13,8 +13,10 @@ class AndroidDevice < ApplicationRecord
 
   before_validation :start_lineage, on: :create
 
-  # Legacy enrollment (widget) issues add_only. Sync is only enrolled explicitly
-  # through the v1 route; an arbitrary scope is rejected by validation.
+  # Sync is only enrolled explicitly, through the v1 route; an arbitrary scope is
+  # rejected by validation. add_only is what the widget of the 1.x app used: no
+  # route issues or accepts it anymore, and it stays the default because it
+  # grants nothing.
   #
   # `predecessor` is the sync credential this one replaces when the same phone
   # is authorized again: the new row continues its lineage, so commands the
@@ -31,7 +33,7 @@ class AndroidDevice < ApplicationRecord
   # The sync credential of `household` that owns `secret`, even if it was
   # revoked or outlived by a password rotation: holding a past secret is the
   # proof that the caller is the phone that held it. Never matches another
-  # household's credential or the widget's add_only one.
+  # household's credential or an add_only one.
   def self.predecessor_for(household, secret)
     return unless secret.is_a?(String) && secret.present?
 
