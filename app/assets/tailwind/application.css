@@ -249,6 +249,11 @@ html[data-shopping-mode="on"][data-shopping-had-items] .list-empty-plain { displ
     padding: 24px 32px 32px;
   }
 }
+/* A phone uses the whole width, whatever its display size: some show more than
+   448px, and a centered column left empty bands at the sides of every screen. */
+@media (max-width: 767px) {
+  .app-shell { max-width: none; }
+}
 @media (min-width: 768px) and (max-width: 1023px) {
   .app-shell { max-width: 720px; }
   .add-screen { width: 100%; max-width: 600px; margin-inline: auto; }
@@ -403,6 +408,11 @@ html[data-shopping-mode="on"] #finish_shopping_hint { display: none; }
   html:not([data-shopping-mode="on"]) #toast,
   html:not([data-shopping-mode="on"]) #add_screen,
   html:not([data-shopping-mode="on"]) #list_screen { padding-bottom: var(--navigation-clearance); }
+}
+
+/* On a phone the capsule follows the content, side to side. */
+@media (max-width: 767px) {
+  html:not([data-shopping-mode="on"]) .app-navigation { max-width: none; }
 }
 
 @media (min-width: 1024px) {
