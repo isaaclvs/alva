@@ -21,32 +21,6 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
-def twaManifest = [
-    applicationId: 'net.ts.taild80ca0.atlas.twa',
-    hostName: 'atlas.taild80ca0.ts.net', // The domain being opened in the TWA.
-    launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
-    name: 'Alva', // The application name.
-    launcherName: 'Alva', // The name shown on the Android Launcher.
-    themeColor: '#09090B', // The color used for the status bar.
-    themeColorDark: '#09090B', // The color used for the dark status bar.
-    navigationColor: '#09090B', // The color used for the navigation bar.
-    navigationColorDark: '#09090B', // The color used for the dark navbar.
-    navigationDividerColor: '#09090B', // The navbar divider color.
-    navigationDividerColorDark: '#09090B', // The dark navbar divider color.
-    backgroundColor: '#09090B', // The color used for the splash screen background.
-    enableNotifications: false, // Set to true to enable notification delegation.
-    // The launcher shortcuts are the app's own (#158): res/xml/shortcuts.xml is written by hand and targets
-    // ShortcutsActivity, so PWABuilder's TWA shortcut list is gone instead of an empty <shortcuts/>.
-    // The duration of fade out animation in milliseconds to be played when removing splash screen.
-    splashScreenFadeOutDuration: 300,
-    generatorApp: 'PWABuilder', // Application that generated the Android Project
-    // The fallback strategy for when Trusted Web Activity is not available. Possible values are
-    // 'customtabs' and 'webview'.
-    fallbackType: 'customtabs',
-    enableSiteSettingsShortcut: 'true',
-    orientation: 'portrait',
-]
-
 android {
     compileSdkVersion 36
     namespace 'net.ts.taild80ca0.atlas.twa'
@@ -59,90 +33,10 @@ android {
 
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
-        // The name for the application
-        resValue "string", "appName", twaManifest.name
-
-        // The name for the application on the Android Launcher
-        resValue "string", "launcherName", twaManifest.launcherName
-
-        // The URL that will be used when launching the TWA from the Android Launcher
-        def launchUrl = "https://" + twaManifest.hostName + twaManifest.launchUrl
-        resValue "string", "launchUrl", launchUrl
-
-
-
-
-            // The URL the Web Manifest for the Progressive Web App that the TWA points to. This
-            // is used by Chrome OS and Meta Quest to open the Web version of the PWA instead of
-            // the TWA, as it will probably give a better user experience for non-mobile devices.
-            resValue "string", "webManifestUrl", 'https://atlas.taild80ca0.ts.net/manifest.json'
-
-
-
-            // This is used by Meta Quest.
-            resValue "string", "fullScopeUrl", 'https://atlas.taild80ca0.ts.net/'
-
-
-
-
-        // The hostname is used when building the intent-filter, so the TWA is able to
-        // handle Intents to open host url of the application.
-        resValue "string", "hostName", twaManifest.hostName
-
-        // This attribute sets the status bar color for the TWA. It can be either set here or in
-        // `res/values/colors.xml`. Setting in both places is an error and the app will not
-        // compile. If not set, the status bar color defaults to #FFFFFF - white.
-        resValue "color", "colorPrimary", twaManifest.themeColor
-
-        // This attribute sets the dark status bar color for the TWA. It can be either set here or in
-        // `res/values/colors.xml`. Setting in both places is an error and the app will not
-        // compile. If not set, the status bar color defaults to #000000 - white.
-        resValue "color", "colorPrimaryDark", twaManifest.themeColorDark
-
-        // This attribute sets the navigation bar color for the TWA. It can be either set here or
-        // in `res/values/colors.xml`. Setting in both places is an error and the app will not
-        // compile. If not set, the navigation bar color defaults to #FFFFFF - white.
-        resValue "color", "navigationColor", twaManifest.navigationColor
-
-        // This attribute sets the dark navigation bar color for the TWA. It can be either set here
-        // or in `res/values/colors.xml`. Setting in both places is an error and the app will not
-        // compile. If not set, the navigation bar color defaults to #000000 - black.
-        resValue "color", "navigationColorDark", twaManifest.navigationColorDark
-
-        // This attribute sets the navbar divider color for the TWA. It can be either
-        // set here or in `res/values/colors.xml`. Setting in both places is an error and the app
-        // will not compile. If not set, the divider color defaults to #00000000 - transparent.
-        resValue "color", "navigationDividerColor", twaManifest.navigationDividerColor
-
-        // This attribute sets the dark navbar divider color for the TWA. It can be either
-        // set here or in `res/values/colors.xml`. Setting in both places is an error and the
-        //app will not compile. If not set, the divider color defaults to #000000 - black.
-        resValue "color", "navigationDividerColorDark", twaManifest.navigationDividerColorDark
-
-        // Sets the color for the background used for the splash screen when launching the
-        // Trusted Web Activity.
-        resValue "color", "backgroundColor", twaManifest.backgroundColor
-
-        // Defines a provider authority for the Splash Screen
-        resValue "string", "providerAuthority", twaManifest.applicationId + '.fileprovider'
-
-        // The enableNotification resource is used to enable or disable the
-        // TrustedWebActivityService, by changing the android:enabled and android:exported
-        // attributes
-        resValue "bool", "enableNotification", twaManifest.enableNotifications.toString()
-
-        // The splashScreenFadeOutDuration resource is used to set the duration of fade out animation in milliseconds
-        // to be played when removing splash screen. The default is 0 (no animation).
-        resValue "integer", "splashScreenFadeOutDuration", twaManifest.splashScreenFadeOutDuration.toString()
-
-        resValue "string", "generatorApp", twaManifest.generatorApp
-
-        resValue "string", "fallbackType", twaManifest.fallbackType
-
-        resValue "bool", "enableSiteSettingsShortcut", twaManifest.enableSiteSettingsShortcut
-        resValue "string", "orientation", twaManifest.orientation
-
-
+        resValue "string", "appName", "Alva"
+        resValue "string", "launcherName", "Alva"
+        // The FileProvider that shares the list as a PDF.
+        resValue "string", "providerAuthority", "${applicationId}.fileprovider"
     }
 
     signingConfigs {
@@ -163,11 +57,11 @@ android {
             resValue "string", "appName", "Alva Dev"
             resValue "string", "launcherName", "Alva Dev"
             // Own FileProvider authority, otherwise both installs would collide.
-            resValue "string", "providerAuthority", twaManifest.applicationId + '.debug.fileprovider'
+            resValue "string", "providerAuthority", "${defaultConfig.applicationId}.debug.fileprovider"
             // The server the native debug client connects to. Defaults to the real host
             // (https). `-PalvaServerUrl=http://127.0.0.1:3000` points it at a local Rails
             // reached through `adb reverse`; only https or loopback is ever accepted.
-            def serverUrl = project.findProperty('alvaServerUrl') ?: ('https://' + twaManifest.hostName)
+            def serverUrl = project.findProperty('alvaServerUrl') ?: 'https://atlas.taild80ca0.ts.net'
             buildConfigField 'String', 'SERVER_URL', "\"${serverUrl}\""
         }
         release {
@@ -190,7 +84,7 @@ android {
                 signingConfig signingConfigs.debug
                 resValue "string", "appName", "Alva Teste"
                 resValue "string", "launcherName", "Alva Teste"
-                resValue "string", "providerAuthority", twaManifest.applicationId + '.minified.fileprovider'
+                resValue "string", "providerAuthority", "${defaultConfig.applicationId}.minified.fileprovider"
                 buildConfigField 'String', 'SERVER_URL', "\"${project.property('alvaServerUrl')}\""
             }
         }
@@ -242,10 +136,6 @@ kotlin {
 }
 
 dependencies {
-    implementation fileTree(include: ['*.jar'], dir: 'libs')
-
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
-
     // The native screens: the password, the widget configuration and the quick panel.
     implementation platform('androidx.compose:compose-bom:2025.05.01')
     implementation 'androidx.activity:activity-compose:1.10.1'
@@ -280,8 +170,8 @@ dependencies {
 }
 
 // Verifies the effective merged manifest of each variant: exactly one launcher entry, it opens the Hotwire Native
-// shell, and the TWA launcher is disabled. Release enters through the `MainActivity` alias, the component name of the
-// icon already on people's home screens. Wired into `check` and CI.
+// shell. Release enters through the `MainActivity` alias, the component name of the icon already on people's home
+// screens. Wired into `check` and CI.
 abstract class VerifyLauncherEntry extends DefaultTask {
     @InputFile
     abstract RegularFileProperty getMergedManifest()
@@ -313,11 +203,6 @@ abstract class VerifyLauncherEntry extends DefaultTask {
         }
         if (!launcher.'meta-data'.any { it.attribute(android.name) == 'android.app.shortcuts' }) {
             throw new GradleException('The launcher entry must declare the shortcuts')
-        }
-
-        def twa = application.activity.find { it.attribute(android.name) == root + 'LauncherActivity' }
-        if (twa == null || twa.attribute(android.enabled) != 'false') {
-            throw new GradleException('The manifest must disable the TWA LauncherActivity')
         }
     }
 }

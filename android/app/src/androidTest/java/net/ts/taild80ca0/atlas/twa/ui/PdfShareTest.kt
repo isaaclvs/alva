@@ -32,7 +32,7 @@ class PdfShareTest {
         try {
             FileProvider.getUriForFile(context, context.getString(R.string.providerAuthority), unrelated)
             fail("Other cache files must stay private")
-        } catch (_: IllegalArgumentException) { /* Only list_exports and the old splash directory are exposed. */ }
+        } catch (_: IllegalArgumentException) { /* Only list_exports is exposed. */ }
         finally { unrelated.delete() }
     }
 }

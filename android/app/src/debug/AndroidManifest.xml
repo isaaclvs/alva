@@ -5,18 +5,12 @@
     Like the release, it opens the Rails pages in the Hotwire Native shell (ADR
     0002).
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
         android:dataExtractionRules="@xml/alva_data_extraction_rules"
         android:fullBackupContent="@xml/alva_backup_rules"
         android:networkSecurityConfig="@xml/alva_network_security_config">
-        <activity
-            android:name="LauncherActivity"
-            android:enabled="false"
-            tools:replace="android:enabled" />
-
         <!-- Rotation, theme and font changes never reload the page; a shortcut reuses the open one. -->
         <activity
             android:name=".shell.ShellActivity"
