@@ -81,8 +81,12 @@ class FakeHouse : SnapshotTransport, CommandTransport {
     // ---- snapshot ------------------------------------------------------------------------------------------
 
     override suspend fun fetch(credential: AccessCredential): SnapshotOutcome {
-        fetches++
+        synchronized(this) { fetches++ }
         if (fetchDelayMillis > 0) kotlinx.coroutines.delay(fetchDelayMillis)
+        return synchronized(this) { read() }
+    }
+
+    private fun read(): SnapshotOutcome {
         when (val step = snapshotSteps.removeFirstOrNull()) {
             Step.NetworkDown, Step.LostAnswer -> return SnapshotOutcome.Transient(TransientCause.NETWORK)
             Step.ServerError -> return SnapshotOutcome.Transient(TransientCause.SERVER_ERROR)
@@ -105,7 +109,11 @@ class FakeHouse : SnapshotTransport, CommandTransport {
 
     // ---- commands ------------------------------------------------------------------------------------------
 
-    override suspend fun send(credential: AccessCredential, commandId: String, document: String): CommandOutcome {
+    /** One request at a time, as Rails does under the household's lock: the tests send from several threads. */
+    override suspend fun send(credential: AccessCredential, commandId: String, document: String): CommandOutcome =
+        synchronized(this) { receive(commandId, document) }
+
+    private fun receive(commandId: String, document: String): CommandOutcome {
         sent += commandId to document
         val step = commandSteps.removeFirstOrNull()
         when (step) {
