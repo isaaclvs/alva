@@ -122,8 +122,12 @@ class RailsShellTest {
 
     private fun waitForPage(what: String, script: String) = waitFor(what) { page(script) == "true" }
 
+    /**
+     * The page is ready when the shell says it is drawn (`alvaShellWatch`, left by `onVisitRendered`): until then the
+     * library's loading view covers it, and a link clicked by the test can run before the app answers for the links.
+     */
     private fun waitForTheHouse() =
-        waitForPage("the list page with its JavaScript", "document.getElementById('add_screen') !== null && window.Stimulus !== undefined && window.Turbo !== undefined")
+        waitForPage("the list page, drawn and with its JavaScript", "document.getElementById('add_screen') !== null && window.Stimulus !== undefined && window.alvaShellWatch !== undefined")
 
     private fun accessCookie() = WebViewCookies(endpoint)[WebSession.COOKIE]
 
