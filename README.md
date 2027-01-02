@@ -136,10 +136,6 @@ informações sobre build, assinatura e atualizações.
 
 ## Hospedagem e dados
 
-O projeto inclui [Dockerfile](Dockerfile) e uma configuração de referência
-para [Kamal](config/deploy.yml). Ajuste os exemplos ao seu ambiente antes de
-utilizá-los; eles não representam necessariamente a instalação em uso.
-
 Em produção, preserve o diretório `storage/`, que contém os bancos SQLite,
 entre atualizações e configure seu backup. O CI verifica testes, estilo,
 análises de segurança, migrações, seeds e inicialização em produção.
