@@ -285,8 +285,8 @@ class SyncCommandProcessorTest < ActiveSupport::TestCase
     assert_equal "duplicate", submit(command(id, names: [ "Tapioca" ]), executors: {}).first[:status]
   end
 
-  test "the production registry has only the commands that were implemented" do
-    assert_equal %w[add_habituals add_items correct_item create_habitual finish_shopping remove_habitual remove_item set_item_state undo_item_state undo_remove undo_shopping], SyncCommandProcessor::EXECUTORS.keys.sort
+  test "the production registry has only the commands the app sends" do
+    assert_equal %w[add_habituals add_items remove_item set_item_state undo_item_state], SyncCommandProcessor::EXECUTORS.keys.sort
     not_yet = command(SecureRandom.uuid, type: "rename_category")
     assert_equal "unsupported_command", SyncCommandProcessor.new(device: @device).call([ not_yet ]).first[:error]
   end

@@ -42,14 +42,14 @@ module SyncCommands
     # Habitual items in the order they are added, or the Outcome that stops the command.
     def select
       payload = @command.payload
-      return HabitualData.malformed("payload") if payload.key?("public_ids") == payload.key?("all")
+      return malformed("payload") if payload.key?("public_ids") == payload.key?("all")
       return everything if payload.key?("all")
 
       ids = payload["public_ids"]
-      return HabitualData.malformed("payload.public_ids") unless ids.is_a?(Array) && ids.any?
+      return malformed("payload.public_ids") unless ids.is_a?(Array) && ids.any?
 
-      ids = ids.map { |id| HabitualData.uuid(id) }
-      return HabitualData.malformed("payload.public_ids") if ids.any?(&:nil?)
+      ids = ids.map { |id| uuid(id) }
+      return malformed("payload.public_ids") if ids.any?(&:nil?)
 
       ids = ids.uniq
       habituals = ordered.where(public_id: ids).to_a
@@ -60,11 +60,17 @@ module SyncCommands
     end
 
     def everything
-      return HabitualData.malformed("payload.all") unless @command.payload["all"] == true
+      return malformed("payload.all") unless @command.payload["all"] == true
 
       habituals = ordered.to_a
       habituals.empty? ? SyncCommandProcessor::Outcome.rejected("no_habituals") : habituals
     end
+
+    def uuid(value)
+      value.downcase if value.is_a?(String) && SyncCommand::UUID.match?(value)
+    end
+
+    def malformed(field) = SyncCommandProcessor::Outcome.rejected("malformed_command", "field" => field)
 
     def ordered = @household.habitual_items.order(:normalized_name, :id)
 

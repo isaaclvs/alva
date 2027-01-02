@@ -19,13 +19,7 @@ class SyncCommandProcessor
     "add_items" => SyncCommands::AddItems,
     "set_item_state" => SyncCommands::SetItemState,
     "undo_item_state" => SyncCommands::UndoItemState,
-    "correct_item" => SyncCommands::CorrectItem,
     "remove_item" => SyncCommands::RemoveItem,
-    "undo_remove" => SyncCommands::UndoRemove,
-    "finish_shopping" => SyncCommands::FinishShopping,
-    "undo_shopping" => SyncCommands::UndoShopping,
-    "create_habitual" => SyncCommands::CreateHabitual,
-    "remove_habitual" => SyncCommands::RemoveHabitual,
     "add_habituals" => SyncCommands::AddHabituals
   }.freeze
 

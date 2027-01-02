@@ -1,6 +1,6 @@
 module SyncCommands
   # Removes a live item only when its observed version still matches. The
-  # receipt keeps the attributes needed by a later undo_remove command.
+  # receipt describes the item as it was.
   class RemoveItem
     def self.call(command) = new(command).call
 
