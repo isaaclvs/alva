@@ -42,14 +42,32 @@ O script nunca imprime o caminho do keystore, o alias nem as senhas, e não usa
 como argumento de `gradlew`, e a senha chega ao `keytool` por um arquivo
 temporário 0600 — não pela linha de comando, onde `ps` a mostraria.
 
-Exemplo de sessão de release, com os arquivos privados fora do repositório:
+A chave original está no pacote
+`~/.local/share/alva/android-signing/alva-1.0-package.zip` (0600). Dentro dele,
+`signing.keystore` é o keystore e `signing-key-info.txt` traz o alias e as duas
+senhas. Para uma sessão de release, extraia só esses dois arquivos para um
+diretório privado e temporário:
 
 ```sh
-export ALVA_ANDROID_KEYSTORE="$HOME/.config/alva/release.jks"
-export ALVA_ANDROID_KEY_ALIAS_FILE="$HOME/.config/alva/key-alias"
-export ALVA_ANDROID_STORE_PASSWORD_FILE="$HOME/.config/alva/store-password"
-export ALVA_ANDROID_KEY_PASSWORD_FILE="$HOME/.config/alva/key-password"
+umask 077
+SIGNING="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/alva-signing.XXXXXX")"
+unzip -q "$HOME/.local/share/alva/android-signing/alva-1.0-package.zip" \
+  signing.keystore signing-key-info.txt -d "$SIGNING"
 ```
+
+Com um editor, copie o alias e as senhas de `signing-key-info.txt` para três
+arquivos nesse diretório, um valor por arquivo, na primeira linha: `key-alias`,
+`store-password` e `key-password`. Depois aponte as variáveis:
+
+```sh
+export ALVA_ANDROID_KEYSTORE="$SIGNING/signing.keystore"
+export ALVA_ANDROID_KEY_ALIAS_FILE="$SIGNING/key-alias"
+export ALVA_ANDROID_STORE_PASSWORD_FILE="$SIGNING/store-password"
+export ALVA_ANDROID_KEY_PASSWORD_FILE="$SIGNING/key-password"
+```
+
+Ao terminar, apague a cópia extraída com `rm -rf "$SIGNING"`. O pacote original
+continua onde está.
 
 ## Versão
 
@@ -152,11 +170,12 @@ cópias cifradas, em lugares diferentes, e saber restaurá-las.
 
 ### O que guardar
 
-- O keystore (`.jks`) — a chave privada em si.
-- O alias e as duas senhas. Sem eles o keystore é inútil; com eles qualquer
-  pessoa assina em nome do Alva.
-- O certificado público exportado (`keytool -exportcert`), que não é segredo e
-  serve para conferir a restauração.
+O pacote `~/.local/share/alva/android-signing/alva-1.0-package.zip` inteiro. Ele
+já reúne o que a recuperação precisa:
+
+- `signing.keystore` — a chave privada em si;
+- `signing-key-info.txt` — o alias e as duas senhas. Sem eles o keystore é
+  inútil; com eles qualquer pessoa assina em nome do Alva.
 
 Não há como recuperar a chave se o keystore e as senhas se perderem juntos, e um
 backup só do keystore é tão inútil quanto nenhum.
@@ -164,34 +183,28 @@ backup só do keystore é tão inútil quanto nenhum.
 ### Cifrar
 
 Use uma frase longa (uma frase inteira, não uma palavra) e diferente da senha do
-keystore. Cifre simetricamente, com `gpg`:
+keystore. Cifre o pacote direto, sem criar outra cópia em texto claro:
 
 ```sh
 umask 077
-tar czf alva-release.tar.gz -C "$HOME/.config/alva" release.jks key-alias \
-  store-password key-password
 gpg --symmetric --cipher-algo AES256 \
-  --output "alva-release-$(date +%Y%m%d).tar.gz.gpg" alva-release.tar.gz
-shred -u alva-release.tar.gz   # ou rm -f quando não houver shred
+  --output "$HOME/alva-chave-backup.zip.gpg" \
+  "$HOME/.local/share/alva/android-signing/alva-1.0-package.zip"
 ```
 
-O `tar` junta o keystore, o alias e as senhas em arquivos legíveis só pelo dono.
-O keystore em uso continua onde está; o que não pode sobrar é uma cópia
-desprotegida dele, então o `.tar.gz` em texto claro é apagado assim que a cópia
-cifrada estiver conferida.
-
-Anote ao lado da cópia, fora dela, o SHA-256 do keystore e o nome do arquivo de
-origem — servem para provar mais tarde que a restauração é a mesma chave:
+Antes de distribuir, confira que a cópia abre e é igual ao original. Os dois
+valores precisam coincidir:
 
 ```sh
-sha256sum "$HOME/.config/alva/release.jks"
+gpg --decrypt "$HOME/alva-chave-backup.zip.gpg" | sha256sum
+sha256sum "$HOME/.local/share/alva/android-signing/alva-1.0-package.zip"
 ```
 
-`age -p` (com frase) e `openssl enc -aes-256-cbc -pbkdf2` também servem; o que
-importa é cifrar com frase, nunca copiar o keystore em texto claro para nuvem ou
-pendrive. Para conferir que o arquivo cifrado é o que se espera antes de
-distribuir, decifre para um diretório temporário e compare o SHA-256 com o do
-keystore original (`sha256sum`).
+O `gpg` guarda a frase por alguns minutos e pode não pedi-la de novo nessa
+conferência. Anote o SHA-256 do pacote junto do backup: ele não é segredo e prova
+mais tarde que a restauração é a mesma chave.
+
+Nunca copie o pacote ou o keystore em texto claro para nuvem ou pendrive.
 
 ### Onde guardar
 
@@ -202,8 +215,8 @@ nem em pasta sincronizada que o notebook acessa automaticamente:
 - um armazenamento em nuvem, enviado do pendrive ou de outra máquina — de
   preferência com segundo fator na conta.
 
-Guarde a frase em um gerenciador de senhas (ou em papel, junto do pendrive) que
-não seja o mesmo lugar da cópia cifrada: quem achar o pendrive não deve achar a
+Guarde a frase em um gerenciador de senhas (ou em papel, longe do pendrive), nunca
+no mesmo lugar da cópia cifrada: quem achar o pendrive não deve achar a
 frase. Anote também o alias e o nome do arquivo original do certificado — são
 pistas de recuperação, não segredos.
 
@@ -215,20 +228,29 @@ testado não é um backup.
 O teste de restauração é o mesmo procedimento de uma recuperação real; faça-o em
 um diretório temporário, nunca no lugar do keystore em uso:
 
-1. Decifre a cópia em um diretório temporário com permissão restrita
-   (`umask 077`, diretório em `$TMPDIR`).
-2. Confira o SHA-256 do keystore decifrado contra o valor que acompanha o
-   backup, e o certificado contra o que o `assetlinks.json` fixa:
+1. Decifre a cópia e extraia a chave em um diretório temporário privado:
 
    ```sh
-   keytool -list -v -keystore /caminho/temporario/release.jks -alias <alias> \
-     -storepass:file /caminho/temporario/store-password | grep SHA256
+   umask 077
+   SIGNING="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/alva-signing.XXXXXX")"
+   gpg --output "$SIGNING/package.zip" --decrypt alva-chave-backup.zip.gpg
+   sha256sum "$SIGNING/package.zip"
+   unzip -q "$SIGNING/package.zip" signing.keystore signing-key-info.txt -d "$SIGNING"
+   ```
+
+2. Confira o SHA-256 do pacote contra o valor que acompanha o backup. Crie
+   `key-alias`, `store-password` e `key-password` como na sessão de release e
+   confira o certificado contra o que o `assetlinks.json` fixa:
+
+   ```sh
+   keytool -list -v -keystore "$SIGNING/signing.keystore" \
+     -alias "$(head -n 1 "$SIGNING/key-alias")" \
+     -storepass:file "$SIGNING/store-password" | grep SHA256
    ```
 
    O digest precisa ser
    `51:3D:D0:F0:B8:21:DD:09:80:54:02:9C:EE:70:35:DC:B3:AD:D1:48:03:0C:6F:69:5D:3A:02:FA:6F:6B:13:21`
-   — o mesmo que o `assetlinks.json` fixa e o que o `keytool` mostra. Confira o
-   SHA-256 do keystore restaurado contra o valor anotado no backup.
+   — o mesmo que o `assetlinks.json` fixa.
 
 3. Aponte as variáveis para a cópia restaurada e rode o ensaio do release:
 
