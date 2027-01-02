@@ -146,6 +146,21 @@ class ShoppingModeSystemTest < ApplicationSystemTestCase
     assert_selector "html[data-shopping-mode=on]"
   end
 
+  test "marking an item buzzes only while shopping" do
+    visit_list
+    page.execute_script("window.buzzes = []; navigator.vibrate = (ms) => window.buzzes.push(ms)")
+    click_button "Leite"
+    assert_selector ".shopping-toggle[aria-pressed=true]", text: "Leite"
+    assert_empty page.evaluate_script("window.buzzes")
+
+    click_button "Leite"
+    assert_selector ".shopping-toggle[aria-pressed=false]", text: "Leite"
+    click_button "Iniciar compras"
+    click_button "Leite"
+    assert_no_button "Leite"
+    assert_equal [ 40 ], page.evaluate_script("window.buzzes")
+  end
+
   test "the mode and the list screen survive a reload, even if Adicionar was saved" do
     visit root_path
     assert_selector "#add_screen:not([hidden])"

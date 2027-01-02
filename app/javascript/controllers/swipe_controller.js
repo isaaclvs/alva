@@ -70,7 +70,7 @@ export default class extends Controller {
     if (-this.dx >= width * REMOVE_AT) {
       this.rowTarget.style.transition = "transform 150ms ease-out"
       this.rowTarget.style.transform = "translateX(-100%)"
-      navigator.vibrate?.(10)
+      navigator.vibrate?.(40)
       this.removeTarget.requestSubmit()
     } else {
       this.reset()

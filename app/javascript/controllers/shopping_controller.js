@@ -26,9 +26,9 @@ export default class extends Controller {
     this.syncHadItems()
 
     // In the store the phone sits in one hand between ticks: keep the screen
-    // on, and confirm each tick with a short buzz.
+    // on, and confirm each tick with a short buzz (10 ms was too short to feel).
     this.onVisible = () => { if (document.visibilityState === "visible") this.syncWakeLock() }
-    this.onTick = (event) => { if (this.active && event.target.closest(".shopping-toggle")) navigator.vibrate?.(10) }
+    this.onTick = (event) => { if (this.active && event.target.closest(".shopping-toggle")) navigator.vibrate?.(40) }
     document.addEventListener("visibilitychange", this.onVisible)
     this.element.addEventListener("click", this.onTick)
     this.syncWakeLock()
