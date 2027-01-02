@@ -16,7 +16,7 @@ import org.w3c.dom.Node
  */
 class BackupPolicyTest {
     private fun xml(name: String): Element {
-        val file = listOf(File("src/debug/res/xml/$name"), File("src/online/res/xml/$name")).firstOrNull { it.exists() }
+        val file = listOf(File("src/debug/res/xml/$name"), File("src/main/res/xml/$name")).firstOrNull { it.exists() }
             ?: error("Missing resource $name")
         assertTrue("${file.path} must exist", file.exists())
         return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement

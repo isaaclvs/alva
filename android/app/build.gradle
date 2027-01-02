@@ -107,15 +107,10 @@ android {
         checkReleaseBuilds false
     }
     sourceSets {
-        debug.java.srcDirs += 'src/online/java'
-        release.java.srcDirs += 'src/online/java'
-        debug.res.srcDirs += 'src/online/res'
-        release.res.srcDirs += 'src/online/res'
         if (project.hasProperty('alvaMinifiedCheck')) {
             minified.manifest.srcFile 'src/release/AndroidManifest.xml'
-            minified.java.srcDirs += 'src/online/java'
             // The debug network policy is what lets it reach the loopback.
-            minified.res.srcDirs += ['src/online/res', 'src/debug/res']
+            minified.res.srcDirs += 'src/debug/res'
         }
         // Scenarios shared by the JVM tests (in-memory storage) and the instrumented
         // ones (real Keystore): the same behavior must hold on both.

@@ -6,18 +6,7 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application
-        android:dataExtractionRules="@xml/alva_data_extraction_rules"
-        android:fullBackupContent="@xml/alva_backup_rules"
-        android:networkSecurityConfig="@xml/alva_network_security_config">
-        <!-- Rotation, theme and font changes never reload the page; a shortcut reuses the open one. -->
-        <activity
-            android:name=".shell.ShellActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection|locale"
-            android:launchMode="singleTop"
-            android:windowSoftInputMode="adjustResize"
-            android:exported="false"
-            android:theme="@style/Theme.AlvaShell" />
+    <application>
         <!-- The launcher icon keeps the component name it has had since 2.0: the icon people placed on the home screen
              points at it, and another name would take that icon away on the update. -->
         <activity-alias
@@ -32,30 +21,5 @@
             <!-- The long-press shortcuts of the launcher icon: "Adicionar item", "Lista" and "Modo compras". -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
-        <!-- The one target of the shortcut intents: it opens the quick panel or the shell and finishes. -->
-        <activity
-            android:name=".ShortcutsActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.NoDisplay">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="alva-shortcut" />
-            </intent-filter>
-        </activity>
-        <receiver android:name=".widgets.ShoppingListWidgetProvider" android:exported="false" android:label="Lista de compras">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/shopping_list_widget_info" />
-        </receiver>
-        <service android:name=".widgets.ShoppingListWidgetService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false" />
-        <activity android:name=".widgets.WidgetListActionActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" />
-        <receiver android:name=".widgets.HabitualWidgetProvider" android:exported="false" android:label="Atalhos de casa">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/habitual_widget_info" />
-        </receiver>
-        <activity android:name=".widgets.HabitualWidgetConfigureActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
-        </activity>
     </application>
 </manifest>

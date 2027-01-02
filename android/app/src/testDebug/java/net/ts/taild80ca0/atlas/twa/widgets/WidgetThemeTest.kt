@@ -26,9 +26,9 @@ class WidgetThemeTest {
         "android/app/src/main/res/values/quick_add_styles.xml",
         "android/app/src/main/res/drawable/quick_add_widget_bg.xml",
         "android/app/src/main/res/drawable/quick_add_widget_border.xml",
-        "android/app/src/online/res/drawable/widget_tile.xml",
-        "android/app/src/online/res/drawable/widget_circle.xml",
-        "android/app/src/online/res/drawable/widget_checkbox.xml",
+        "android/app/src/main/res/drawable/widget_tile.xml",
+        "android/app/src/main/res/drawable/widget_circle.xml",
+        "android/app/src/main/res/drawable/widget_checkbox.xml",
     )
 
     /** `#RGB`, `#RRGGBB` and `#AARRGGBB`: any of them is a color the palette cannot change. */
@@ -44,9 +44,9 @@ class WidgetThemeTest {
     @Test fun theSharedWidgetShapesAreWhiteMasksTheProviderCanTint() {
         for (path in listOf(
             "android/app/src/main/res/drawable/quick_add_widget_bg.xml",
-            "android/app/src/online/res/drawable/widget_tile.xml",
-            "android/app/src/online/res/drawable/widget_circle.xml",
-            "android/app/src/online/res/drawable/widget_checkbox.xml",
+            "android/app/src/main/res/drawable/widget_tile.xml",
+            "android/app/src/main/res/drawable/widget_circle.xml",
+            "android/app/src/main/res/drawable/widget_checkbox.xml",
         )) {
             val text = read(path)
             assertTrue("$path must be a white mask", text.contains("@android:color/white"))
