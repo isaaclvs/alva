@@ -50,7 +50,7 @@ class LatencyProxy(
         }
     }
 
-    private fun serve(client: Socket) = client.use {
+    private fun serve(client: Socket): Unit = client.use {
         try {
             Thread.sleep(setupRoundTrips * roundTripMillis)
             val input = client.getInputStream()

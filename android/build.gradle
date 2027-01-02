@@ -20,16 +20,14 @@ buildscript {
 
     // Pinned together: the Kotlin Gradle plugin and its bundled Compose compiler
     // plugin always share the same version. See docs/deployment/android-apk.md.
-    ext.kotlinVersion = '2.3.21'
+    ext.kotlinVersion = '2.5.0'
 
     repositories {
         google()
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.9.1'
-        // The R8 bundled in this AGP does not read Kotlin 2.3 metadata; 8.13.19 is the first that does.
-        classpath 'com.android.tools:r8:8.13.19'
+        classpath 'com.android.tools.build:gradle:9.5.3'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}"
         classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:${kotlinVersion}"
 
@@ -45,6 +43,6 @@ allprojects {
     }
 }
 
-task clean(type: Delete) {
-    delete rootProject.buildDir
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
 }

@@ -17,17 +17,18 @@
 
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 android {
-    compileSdkVersion 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     namespace 'net.ts.taild80ca0.atlas.twa'
     defaultConfig {
         applicationId 'net.ts.taild80ca0.atlas.twa'
-        minSdkVersion 28 // Hotwire Native needs Android 9.
-        targetSdkVersion 36
+        minSdk 28 // Hotwire Native needs Android 9.
+        targetSdk 36
         versionCode 15
         versionName '3.0.0'
 
@@ -97,13 +98,14 @@ android {
     }
     buildFeatures {
         buildConfig true
+        resValues true
         compose true
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
-    lintOptions {
+    lint {
         checkReleaseBuilds false
     }
     sourceSets {
@@ -114,8 +116,8 @@ android {
         }
         // Scenarios shared by the JVM tests (in-memory storage) and the instrumented
         // ones (real Keystore): the same behavior must hold on both.
-        testDebug.java.srcDirs += 'src/sharedTest/java'
-        androidTest.java.srcDirs += 'src/sharedTest/java'
+        testDebug.kotlin.srcDirs += 'src/sharedTest/java'
+        androidTest.kotlin.srcDirs += 'src/sharedTest/java'
 
         // The matching corpus shared with the Rails suite (TextNormalizer, ItemNameSplitter):
         // the JVM tests read the very same file, test/fixtures/files/matching_corpus.json.
@@ -132,10 +134,10 @@ kotlin {
 
 dependencies {
     // The native screens: the password, the widget configuration and the quick panel.
-    implementation platform('androidx.compose:compose-bom:2025.05.01')
-    implementation 'androidx.activity:activity-compose:1.10.1'
-    implementation 'androidx.core:core-ktx:1.16.0'
-    implementation 'androidx.datastore:datastore-preferences:1.1.7'
+    implementation platform('androidx.compose:compose-bom:2026.12.00')
+    implementation 'androidx.activity:activity-compose:1.13.1'
+    implementation 'androidx.core:core-ktx:1.20.0'
+    implementation 'androidx.datastore:datastore-preferences:1.3.0'
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.ui:ui-tooling-preview'
@@ -145,23 +147,23 @@ dependencies {
     // The Rails pages as the app's screens (docs/adr/0002-android-hibrido-com-hotwire-native.md).
     implementation 'dev.hotwire:core:1.5.0'
     implementation 'dev.hotwire:navigation-fragments:1.5.0'
-    implementation 'com.squareup.okhttp3:okhttp:5.3.2'
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
 
     testImplementation 'junit:junit:4.13.2'
     // Real org.json for JVM tests (the android.jar one is a stub).
-    testImplementation 'org.json:json:20260814'
+    testImplementation 'org.json:json:20261213'
 
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
-    androidTestImplementation platform('androidx.compose:compose-bom:2025.05.01')
+    androidTestImplementation platform('androidx.compose:compose-bom:2026.12.00')
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     // The empty ComponentActivity that createComposeRule() hosts a single composable in (debug only).
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
 
     // A real HTTP server on loopback for the pairing/identification tests (test-only).
-    testImplementation 'com.squareup.okhttp3:mockwebserver:5.3.2'
-    androidTestImplementation 'com.squareup.okhttp3:mockwebserver:5.3.2'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:5.5.1'
+    androidTestImplementation 'com.squareup.okhttp3:mockwebserver:5.5.1'
 }
 
 // Verifies the effective merged manifest of each variant: exactly one launcher entry, it opens the Hotwire Native

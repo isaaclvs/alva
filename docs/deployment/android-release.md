@@ -11,7 +11,7 @@ do aparelho) e a republicar o `assetlinks.json`.
 
 ## Antes de começar
 
-- JDK 21, Android SDK com a plataforma 36 e build-tools 36.0.0; `ANDROID_HOME`
+- JDK 21, Android SDK com a plataforma 37.2 e build-tools 36.0.0; `ANDROID_HOME`
   configurado ou `android/local.properties` preenchido.
 - `keytool`, `java`, `apksigner`, `aapt`, `ruby` e `sha256sum` (ou `shasum`) no
   `PATH`; o script procura `apksigner` e `aapt` no build-tools mais novo do SDK

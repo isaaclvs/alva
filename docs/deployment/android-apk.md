@@ -28,7 +28,7 @@ e confirma/fecha após 1,5 s. Sem acesso, oferece abrir o app principal.
 
 ## Build e assinatura
 
-Use JDK 21, Android SDK/plataforma 36 e build-tools 36.0.0. Configure
+Use JDK 21, Android SDK/plataforma 37.2 e build-tools 36.0.0. Configure
 `ANDROID_HOME` ou `android/local.properties` (ignorado pelo Git).
 
 A chave original e seus dados estão em
