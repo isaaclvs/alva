@@ -46,10 +46,11 @@ module ListItemsHelper
     end
   end
 
-  # Options for the add field's <datalist>, rendered together with the form so
-  # every re-render of the form (after an add) also refreshes the suggestions.
+  # The names name_suggestions_controller.js offers under the add field, rendered
+  # together with the form so every re-render of the form (after an add) also
+  # refreshes them.
   def name_suggestions_datalist(id)
-    tag.datalist(id: id) do
+    tag.datalist(id: id, data: { name_suggestions_target: "names" }) do
       safe_join(NameSuggestions.call(current_household).map { |name| tag.option(value: name) })
     end
   end

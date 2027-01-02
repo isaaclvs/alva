@@ -144,7 +144,6 @@ class ListItemsTest < ApplicationSystemTestCase
   test "suggestions list catalog names and gain items the household adds, without duplicates" do
     visit root_path
 
-    assert_selector "input#list_item_name[list=list_item_name_suggestions]"
     assert_selector "datalist#list_item_name_suggestions option[value=Leite]", visible: :all, count: 1
 
     fill_in "Item", with: "Coisa nova"
@@ -154,6 +153,37 @@ class ListItemsTest < ApplicationSystemTestCase
     assert_selector "datalist", visible: :all, count: 1
     assert_selector "datalist#list_item_name_suggestions option[value='Coisa nova']", visible: :all, count: 1
     assert_selector "datalist#list_item_name_suggestions option[value=Leite]", visible: :all, count: 1
+  end
+
+  test "typing offers the names that complete it, and a tap completes the field without adding" do
+    visit root_path
+    assert_no_selector "#add_suggestions button"
+
+    fill_in "Item", with: "detergente, LEI"
+    within("#add_suggestions") { assert_equal [ "Leite" ], all("button").map { |row| row.find("[data-name]").text } }
+    assert_operator find("#add_suggestions button").native.size.height, :>=, 44
+
+    find("#add_suggestions button", text: "Leite").click
+
+    assert_field "Item", with: "detergente, Leite"
+    assert_equal "list_item_name", focused_element_id
+    assert_no_selector "#add_suggestions button"
+    assert_text "Leite já está na lista"
+    assert_no_text "adicionado em"
+  end
+
+  test "the arrows walk through the suggestions and Enter takes one" do
+    visit root_path
+    fill_in "Item", with: "ban"
+    assert_selector "#add_suggestions button", text: "Banana"
+
+    send_keys :down
+    assert_selector "#add_suggestions button:focus", text: "Banana"
+    send_keys :up
+    assert_equal "list_item_name", focused_element_id
+    send_keys :down, :enter
+
+    assert_field "Item", with: "Banana"
   end
 
   test "hides empty categories" do

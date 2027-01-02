@@ -155,11 +155,6 @@ html[data-color="pink"]:not([data-theme="light"]) {
   --color-accent-soft: rgb(245 154 190 / 0.14);
 }
 
-/* The add field's suggestions (datalist) show while typing; Chromium's dropdown
-   arrow inside the field only adds noise. */
-input[list]::-webkit-calendar-picker-indicator {
-  display: none !important;
-}
 /* The search has its own "Limpar busca"; Chromium's would be a second ×. */
 #list_search::-webkit-search-cancel-button { display: none; }
 

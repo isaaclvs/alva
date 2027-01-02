@@ -17,9 +17,9 @@ class ListItemsControllerTest < ActionDispatch::IntegrationTest
     assert_equal households(:home), ListItem.last.household
   end
 
-  test "index offers catalog and household names in a datalist linked to the add field" do
+  test "index offers catalog and household names for the add field, without the browser's own list" do
     get root_path
-    assert_select "input#list_item_name[list=list_item_name_suggestions]"
+    assert_select "input#list_item_name:not([list])"
     assert_select "datalist#list_item_name_suggestions option[value=Leite]", count: 1
     assert_select "datalist#list_item_name_suggestions option[value=Banana]", count: 1
     assert_select "datalist#list_item_name_suggestions option[value=Detergente]", count: 1
