@@ -96,7 +96,9 @@ anterior: repetir a ação é o único reenvio.
 
 ## Sugestão de nomes ao digitar (#156)
 
-A PWA preenche um `<datalist>` com `NameSuggestions` (`app/services/name_suggestions.rb`):
+A web oferece os nomes de `NameSuggestions` (`app/services/name_suggestions.rb`) com a mesma regra abaixo, em
+`name_suggestions_controller.js`. Eles vêm num `<datalist>` que não é ligado ao campo: dentro do app híbrido, o Android
+abre um `<datalist>` ligado como um menu sobre a tela inteira, com todos os nomes. A lista é
 todo nome já escrito pela casa, de qualquer status (o arquivado conta como histórico),
 mais o dicionário, um por nome normalizado, com a grafia da casa ganhando da do
 dicionário e a mais recente ganhando das antigas, ordenados sem acento nem caixa.

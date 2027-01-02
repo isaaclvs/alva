@@ -1,12 +1,13 @@
 <%# `autofocus` is off when the page opens on the list screen, so the keyboard
     does not pop up there. Responses to an add re-render it focused. %>
-<%= form_with model: list_item, id: "list_item_form", data: { controller: "duplicate-hint name-limit add-draft" } do |form| %>
+<%= form_with model: list_item, id: "list_item_form", data: { controller: "duplicate-hint name-limit name-suggestions add-draft",
+      action: "keydown.down->name-suggestions#move keydown.up->name-suggestions#move" } do |form| %>
   <div class="flex items-center gap-2 rounded-card border border-field-line bg-surface py-2 pr-2 pl-4 shadow-sm focus-within:border-accent focus-within:ring-4 focus-within:ring-accent-soft">
     <%= form.label :name, "Item", class: "sr-only" %>
     <%= form.text_field :name, autofocus: local_assigns.fetch(:autofocus, true), required: true, autocomplete: "off",
-          list: "list_item_name_suggestions", enterkeyhint: "done", aria: { describedby: "add_hint add_duplicate_hint add_name_limit_hint" },
-          data: { duplicate_hint_target: "input", name_limit_target: "input", add_draft_target: "input",
-                  action: "input->name-limit#limit input->duplicate-hint#check" },
+          enterkeyhint: "done", aria: { describedby: "add_hint add_duplicate_hint add_name_limit_hint" },
+          data: { duplicate_hint_target: "input", name_limit_target: "input", name_suggestions_target: "input", add_draft_target: "input",
+                  action: "input->name-limit#limit input->duplicate-hint#check input->name-suggestions#show" },
           placeholder: "Ex.: leite, pão, café",
           class: "min-w-0 flex-1 bg-transparent py-2 text-lg placeholder:text-ink-faint focus:outline-none" %>
     <%= name_suggestions_datalist("list_item_name_suggestions") %>
@@ -22,6 +23,14 @@
   <p id="add_name_limit_hint" hidden class="mt-2 px-1 text-xs font-medium text-warn" data-name-limit-target="hint">
     Cada nome pode ter até 100 caracteres.
   </p>
+  <div id="add_suggestions" hidden role="group" aria-label="Sugestões" class="mt-2" data-name-suggestions-target="options"></div>
+  <template data-name-suggestions-target="template">
+    <button type="button" data-action="mousedown->name-suggestions#keepFocus name-suggestions#pick"
+            class="flex min-h-[var(--size-touch)] w-full items-center gap-2 rounded-control px-1 text-left text-sm text-ink-soft hover:bg-surface-2 active:bg-line">
+      <span class="text-xs text-accent" aria-hidden="true">+</span>
+      <span class="min-w-0 truncate" data-name></span>
+    </button>
+  </template>
 
   <% if list_item.errors.any? %>
     <p class="mt-2 px-1 text-sm text-danger" role="alert"><%= list_item.errors.full_messages.to_sentence %></p>
