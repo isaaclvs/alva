@@ -2,9 +2,8 @@ package net.ts.taild80ca0.atlas.twa.sync
 
 /**
  * The server's instants: UTC ISO 8601 with up to six fractional digits (`2026-11-10T12:00:00.123456Z`).
- * Kept as **epoch microseconds**, the precision the server keeps: two items created in the same
- * millisecond stay apart, which the "buy again" tie-breaks (a later task) depend on. Parsed by hand
- * because the app supports API 24 (`java.time` starts at 26) and never rounds: a value with more
+ * Kept as **epoch microseconds**, the precision the server keeps: an undo restores the
+ * very instant the item had. Parsed by hand because it never rounds: a value with more
  * than microsecond precision, a zone other than `Z` or an impossible date is not an instant.
  */
 object ServerTime {
@@ -29,9 +28,6 @@ object ServerTime {
         val (year, month, day) = civilFromDays(days)
         return "%04d-%02d-%02dT%02d:%02d:%02d.%06dZ".format(year, month, day, inDay / 3_600, inDay % 3_600 / 60, inDay % 60, fraction)
     }
-
-    /** The same instant in milliseconds (rounded down), for the columns the screens read. */
-    fun millis(micros: Long): Long = Math.floorDiv(micros, 1_000L)
 
     private operator fun <T> List<T>.component6(): T = this[5]
 

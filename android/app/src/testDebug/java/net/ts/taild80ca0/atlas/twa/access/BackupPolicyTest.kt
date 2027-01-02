@@ -63,12 +63,6 @@ class BackupPolicyTest {
     }
 
     @Test
-    fun theRoomDatabaseIsNotExcludedSoTheUnsentQueueCanSurviveARestore() {
-        val all = excludes(xml("alva_backup_rules.xml")) + excludes(xml("alva_data_extraction_rules.xml"))
-        assertFalse(all.any { it.first == "database" })
-    }
-
-    @Test
     fun cleartextIsOnlyAllowedForTheDevicesOwnLoopback() {
         val root = xml("alva_network_security_config.xml")
         val base = root.getElementsByTagName("base-config").item(0) as Element

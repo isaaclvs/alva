@@ -18,7 +18,7 @@ import org.junit.Test
  * The behavior of connecting a device to its household, against a real HTTP
  * server on loopback ([FakeAlvaServer]). It is an abstract class so the same
  * scenarios run twice: on the JVM with in-memory storage (fast feedback) and on
- * an emulator with the real Android Keystore and Room (what actually ships).
+ * an emulator with the real Android Keystore (what actually ships).
  */
 abstract class HouseAccessScenarios {
     protected lateinit var server: FakeAlvaServer
@@ -170,12 +170,9 @@ abstract class HouseAccessScenarios {
     }
 
     @Test
-    fun identifyingTheHouseholdDoesNotClaimTheListWasSynced() = runBlocking {
-        server.snapshotRevision = 999
+    fun identifyingTheHouseholdRecordsOnlyItsId() = runBlocking {
         newAccess().connect(server.password)
 
-        // Only the household id is recorded. The binding exposes no revision at all:
-        // the Room-level test asserts confirmed_revision directly.
         assertEquals(server.householdPublicId, binding.current())
     }
 

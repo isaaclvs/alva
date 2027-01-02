@@ -12,7 +12,6 @@ object SnapshotFixtures {
     const val HOUSE = "10000000-0000-4000-8000-000000000001"
     const val DAIRY = "c0000000-0000-4000-8000-000000000001"
     const val OTHERS = "c0000000-0000-4000-8000-000000000002"
-    const val TRIP = "70000000-0000-4000-8000-000000000001"
     const val EARLY = "2026-11-10T12:00:00.123456Z"
 
     fun item(
@@ -24,7 +23,6 @@ object SnapshotFixtures {
         createdAt: String = EARLY,
         updatedAt: String = createdAt,
         purchasedAt: String? = null,
-        trip: String? = null,
         normalizedName: String = name.lowercase(),
         position: Int? = null,
     ): JSONObject = JSONObject()
@@ -38,35 +36,24 @@ object SnapshotFixtures {
         .put("created_at", createdAt)
         .put("updated_at", updatedAt)
         .put("lock_version", lockVersion)
-        .apply { if (trip != null) put("shopping_trip_public_id", trip) }
 
     fun category(publicId: String, name: String, position: Int): JSONObject =
         JSONObject().put("public_id", publicId).put("name", name).put("position", position)
 
-    fun trip(publicId: String = TRIP, finishedAt: String = "2026-11-09T18:00:00.000001Z", createdAt: String = finishedAt): JSONObject =
-        JSONObject().put("public_id", publicId).put("finished_at", finishedAt).put("created_at", createdAt)
-
     fun habitual(publicId: String, name: String): JSONObject =
         JSONObject().put("public_id", publicId).put("name", name).put("normalized_name", name.lowercase()).put("created_at", EARLY)
 
-    fun tombstone(publicId: String, revision: Long, type: String = "list_item"): JSONObject =
-        JSONObject().put("record_type", type).put("public_id", publicId).put("revision", revision)
-
     fun snapshot(
         revision: Long = 840,
-        dictionaryRevision: Long = 12,
         house: String = HOUSE,
         items: List<JSONObject> = emptyList(),
-        archived: List<JSONObject> = emptyList(),
-        trips: List<JSONObject> = emptyList(),
         habituals: List<JSONObject> = emptyList(),
-        tombstones: List<JSONObject> = emptyList(),
         /** The categories of the house; the default is Laticínios and Outros. */
         categories: List<JSONObject>? = null,
     ): JSONObject = JSONObject()
         .put("schema_version", 1)
         .put("revision", revision)
-        .put("dictionary_revision", dictionaryRevision)
+        .put("dictionary_revision", 12)
         .put("household", JSONObject().put("public_id", house).put("name", "Casa"))
         .put(
             "categories",
@@ -82,10 +69,10 @@ object SnapshotFixtures {
             ),
         )
         .put("list_items", JSONArray(items))
-        .put("archived_items", JSONArray(archived))
-        .put("shopping_trips", JSONArray(trips))
+        .put("archived_items", JSONArray())
+        .put("shopping_trips", JSONArray())
         .put("habitual_items", JSONArray(habituals))
-        .put("tombstones", JSONArray(tombstones))
+        .put("tombstones", JSONArray())
 
     fun bytes(snapshot: JSONObject): ByteArray = snapshot.toString().toByteArray(Charsets.UTF_8)
 }

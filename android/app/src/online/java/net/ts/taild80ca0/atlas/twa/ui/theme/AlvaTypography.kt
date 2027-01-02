@@ -24,36 +24,22 @@ val NunitoSans = FontFamily(
 
 /**
  * The text styles the PWA's views use. Sizes and line heights are Tailwind's (xs 12/16, sm 14/20,
- * base 16/24, lg 18/28, 2xl 24/32) with the overrides of `application.css`: page titles at
- * 1.75rem with -0.045em tracking, category labels at text-xs (0.75rem, never below 12px) with 0.04em,
- * rows at 0.95rem.
+ * base 16/24, 2xl 24/32), with the page titles of `application.css`: 1.75rem with -0.045em tracking.
  * Sizes are sp, so the system font scale still applies.
  */
 @Immutable
 class AlvaTextStyles(
-    /** `#add_screen_title`, `#list_screen_title`: 1.75rem, semibold, tracking -0.045em, line height 1.2. */
+    /** The page titles: 1.75rem, semibold, tracking -0.045em, line height 1.2. */
     val pageTitle: TextStyle,
     /** `text-2xl font-semibold tracking-tight`: titles of secondary screens (e.g. house access). */
     val heading: TextStyle,
-    /** Brand name beside the mark: `text-sm font-semibold`. */
-    val brand: TextStyle,
     /** Default text, `text-base`. */
     val body: TextStyle,
     /** Subtitles and descriptions, `text-sm`. */
     val bodySmall: TextStyle,
     /** Hints and feedback, `text-xs`. */
     val caption: TextStyle,
-    /** The add field, `text-lg`. */
-    val input: TextStyle,
-    /** A list row, `.shopping-toggle > span:last-child` (`--text-row`: 0.95rem, 1.5 line height). */
-    val row: TextStyle,
-    /** Category heading above a group (`.shopping-category > h2`: `text-xs`, 12sp at least, tracking 0.04em). */
-    val sectionLabel: TextStyle,
-    /** List summary under the title (`#list_summary > p`, 0.8rem). */
-    val summary: TextStyle,
-    /** Bottom navigation labels (0.8rem). */
-    val navigation: TextStyle,
-    /** Buttons such as "Iniciar compras": `text-sm font-semibold`. */
+    /** Buttons such as "Entrar": `text-sm font-semibold`. */
     val button: TextStyle,
 )
 
@@ -63,15 +49,9 @@ private fun style(size: Float, line: Float, weight: FontWeight = FontWeight.Norm
 val AlvaTypographyTokens = AlvaTextStyles(
     pageTitle = style(28f, 33.6f, FontWeight.SemiBold, (-0.045).em),
     heading = style(24f, 32f, FontWeight.SemiBold, (-0.025).em),
-    brand = style(14f, 20f, FontWeight.SemiBold),
     body = style(16f, 24f),
     bodySmall = style(14f, 20f),
     caption = style(12f, 16f),
-    input = style(18f, 28f),
-    row = style(15.2f, 22.8f),
-    sectionLabel = style(12f, 16f, FontWeight.SemiBold, 0.04.em),
-    summary = style(12.8f, 18f),
-    navigation = style(12.8f, 18f),
     button = style(14f, 20f, FontWeight.SemiBold),
 )
 

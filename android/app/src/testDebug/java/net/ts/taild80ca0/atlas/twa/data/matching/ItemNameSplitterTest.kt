@@ -38,9 +38,7 @@ class ItemNameSplitterTest {
     }
 
     @Test
-    fun theCorrectionFieldTakesOneNameAndStopsAtTheLimit() {
-        assertEquals(longest, ItemNameSplitter.limitName("x".repeat(140)))
-        assertEquals("Leite", ItemNameSplitter.limitName("Leite"))
+    fun aBlankNameIsNotAName() {
         assertNull(ItemNameSplitter.clean("   "))
     }
 }

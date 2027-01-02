@@ -36,12 +36,12 @@ class WidgetDesignPreviewActivity : ComponentActivity() {
         val dark = intent.data?.getQueryParameter("dark") == "true"
         val color = if (intent.data?.getQueryParameter("color") == "teal") AlvaColor.Teal else AlvaColor.Pink
         val habits = listOf("Leite", "Café", "Ovos", "Queijo", "Carne", "Farofa branca", "Frango", "Macarrão", "Mortadela", "Peixe")
-            .mapIndexed { i, name -> SnapshotHabitual("habit-$i", name, name.lowercase(), 0) }
+            .mapIndexed { i, name -> SnapshotHabitual("habit-$i", name, name.lowercase()) }
         val categories = listOf(Category("dairy", "Laticínios", 1), Category("clean", "Limpeza", 2), Category("other", "Outros", 3))
         val items = listOf("Leite", "Sabonete para as mãos", "Carne bovina").mapIndexed { i, name ->
-            SnapshotItem("item-$i", name, name.lowercase(), categories[i].publicId, 0, null, null, 0, 0, 1, null)
+            SnapshotItem("item-$i", name, name.lowercase(), categories[i].publicId, 0, null, 1)
         }
-        val sample = ServerSnapshot(1, 1, 1, "design-preview", "Nossa casa", categories, emptyList(), items, emptyList(), emptyList(), habits, emptyList())
+        val sample = ServerSnapshot(1, "design-preview", categories, items, habits)
         val access = HouseAccess(object : CredentialVault {
             override fun read() = VaultRead.Found(StoredAccess(AccessCredential(1, "debug-preview-only")))
             override fun write(access: StoredAccess) = Unit
@@ -56,7 +56,7 @@ class WidgetDesignPreviewActivity : ComponentActivity() {
             override suspend fun fetch(credential: AccessCredential) = SnapshotOutcome.Received(sample)
         }, object : CommandTransport {
             override suspend fun send(credential: AccessCredential, commandId: String, document: String) = CommandOutcome.Refused(422, "preview_only")
-        }, lifecycleScope)
+        })
         AccessGraph.install(access, online = repo)
         val settings = HabitualWidgetSettings("Cozinha", habits.take(4).map { it.publicId })
         lifecycleScope.launch {

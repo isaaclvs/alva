@@ -1,7 +1,5 @@
 package net.ts.taild80ca0.atlas.twa.online
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.ts.taild80ca0.atlas.twa.access.AccessCredential
 import net.ts.taild80ca0.atlas.twa.data.list.ItemStatus
@@ -18,23 +16,21 @@ import org.junit.Test
  */
 class UnsupportedServerTest {
     private val house = FakeHouse().apply {
-        unsupportedTypes = setOf("remove_item", "correct_item", "undo_item_state", "undo_remove", "finish_shopping", "undo_shopping")
+        unsupportedTypes = setOf("remove_item", "undo_item_state")
     }
     private val access = object : OnlineAccess {
         override suspend fun credential() = AccessCredential(1, "test-only")
         override suspend fun reportUnauthorized(credential: AccessCredential) = Unit
     }
-    private val repository = OnlineRepository(access, house, house, CoroutineScope(Dispatchers.Default), pause = {})
+    private val repository = OnlineRepository(access, house, house, pause = {})
 
-    @Test fun removeAndEditAreRefusedAsUnsupportedAndLeaveTheListUntouched() = runBlocking {
+    @Test fun removingIsRefusedAsUnsupportedAndLeavesTheListUntouched() = runBlocking {
         val item = house.seed("Leite")
         repository.refresh()
 
         val removed = repository.execute(RemoveItem(item.id))
-        val edited = repository.execute(CorrectItem(item.id, name = "Leite integral"))
 
         assertEquals(ActionResult.Refused("unsupported_command"), removed)
-        assertEquals(ActionResult.Refused("unsupported_command"), edited)
         assertEquals(listOf("Leite"), house.rows.map { it.name })
     }
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Runs the Android ONLINE client (OnlineRepository: Kotlin, the emulator's HTTP stack, no database) against a REAL
-# Rails server, in isolation.
+# Runs the client of the widgets and the quick panel (OnlineRepository: Kotlin, the emulator's HTTP stack) against a
+# REAL Rails server, in isolation.
 #
 #   script/android_rails_online_check          # needs ONE running emulator or device (or ANDROID_SERIAL)
 #
 # What it does, and only this:
-#   1-3. Starts an isolated Rails exactly like script/android_rails_sync_check (RAILS_ENV=test, a throwaway
+#   1-3. Starts an isolated Rails exactly like script/android_rails_transport_check (RAILS_ENV=test, a throwaway
 #        SQLite file in a temp directory, fixtures only, two sync credentials, 127.0.0.1) — see
 #        script/lib/android_rails_harness.sh.
 #   4.   `adb reverse` puts that server on the emulator's own loopback (the debug build only allows cleartext to
@@ -59,4 +59,4 @@ rm -rf "$results"
 
 report="$(find "$results" -name 'TEST-*.xml' | head -n1)"
 harness_require_run "${report:-missing}" OnlineRailsConvergenceTest
-echo "== OK: two online phones saw each other through real Rails, and a lost answer had no second effect"
+echo "== OK: two phones saw each other through real Rails, and a lost answer had no second effect"

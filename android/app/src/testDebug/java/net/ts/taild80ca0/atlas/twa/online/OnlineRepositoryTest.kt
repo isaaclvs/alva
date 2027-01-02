@@ -1,23 +1,19 @@
 package net.ts.taild80ca0.atlas.twa.online
 
 import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import net.ts.taild80ca0.atlas.twa.access.AccessCredential
 import net.ts.taild80ca0.atlas.twa.data.list.AddOutcome
 import net.ts.taild80ca0.atlas.twa.data.list.IdGenerator
 import net.ts.taild80ca0.atlas.twa.data.list.ItemStatus
-import net.ts.taild80ca0.atlas.twa.data.list.WireDocument
 import net.ts.taild80ca0.atlas.twa.online.FakeHouse.Step
 import net.ts.taild80ca0.atlas.twa.sync.ReceiptStatus
 import net.ts.taild80ca0.atlas.twa.sync.SnapshotFixtures
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,33 +29,37 @@ class OnlineRepositoryTest {
     }
     private val counter = AtomicInteger()
     private val pauses = ArrayList<Long>()
-    private val scope = CoroutineScope(Dispatchers.Default)
     private val repository = OnlineRepository(
-        access, house, house, scope,
+        access, house, house,
         ids = IdGenerator { "00000000-0000-4000-8000-%012d".format(counter.incrementAndGet()) },
         pause = { pauses += it },
     )
 
     private fun ready() = repository.state.value as OnlineState.Ready
+    /** The envelope of contract v1, which every action shares. */
+    private fun assertEnvelope(document: String, id: String, type: String) {
+        val command = JSONObject(document)
+        assertEquals(setOf("id", "type", "depends_on", "observed_revision", "preconditions", "payload"), command.keys().asSequence().toSet())
+        assertEquals(id, command.getString("id"))
+        assertEquals(type, command.getString("type"))
+        assertTrue(command.isNull("depends_on"))
+    }
+
     private fun names() = ready().snapshot.listItems.map { it.name }
 
-    @Test fun habitualSelectionHasNoThirtyItemLimitAndRemovalKeepsTheList() = runBlocking {
+    @Test fun habitualSelectionHasNoThirtyItemLimit() = runBlocking {
         repeat(35) { house.habituals += SnapshotFixtures.habitual(java.util.UUID.randomUUID().toString(), "Produto $it") }
         repository.refresh()
         val ids = ready().snapshot.habitualItems.map { it.publicId }
         assertTrue(repository.execute(AddHabituals(ids)) is ActionResult.Success)
         assertEquals(35, JSONObject(house.sent.last().second).getJSONObject("payload").getJSONArray("public_ids").length())
         assertEquals(35, names().size)
-        assertTrue(repository.execute(RemoveHabitual(ids.first())) is ActionResult.Success)
-        assertEquals(35, names().size)
-        assertEquals(34, ready().snapshot.habitualItems.size)
     }
 
-    @Test fun habitualCreateLostAnswerIsIdempotentAndAllUsesTheServersSavedNames() = runBlocking {
+    @Test fun addingEveryHabitualUsesTheServersSavedNamesAndALostAnswerAddsThemOnce() = runBlocking {
+        house.habituals += SnapshotFixtures.habitual(java.util.UUID.randomUUID().toString(), "Café")
         repository.refresh()
         house.commandSteps += Step.LostAnswer
-        assertTrue(repository.execute(CreateHabitual(" Café ")) is ActionResult.Success)
-        assertEquals(1, house.habituals.size)
         assertTrue(repository.execute(AddHabituals()) is ActionResult.Success)
         assertEquals(listOf("Café"), names())
         val duplicate = repository.execute(AddHabituals()) as ActionResult.Success
@@ -134,17 +134,6 @@ class OnlineRepositoryTest {
         assertTrue("${house.fetches - before} reads for 10 requests", house.fetches - before in 1..3)
     }
 
-    @Test fun theLiveSignalReadsTheListAgain() = runBlocking {
-        house.seed("Leite")
-        repository.refresh()
-        house.seed("Pão")
-
-        repository.requestInvalidation()
-
-        withTimeout(5_000) { while (names().size < 2) kotlinx.coroutines.delay(10) }
-        assertEquals(listOf("Leite", "Pão"), names())
-    }
-
     // ---- adding --------------------------------------------------------------------------------------------
 
     @Test fun anAddSendsOneNewCommandThenReadsTheListAgain() = runBlocking {
@@ -158,7 +147,7 @@ class OnlineRepositoryTest {
         assertEquals(listOf(AddOutcome.CREATED, AddOutcome.CREATED), result.receipt.addedItems().map { it.outcome })
         assertEquals(1, house.sent.size)
         val (id, document) = house.sent.single()
-        assertNull("a valid contract document", WireDocument.problemWith(document, id, "add_items", null))
+        assertEnvelope(document, id, "add_items")
         assertEquals(840, JSONObject(document).getLong("observed_revision"))
         assertEquals(reads + 1, house.fetches)
         assertEquals(listOf("Leite", "Pão"), names())
@@ -228,7 +217,7 @@ class OnlineRepositoryTest {
 
         assertTrue("$result", result is ActionResult.Success)
         val (id, document) = house.sent.single()
-        assertNull(WireDocument.problemWith(document, id, "set_item_state", null))
+        assertEnvelope(document, id, "set_item_state")
         assertEquals(2, JSONObject(document).getJSONObject("preconditions").getInt("lock_version"))
         assertEquals("purchased", JSONObject(document).getJSONObject("payload").getString("desired"))
         assertEquals(1, ready().snapshot.listItems.single().status)
@@ -445,43 +434,7 @@ class OnlineRepositoryTest {
         }
     }
 
-    // ---- correct_item and the add messages of the PWA ------------------------------------------------------
-
-    @Test fun correctingACategorySendsTheItemVersionAndTheDictionaryRevisionSeen() = runBlocking {
-        val cafe = house.seed("Café", category = SnapshotFixtures.OTHERS, lock = 2)
-        repository.refresh()
-
-        val result = repository.execute(CorrectItem(cafe.id, categoryPublicId = FakeHouse.PANTRY))
-
-        assertTrue("$result", result is ActionResult.Success)
-        val command = JSONObject(house.sent.single().second)
-        assertEquals("correct_item", command.getString("type"))
-        assertEquals(cafe.id, command.getJSONObject("payload").getString("public_id"))
-        assertEquals("the name stays as the list shows it", "Café", command.getJSONObject("payload").getString("name"))
-        assertEquals(FakeHouse.PANTRY, command.getJSONObject("payload").getString("category_id"))
-        assertEquals(2, command.getJSONObject("preconditions").getInt("lock_version"))
-        assertEquals(12, command.getJSONObject("preconditions").getInt("dictionary_revision"))
-        assertEquals("the list was read again with the new category", FakeHouse.PANTRY, ready().snapshot.listItems.single().categoryPublicId)
-        assertEquals(FakeHouse.PANTRY, house.learned["café"])
-    }
-
-    @Test fun correctingAnItemThatLeftTheListSendsNothing() = runBlocking {
-        repository.refresh()
-        assertEquals(ActionResult.Invalid(InvalidAction.ITEM_NOT_FOUND), repository.execute(CorrectItem("nope", FakeHouse.PANTRY)))
-        assertTrue(house.sent.isEmpty())
-    }
-
-    @Test fun aCorrectionOnAStaleVersionIsRefusedAndTheListIsReloaded() = runBlocking {
-        val cafe = house.seed("Café", category = SnapshotFixtures.OTHERS)
-        repository.refresh()
-        cafe.lock++ // another phone changed it meanwhile
-
-        val result = repository.execute(CorrectItem(cafe.id, FakeHouse.PANTRY))
-
-        assertEquals(ActionResult.Refused("precondition_failed"), result)
-        assertEquals(SnapshotFixtures.OTHERS, cafe.category)
-        assertEquals(cafe.lock, ready().snapshot.listItems.single().lockVersion)
-    }
+    // ---- the add messages of the PWA -----------------------------------------------------------------------
 
     private fun added(name: String, outcome: AddOutcome) = AddedItem(name, "id-$name", outcome)
 
@@ -500,41 +453,5 @@ class OnlineRepositoryTest {
             listOf(added("Leite", AddOutcome.DUPLICATE), added("Pão", AddOutcome.DUPLICATE)), categoryOf = label))
     }
 
-    @Test fun severalNamesSayWhichOnesLandedInOutrosRightAfterTheCount() {
-        val label = { _: AddedItem -> "Outros" }
-        val items = listOf("a", "b", "c").map { added(it, AddOutcome.CREATED) } + added("Leite", AddOutcome.DUPLICATE)
-        assertEquals("3 itens adicionados · a ficou em Outros · Leite já estava na lista",
-            OnlineMessages.addFeedback(items, listOf("a"), label))
-        assertEquals("3 itens adicionados · a e b ficaram em Outros · Leite já estava na lista",
-            OnlineMessages.addFeedback(items, listOf("a", "b"), label))
-        assertEquals("3 itens adicionados · 3 ficaram em Outros · Leite já estava na lista",
-            OnlineMessages.addFeedback(items, listOf("a", "b", "c"), label))
-        assertEquals("a adicionado em Outros", OnlineMessages.addFeedback(items.take(1), listOf("a"), label))
-        // The history and the widget read the same receipt without that part.
-        assertEquals("3 itens adicionados · Leite já estava na lista", OnlineMessages.added(items))
-    }
-
-    @Test fun outrosIsOnlyKnownFromAListReadAfterTheCommand() = runBlocking {
-        val bought = house.seed("Cola", status = "purchased", category = SnapshotFixtures.OTHERS)
-        repository.refresh()
-        repository.execute(AddItems(listOf("Leite", "Grampo")))
-        val milk = house.named("Leite").single().id
-        val staple = house.named("Grampo").single().id
-        assertTrue(repository.state.value.isInFallbackCategory(staple))
-        assertFalse(repository.state.value.isInFallbackCategory(milk))
-        assertFalse(repository.state.value.isInFallbackCategory("not-on-the-list"))
-
-        house.snapshotSteps += Step.ServerError
-        assertTrue(repository.execute(AddItems(listOf("Cola", "Clipe"))) is ActionResult.Success)
-        // The list on screen still has the bought item's old category: it proves nothing about the revived one.
-        assertFalse(repository.state.value.isInFallbackCategory(bought.id))
-        assertFalse(repository.state.value.isInFallbackCategory(house.named("Clipe").single().id))
-    }
-
-    @Test fun theDuplicateHintReadsLikeThePwa() {
-        assertEquals("Leite já está na lista", OnlineMessages.alreadyOnList(listOf("Leite")))
-        assertEquals("Leite e Pão já estão na lista", OnlineMessages.alreadyOnList(listOf("Leite", "Pão")))
-        assertEquals("Leite, Pão e Café já estão na lista", OnlineMessages.alreadyOnList(listOf("Leite", "Pão", "Café")))
-    }
 }
 

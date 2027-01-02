@@ -1,6 +1,6 @@
 package net.ts.taild80ca0.atlas.twa.access
 
-/** JVM-only stand-ins for the Keystore vault and the Room binding (the instrumented tests use the real ones). */
+/** JVM-only stand-ins for the Keystore vault and the household binding (the instrumented tests use the real ones). */
 class InMemoryVault : CredentialVault {
     private var stored: StoredAccess? = null
 

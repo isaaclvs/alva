@@ -39,9 +39,7 @@ class AlvaTypographyTest {
         assertEquals(16.sp, t.body.fontSize)
         assertEquals(14.sp, t.bodySmall.fontSize)
         assertEquals(12.sp, t.caption.fontSize)
-        assertEquals(18.sp, t.input.fontSize)
-        assertEquals(FontWeight.SemiBold, t.sectionLabel.fontWeight)
-        for (style in listOf(t.pageTitle, t.heading, t.brand, t.body, t.bodySmall, t.caption, t.input, t.row, t.sectionLabel, t.summary, t.navigation, t.button)) {
+        for (style in listOf(t.pageTitle, t.heading, t.body, t.bodySmall, t.caption, t.button)) {
             assertEquals(NunitoSans, style.fontFamily)
             assertTrue(style.lineHeight.value >= style.fontSize.value)
         }

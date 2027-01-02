@@ -10,10 +10,6 @@ import dev.hotwire.core.config.Hotwire
 import dev.hotwire.core.turbo.webview.HotwireWebView
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import net.ts.taild80ca0.atlas.twa.BuildConfig
 import net.ts.taild80ca0.atlas.twa.R
@@ -52,7 +48,6 @@ import org.junit.Test
 class RailsShellTest {
     private val args = InstrumentationRegistry.getArguments()
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val productionWebView = Hotwire.config.makeCustomWebView
     private var scenario: ActivityScenario<ShellActivity>? = null
     private lateinit var access: HouseAccess
@@ -68,7 +63,7 @@ class RailsShellTest {
         assumeTrue("needs script/android_rails_shell_check", args.getString("railsUrl") != null)
         endpoint = ServerEndpoint.parse(args.getString("railsUrl")!!)
         access = HouseAccess(Vault(StoredAccess(AccessCredential(1, args.getString("syncTokenA")!!))), HttpHouseAccessApi(endpoint), InMemoryHouseholdBinding())
-        repository = OnlineRepository(OnlineAccess.of(access), HttpSnapshotTransport(endpoint), HttpCommandTransport(endpoint), scope)
+        repository = OnlineRepository(OnlineAccess.of(access), HttpSnapshotTransport(endpoint), HttpCommandTransport(endpoint))
         AccessGraph.install(access, online = repository)
         ShellActivity.endpoint = endpoint
         val cleared = CountDownLatch(1)
@@ -90,7 +85,6 @@ class RailsShellTest {
         AccessGraph.install(null)
         Hotwire.config.makeCustomWebView = productionWebView
         ShellActivity.endpoint = ServerEndpoint.parse(BuildConfig.SERVER_URL)
-        scope.cancel()
     }
 
     private fun launch(intent: Intent = Intent(context, ShellActivity::class.java)) {

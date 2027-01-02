@@ -23,7 +23,6 @@ import org.junit.Test
 class WidgetInteractionTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val house = FakeHouse()
     private val widgetId = 9201
 
@@ -38,7 +37,7 @@ class WidgetInteractionTest {
             override suspend fun identifyHousehold(credential: AccessCredential): ApiResult<HouseholdIdentity> = error("No access HTTP")
         }
         val access = HouseAccess(vault, api, InMemoryHouseholdBinding())
-        val repository = OnlineRepository(OnlineAccess.of(access), house, house, scope, pause = {})
+        val repository = OnlineRepository(OnlineAccess.of(access), house, house, pause = {})
         AccessGraph.install(access, online = repository)
         WidgetRuntime.bind(context, repository)
         runBlocking { access.refresh(); repository.refresh() }
@@ -64,7 +63,6 @@ class WidgetInteractionTest {
         HabitualWidgetSettings.delete(context, widgetId)
         WidgetRuntime.resetForTests(context)
         AccessGraph.install(null)
-        scope.cancel()
     }
 
     @Test fun shortcutAddsThroughItsPendingIntentAndRemainsInTheSameSlot() {

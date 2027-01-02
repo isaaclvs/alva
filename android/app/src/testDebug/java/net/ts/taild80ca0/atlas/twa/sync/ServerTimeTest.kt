@@ -20,7 +20,6 @@ class ServerTimeTest {
         val a = ServerTime.parseMicros("2026-11-10T12:00:00.123456Z")!!
         val b = ServerTime.parseMicros("2026-11-10T12:00:00.123457Z")!!
         assertEquals(1L, b - a)
-        assertEquals(ServerTime.millis(a), ServerTime.millis(b))
     }
 
     @Test
@@ -47,12 +46,5 @@ class ServerTimeTest {
             "1970-01-01T00:00:00.000000Z", "2026-11-10T12:00:00.123456Z", "2000-02-29T23:59:59.999999Z",
             "1969-12-31T23:59:59.999999Z", "2038-01-19T03:14:08.000001Z",
         ).forEach { assertEquals(it, ServerTime.format(ServerTime.parseMicros(it)!!)) }
-    }
-
-    @Test
-    fun millisecondsRoundDownEvenBeforeTheEpoch() {
-        assertEquals(-1L, ServerTime.millis(-1L))
-        assertEquals(0L, ServerTime.millis(999L))
-        assertEquals(1L, ServerTime.millis(1_000L))
     }
 }

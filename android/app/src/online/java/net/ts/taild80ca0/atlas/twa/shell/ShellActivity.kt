@@ -37,7 +37,6 @@ import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.ts.taild80ca0.atlas.twa.BuildConfig
-import net.ts.taild80ca0.atlas.twa.MainActivity
 import net.ts.taild80ca0.atlas.twa.R
 import net.ts.taild80ca0.atlas.twa.access.AccessGraph
 import net.ts.taild80ca0.atlas.twa.access.AccessScreen
@@ -126,11 +125,11 @@ class ShellActivity : HotwireActivity() {
 
     /** "Lista" and "Modo compras" (shortcuts and widgets) become the cookies the page is drawn from. */
     private fun applyRequestedScreen(intent: Intent): Boolean {
-        val screen = intent.getStringExtra(MainActivity.EXTRA_SCREEN) ?: return false
+        val screen = intent.getStringExtra(EXTRA_SCREEN) ?: return false
         preferences.openOn(screen)
-        if (intent.getBooleanExtra(MainActivity.EXTRA_START_SHOPPING, false)) preferences.startShopping()
-        intent.removeExtra(MainActivity.EXTRA_SCREEN)
-        intent.removeExtra(MainActivity.EXTRA_START_SHOPPING)
+        if (intent.getBooleanExtra(EXTRA_START_SHOPPING, false)) preferences.startShopping()
+        intent.removeExtra(EXTRA_SCREEN)
+        intent.removeExtra(EXTRA_START_SHOPPING)
         return true
     }
 
@@ -263,6 +262,11 @@ class ShellActivity : HotwireActivity() {
     }
 
     companion object {
+        /** Which screen to open on, for the launcher shortcuts and the widgets. */
+        const val EXTRA_SCREEN = "widget_screen"
+        const val SCREEN_LIST = "list"
+        const val EXTRA_START_SHOPPING = "start_shopping"
+
         /** Instrumented tests point it at their own server before launching. */
         internal var endpoint: ServerEndpoint = ServerEndpoint.parse(BuildConfig.SERVER_URL)
 

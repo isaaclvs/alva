@@ -27,7 +27,7 @@ class AccessCredential(val deviceId: Long, val token: String) {
  *   household. It is stored before the household is identified, so a network
  *   failure in between never throws away a credential (or its lineage).
  * - [needsReconnect]: the server refused [active] (revoked, or the shared
- *   password was rotated). The local database and queue stay as they are.
+ *   password was rotated).
  */
 data class StoredAccess(
     val active: AccessCredential?,

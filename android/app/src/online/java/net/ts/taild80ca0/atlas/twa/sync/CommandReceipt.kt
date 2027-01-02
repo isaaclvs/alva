@@ -38,16 +38,14 @@ enum class ReceiptStatus(val wire: String) {
 
 /**
  * What the server said about one command, checked against the command that was sent.
- * It is a value for the future applier: nothing here touches the queue, the projection or
- * the aliases, and holding one removes nothing. If it is lost, repeating the command
- * returns [ReceiptStatus.DUPLICATE] with the same revision and data.
+ * If it is lost, repeating the command returns [ReceiptStatus.DUPLICATE] with the same revision and data.
  *
  * - [revision]: house revision after the command's effect (present for applied/noop/duplicate).
  * - [originalStatus]: for [ReceiptStatus.DUPLICATE], whether the first run was applied or noop.
  * - [error]: the contract `error` code of conflict/rejected/blocked.
- * - [dataJson]: the result's `data` object as JSON, untouched, for the applier to interpret.
+ * - [dataJson]: the result's `data` object as JSON, untouched.
  * - [houseRevision]: the house revision at the end of the batch; [snapshotRequired]: the
- *   server says the device's picture of the list is stale.
+ *   server says the list this device showed is stale.
  */
 data class CommandReceipt(
     val commandId: String,

@@ -3,8 +3,7 @@
     Development-only manifest overlay.
 
     Like the release, it opens the Rails pages in the Hotwire Native shell (ADR
-    0002). The Compose screens stay here only for their own tests, until they are
-    removed.
+    0002).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -17,12 +16,6 @@
             android:name="LauncherActivity"
             android:enabled="false"
             tools:replace="android:enabled" />
-
-        <activity
-            android:name="MainActivity"
-            android:windowSoftInputMode="adjustResize"
-            android:exported="false"
-            android:theme="@style/Theme.AlvaDev" />
 
         <!-- Rotation, theme and font changes never reload the page; a shortcut reuses the open one. -->
         <activity

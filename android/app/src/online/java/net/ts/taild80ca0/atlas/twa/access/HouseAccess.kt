@@ -15,8 +15,8 @@ sealed interface AccessState {
     data object Connected : AccessState
 
     /**
-     * The credential was refused or is gone. The local database and queue are
-     * untouched; connecting again (same household only) keeps them.
+     * The credential was refused or is gone. Connecting again is accepted for the
+     * same household only.
      */
     data object NeedsReconnect : AccessState
 

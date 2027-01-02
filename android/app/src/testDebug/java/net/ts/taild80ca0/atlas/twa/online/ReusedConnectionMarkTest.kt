@@ -1,8 +1,6 @@
 package net.ts.taild80ca0.atlas.twa.online
 
 import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.ts.taild80ca0.atlas.twa.access.AccessCredential
 import net.ts.taild80ca0.atlas.twa.access.ServerEndpoint
@@ -79,7 +77,7 @@ class ReusedConnectionMarkTest {
             override suspend fun credential() = AccessCredential(1, "test-only")
             override suspend fun reportUnauthorized(credential: AccessCredential) = Unit
         }
-        return OnlineRepository(access, HttpSnapshotTransport(endpoint), HttpCommandTransport(endpoint), CoroutineScope(Dispatchers.Default), pause = { })
+        return OnlineRepository(access, HttpSnapshotTransport(endpoint), HttpCommandTransport(endpoint), pause = { })
     }
 
     private fun shown(repository: OnlineRepository) = (repository.state.value as OnlineState.Ready).snapshot.listItems.single()

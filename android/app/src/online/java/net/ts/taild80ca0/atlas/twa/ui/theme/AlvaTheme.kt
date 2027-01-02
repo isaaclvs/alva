@@ -18,33 +18,19 @@ import androidx.compose.ui.graphics.toArgb
 internal val LocalAlvaColors = staticCompositionLocalOf { AlvaPalettes.TealDark }
 
 /**
- * Access to the tokens inside [AlvaTheme]: `AlvaTheme.colors.accent`, `AlvaTheme.type.row`,
- * `AlvaTheme.space.lg`, `AlvaTheme.radius.card`, `AlvaTheme.icon.bar`, `AlvaTheme.motion.fast`. The
- * dimension scales live in `AlvaDimens.kt` as plain objects, like [AlvaShapes], so screens name a
- * token instead of a length.
+ * Access to the tokens inside [AlvaTheme]: `AlvaTheme.colors.accent`, `AlvaTheme.type.body`. The dimension scales
+ * live in `AlvaDimens.kt` as plain objects, so screens name a token instead of a length.
  */
 object AlvaTheme {
     val colors: AlvaColors
         @Composable @ReadOnlyComposable get() = LocalAlvaColors.current
     val type: AlvaTextStyles
         get() = AlvaTypographyTokens
-    val space: AlvaSpacing
-        get() = AlvaSpacing
-    val radius: AlvaRadius
-        get() = AlvaRadius
-    val elevation: AlvaElevation
-        get() = AlvaElevation
-    val icon: AlvaIconSize
-        get() = AlvaIconSize
-    val size: AlvaSize
-        get() = AlvaSize
-    val motion: AlvaMotion
-        get() = AlvaMotion
 }
 
 /**
  * The Alva look: PWA colors for [dark]/light and [color] teal/pink, Nunito Sans, PWA shapes.
- * Defaults are the PWA's (dark, teal); MainActivity loads the device preferences before drawing.
+ * Defaults are the PWA's (dark, teal); the callers pass the device preferences.
  * Stock Material components are mapped onto the tokens, so screens only name tokens for what Material lacks.
  */
 @Composable

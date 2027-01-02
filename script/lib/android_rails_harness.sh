@@ -1,9 +1,9 @@
-# Shared by script/android_rails_transport_check and script/android_rails_sync_check (source it, do not run it).
+# Shared by the script/android_rails_*_check scripts (source it, do not run it).
 #
 # harness_up starts an isolated REAL Rails and describes it in $work/harness.json:
 #   1. RAILS_ENV=test with a throwaway SQLite file in a temp directory (DATABASE_URL), loaded from
 #      db/schema.rb and test/fixtures. Never storage/*.sqlite3, never development or production data,
-#      never a real household.
+#      never a real household. The household gets one habitual, which the fixtures do not have.
 #   2. Issues sync (two devices) / add_only / revoked credentials for the fixture household.
 #   3. Starts `bin/rails server` bound to 127.0.0.1 on a free port.
 # The caller gets $root, $work, $port and a cleanup trap that stops Rails and removes $work.
@@ -45,6 +45,7 @@ harness_up() {
 
   bin/rails runner '
     home = Household.find_by!(public_id: "10000000-0000-4000-8000-000000000001")
+    home.habitual_items.create!(name: "Fermento")
     _, sync = AndroidDevice.issue(household: home, name: "Harness sync", scope: AndroidDevice::SYNC)
     _, sync_b = AndroidDevice.issue(household: home, name: "Harness sync B", scope: AndroidDevice::SYNC)
     _, widget = AndroidDevice.issue(household: home, name: "Harness widget", scope: AndroidDevice::ADD_ONLY)

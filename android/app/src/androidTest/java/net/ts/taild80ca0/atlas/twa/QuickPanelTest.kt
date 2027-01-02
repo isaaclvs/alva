@@ -29,7 +29,6 @@ class QuickPanelTest {
     private companion object { const val STILL_MILLIS = 500L }
 
     private val house = FakeHouse()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var scenario: ActivityScenario<QuickAddActivity>? = null
     private var stored: StoredAccess? = StoredAccess(AccessCredential(1, "test-only"))
     private lateinit var access: HouseAccess
@@ -43,7 +42,7 @@ class QuickPanelTest {
             override suspend fun identifyHousehold(credential: AccessCredential): ApiResult<HouseholdIdentity> = error("No access HTTP")
         }
         access = HouseAccess(vault, api, InMemoryHouseholdBinding())
-        val repository = OnlineRepository(OnlineAccess.of(access), house, commands, scope, pause = {})
+        val repository = OnlineRepository(OnlineAccess.of(access), house, commands, pause = {})
         AccessGraph.install(access, online = repository)
         val intent = android.content.Intent(
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext, QuickAddActivity::class.java,
@@ -83,7 +82,7 @@ class QuickPanelTest {
         }
     }
     @After fun cleanup() {
-        scenario?.close(); AccessGraph.install(null); scope.cancel()
+        scenario?.close(); AccessGraph.install(null)
         runBlocking { DevicePreferencesStore(InstrumentationRegistry.getInstrumentation().targetContext).reset() }
     }
 

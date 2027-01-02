@@ -30,9 +30,6 @@ enum class TransientCause {
 /**
  * The result of exactly one request for one command. No outcome carries the credential.
  * A receipt contains business data: do not log its payload or show raw fields as UI messages.
- * None of the cases removes,
- * confirms or edits anything: the queue is the caller's, and applying a [Receipt] is the
- * job of the reconciliation that comes after this transport.
  */
 sealed interface CommandOutcome {
     /** The server answered about this command, and the answer is valid. [CommandReceipt.status] may still be a refusal of the business rule. */
@@ -74,8 +71,7 @@ interface CommandTransport {
 /**
  * `POST /api/v1/commands` over [HttpExchange]. The request body is
  * `{"commands":[` + the document + `]}` built by concatenation: the document is never parsed or
- * re-serialized here, so a retry puts the same bytes on the wire. Debug-only like the rest of
- * the native client; [ServerEndpoint] allows only https (or the device's own loopback).
+ * re-serialized here, so a retry puts the same bytes on the wire. [ServerEndpoint] allows only https (or the device's own loopback).
  */
 class HttpCommandTransport(
     endpoint: ServerEndpoint,

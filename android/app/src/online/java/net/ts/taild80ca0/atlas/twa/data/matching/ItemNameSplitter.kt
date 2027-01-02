@@ -6,7 +6,7 @@ package net.ts.taild80ca0.atlas.twa.data.matching
  *
  * Separators are comma, semicolon and line feed. Parts are stripped, blank ones
  * dropped, each cut at [MAX_NAME_LENGTH] (the same limit `ListItem` validates,
- * so a pasted paragraph never becomes a queued command carrying a huge name),
+ * so a pasted paragraph never becomes a command carrying a huge name),
  * repeats within the text dropped (compared with [TextNormalizer]) and at most
  * [MAX_NAMES] kept; [rest] is what did not fit, for the field to keep. The cap of names belongs to the text field only: names that
  * come from somewhere else (the habituals panel) are added without it.
@@ -34,7 +34,7 @@ object ItemNameSplitter {
     /**
      * The text of the field with every name cut at [MAX_NAME_LENGTH], separators left
      * as typed: the twin of the PWA's `name_limit_controller.js`, so the field stops
-     * growing instead of letting the person queue a name the server would refuse. [clean]
+     * growing instead of letting the person send a name the server would refuse. [clean]
      * still applies the rule when a name reaches the list, whatever path it came from.
      */
     fun limitDraft(text: String?): String {
@@ -55,9 +55,6 @@ object ItemNameSplitter {
     }
 
     private fun isSeparator(codePoint: Int) = codePoint == ','.code || codePoint == ';'.code || codePoint == '\n'.code
-
-    /** One name (the correction field) cut at [MAX_NAME_LENGTH], still as typed otherwise. */
-    fun limitName(text: String?): String = takeCharacters(text.orEmpty(), MAX_NAME_LENGTH)
 
     /** A name ready to be added: stripped and cut at [MAX_NAME_LENGTH], or null when nothing usable is left. */
     fun clean(name: String): String? {

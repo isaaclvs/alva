@@ -1,9 +1,8 @@
 package net.ts.taild80ca0.atlas.twa.sync
 
-import net.ts.taild80ca0.atlas.twa.data.db.ItemStatusCodes
+import net.ts.taild80ca0.atlas.twa.data.list.ItemStatus
 import net.ts.taild80ca0.atlas.twa.sync.SnapshotFixtures.DAIRY
 import net.ts.taild80ca0.atlas.twa.sync.SnapshotFixtures.HOUSE
-import net.ts.taild80ca0.atlas.twa.sync.SnapshotFixtures.TRIP
 import net.ts.taild80ca0.atlas.twa.sync.SnapshotFixtures.item
 import net.ts.taild80ca0.atlas.twa.sync.SnapshotFixtures.snapshot
 import org.json.JSONArray
@@ -13,7 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The snapshot reader: everything the contract says is kept, and a body that is not exactly it is refused whole. */
+/** The snapshot reader: what the app shows is kept, and a body that is not exactly it is refused whole. */
 class ServerSnapshotParserTest {
     private fun parse(json: JSONObject) = SnapshotParser.parse(SnapshotFixtures.bytes(json))
 
@@ -28,62 +27,41 @@ class ServerSnapshotParserTest {
 
     private val a = "a0000000-0000-4000-8000-00000000000a"
     private val b = "a0000000-0000-4000-8000-00000000000b"
-    private val c = "a0000000-0000-4000-8000-00000000000c"
 
     @Test
     fun anEmptyHouseholdIsAValidSnapshot() {
-        val snapshot = valid(snapshot(revision = 0, dictionaryRevision = 0))
+        val snapshot = valid(snapshot(revision = 0))
         assertEquals(0L, snapshot.revision)
         assertEquals(HOUSE, snapshot.householdPublicId)
-        assertTrue(snapshot.listItems.isEmpty() && snapshot.archivedItems.isEmpty() && snapshot.tombstones.isEmpty())
-        // The categories and the dictionary the server already has are not "empty": they come with it.
+        assertTrue(snapshot.listItems.isEmpty() && snapshot.habitualItems.isEmpty())
         assertEquals(2, snapshot.categories.size)
-        assertEquals(listOf("leite"), snapshot.catalogItems.map { it.normalizedName })
     }
 
     @Test
     fun keepsEveryFieldItsPrecisionAndTheServersOrder() {
         val json = snapshot(
             revision = 901,
-            dictionaryRevision = 14,
             items = listOf(
-                item(b, "Leite", createdAt = "2026-11-10T12:00:00.123457Z", updatedAt = "2026-11-10T12:05:00.000001Z", lockVersion = 3, normalizedName = "leite", position = 4),
-                item(a, "Café", status = "purchased", purchasedAt = "2026-11-10T13:00:00.5Z", category = null, createdAt = "2026-11-10T12:00:00.123456Z"),
+                item(b, "Leite", lockVersion = 3),
+                item(a, "Café", status = "purchased", purchasedAt = "2026-11-10T13:00:00.5Z", category = null),
             ),
-            archived = listOf(
-                item(c, "Arroz", status = "purchased", purchasedAt = "2026-11-09T17:00:00.000009Z", trip = TRIP, lockVersion = 2),
-            ),
-            trips = listOf(SnapshotFixtures.trip(finishedAt = "2026-11-09T18:00:00.000001Z", createdAt = "2026-11-09T18:00:00.000002Z")),
             habituals = listOf(SnapshotFixtures.habitual("b0000000-0000-4000-8000-000000000001", "Pão")),
-            tombstones = listOf(SnapshotFixtures.tombstone("d0000000-0000-4000-8000-000000000001", 838), SnapshotFixtures.tombstone("d0000000-0000-4000-8000-000000000002", 838, "habitual_item")),
         )
 
         val snapshot = valid(json)
 
         assertEquals(901L, snapshot.revision)
-        assertEquals(14L, snapshot.dictionaryRevision)
         // The order is the server's, not sorted by anything the device knows.
         assertEquals(listOf(b, a), snapshot.listItems.map { it.publicId })
         val milk = snapshot.listItems[0]
-        assertEquals(ServerTime.parseMicros("2026-11-10T12:00:00.123457Z"), milk.createdAtMicros)
-        assertEquals(ServerTime.parseMicros("2026-11-10T12:05:00.000001Z"), milk.updatedAtMicros)
         assertEquals(3, milk.lockVersion)
-        assertEquals(4, milk.position)
         assertEquals(DAIRY, milk.categoryPublicId)
         assertNull(milk.purchasedAtMicros)
-        assertNull(milk.tripPublicId)
         val coffee = snapshot.listItems[1]
-        assertEquals(ItemStatusCodes.PURCHASED, coffee.status)
+        assertEquals(ItemStatus.PURCHASED.code, coffee.status)
         assertEquals(ServerTime.parseMicros("2026-11-10T13:00:00.5Z"), coffee.purchasedAtMicros)
         assertNull(coffee.categoryPublicId)
-        assertNull(coffee.position)
-        val rice = snapshot.archivedItems.single()
-        assertEquals(TRIP, rice.tripPublicId)
-        assertEquals(ServerTime.parseMicros("2026-11-09T17:00:00.000009Z"), rice.purchasedAtMicros)
-        assertEquals(ServerTime.parseMicros("2026-11-09T18:00:00.000002Z"), snapshot.shoppingTrips.single().createdAtMicros)
         assertEquals("pão", snapshot.habitualItems.single().normalizedName)
-        assertEquals(listOf("list_item", "habitual_item"), snapshot.tombstones.map { it.recordType })
-        assertEquals(838L, snapshot.tombstones[0].revision)
     }
 
     @Test
@@ -92,13 +70,20 @@ class ServerSnapshotParserTest {
         val categories = snapshot()
         categories.getJSONArray("categories").getJSONObject(0).put("position", 4_294_967_296L)
         invalid(categories, SnapshotProblem.WRONG_SHAPE)
-        invalid(snapshot(items = listOf(item(a, "Leite").put("position", 4_294_967_296L))), SnapshotProblem.WRONG_SHAPE)
     }
 
     @Test
     fun unknownExtraFieldsAreIgnoredBecauseTheContractOnlyGrowsAdditively() {
         val json = snapshot(items = listOf(item(a, "Leite").put("future_field", 1)))
         json.put("another", JSONObject().put("x", 1))
+        assertEquals(listOf(a), valid(json).listItems.map { it.publicId })
+    }
+
+    @Test
+    fun whatOnlyThePagesShowIsNotReadSoItCannotRefuseTheList() {
+        val json = snapshot(items = listOf(item(a, "Leite"))).put("tombstones", "x")
+        json.remove("catalog_items")
+        json.remove("archived_items")
         assertEquals(listOf(a), valid(json).listItems.map { it.publicId })
     }
 
@@ -130,7 +115,6 @@ class ServerSnapshotParserTest {
         val fractional = SnapshotParser.parse(snapshot().toString().replace("\"revision\":840", "\"revision\":840.5").toByteArray())
         assertEquals(SnapshotProblem.WRONG_SHAPE, (fractional as SnapshotParse.Invalid).problem)
         invalid(snapshot().put("revision", -1), SnapshotProblem.WRONG_SHAPE)
-        invalid(snapshot().put("dictionary_revision", JSONObject.NULL), SnapshotProblem.WRONG_SHAPE)
         invalid(snapshot().apply { remove("list_items") }, SnapshotProblem.WRONG_SHAPE)
         invalid(snapshot().put("list_items", JSONObject()), SnapshotProblem.WRONG_SHAPE)
         invalid(snapshot().put("household", JSONObject().put("name", "Casa")), SnapshotProblem.WRONG_SHAPE)
@@ -142,13 +126,12 @@ class ServerSnapshotParserTest {
         invalid(withItem { remove("name") }, SnapshotProblem.WRONG_SHAPE)
         invalid(withItem { put("name", JSONObject.NULL) }, SnapshotProblem.WRONG_SHAPE)
         invalid(withItem { remove("category_public_id") }, SnapshotProblem.WRONG_SHAPE)
-        invalid(withItem { put("created_at", "2026-11-10 12:00:00") }, SnapshotProblem.WRONG_SHAPE)
-        invalid(withItem { put("updated_at", "2026-11-10T12:00:00.1234567Z") }, SnapshotProblem.WRONG_SHAPE)
+        invalid(withItem { put("purchased_at", "2026-11-10 12:00:00") }, SnapshotProblem.WRONG_SHAPE)
+        invalid(withItem { put("purchased_at", "2026-11-10T12:00:00.1234567Z") }, SnapshotProblem.WRONG_SHAPE)
         invalid(withItem { put("purchased_at", 12) }, SnapshotProblem.WRONG_SHAPE)
         invalid(withItem { put("lock_version", "3") }, SnapshotProblem.WRONG_SHAPE)
         invalid(withItem { put("lock_version", -1) }, SnapshotProblem.WRONG_SHAPE)
         invalid(withItem { put("public_id", "") }, SnapshotProblem.WRONG_SHAPE)
-        invalid(snapshot(archived = listOf(item(a, "Arroz"))), SnapshotProblem.WRONG_SHAPE) // archived needs its trip
     }
 
     @Test
@@ -157,31 +140,15 @@ class ServerSnapshotParserTest {
             "list_items[0].category_public_id",
             invalid(snapshot(items = listOf(item(a, "Leite", category = "c0000000-0000-4000-8000-0000000000ff"))), SnapshotProblem.BROKEN_REFERENCE),
         )
-        assertEquals(
-            "archived_items[0].shopping_trip_public_id",
-            invalid(snapshot(archived = listOf(item(a, "Arroz", trip = TRIP))), SnapshotProblem.BROKEN_REFERENCE),
-        )
-        val dictionary = snapshot().apply {
-            getJSONArray("catalog_items").getJSONObject(0).put("category_public_id", "c0000000-0000-4000-8000-0000000000ff")
-        }
-        assertEquals("catalog_items[0].category_public_id", invalid(dictionary, SnapshotProblem.BROKEN_REFERENCE))
     }
 
     @Test
-    fun anIdOrNormalizedNameThatAppearsTwiceIsRefused() {
+    fun anIdThatAppearsTwiceIsRefused() {
         invalid(snapshot(items = listOf(item(a, "Leite"), item(a, "Café"))), SnapshotProblem.BROKEN_REFERENCE)
-        // The same item live and archived.
-        invalid(snapshot(items = listOf(item(a, "Leite")), archived = listOf(item(a, "Leite", trip = TRIP)), trips = listOf(SnapshotFixtures.trip())), SnapshotProblem.BROKEN_REFERENCE)
-        invalid(snapshot(trips = listOf(SnapshotFixtures.trip(), SnapshotFixtures.trip())), SnapshotProblem.BROKEN_REFERENCE)
         invalid(snapshot(habituals = listOf(SnapshotFixtures.habitual(a, "Pão"), SnapshotFixtures.habitual(a, "Café"))), SnapshotProblem.BROKEN_REFERENCE)
         val twice = snapshot().apply {
             getJSONArray("categories").put(getJSONArray("categories").getJSONObject(0))
         }
         invalid(twice, SnapshotProblem.BROKEN_REFERENCE)
-        val entries = snapshot().apply {
-            val e = getJSONArray("catalog_items")
-            e.put(JSONObject(e.getJSONObject(0).toString()).put("public_id", "e0000000-0000-4000-8000-0000000000aa"))
-        }
-        assertEquals("catalog_items.normalized_name", invalid(entries, SnapshotProblem.BROKEN_REFERENCE))
     }
 }

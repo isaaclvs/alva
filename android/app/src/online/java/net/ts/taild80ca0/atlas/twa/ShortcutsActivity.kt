@@ -1,6 +1,5 @@
 package net.ts.taild80ca0.atlas.twa
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 

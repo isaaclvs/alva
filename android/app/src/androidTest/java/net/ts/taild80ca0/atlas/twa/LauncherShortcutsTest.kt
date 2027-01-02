@@ -81,13 +81,13 @@ class LauncherShortcutsTest {
 
         val list = Shortcuts.intent(context, "alva-shortcut://list")!!
         assertEquals(ShellActivity::class.java.name, list.component?.className)
-        assertEquals(MainActivity.SCREEN_LIST, list.getStringExtra(MainActivity.EXTRA_SCREEN))
-        assertEquals(false, list.getBooleanExtra(MainActivity.EXTRA_START_SHOPPING, false))
+        assertEquals(ShellActivity.SCREEN_LIST, list.getStringExtra(ShellActivity.EXTRA_SCREEN))
+        assertEquals(false, list.getBooleanExtra(ShellActivity.EXTRA_START_SHOPPING, false))
 
         val shopping = Shortcuts.intent(context, "alva-shortcut://shopping")!!
         assertEquals(ShellActivity::class.java.name, shopping.component?.className)
-        assertEquals(MainActivity.SCREEN_LIST, shopping.getStringExtra(MainActivity.EXTRA_SCREEN))
-        assertTrue(shopping.getBooleanExtra(MainActivity.EXTRA_START_SHOPPING, false))
+        assertEquals(ShellActivity.SCREEN_LIST, shopping.getStringExtra(ShellActivity.EXTRA_SCREEN))
+        assertTrue(shopping.getBooleanExtra(ShellActivity.EXTRA_START_SHOPPING, false))
     }
 
     @Test fun theShortcutUriIsHandledByTheAppsOwnFrontDoorOnly() {

@@ -1,6 +1,5 @@
 package net.ts.taild80ca0.atlas.twa.online
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -28,7 +27,7 @@ class ConfirmedMarkTest {
         override suspend fun credential() = AccessCredential(1, "test-token")
         override suspend fun reportUnauthorized(credential: AccessCredential) = Unit
     }
-    private val repository = OnlineRepository(access, house, house, CoroutineScope(Dispatchers.Default), pause = { })
+    private val repository = OnlineRepository(access, house, house, pause = { })
 
     private fun ready() = repository.state.value as OnlineState.Ready
     private fun shown(id: String) = ready().snapshot.listItems.single { it.publicId == id }
@@ -153,9 +152,9 @@ class ConfirmedMarkTest {
         repository.execute(SetItemState(leite.id, ItemStatus.PURCHASED))
         leite.status = "pending"; leite.lock++; leite.purchasedAt = null // the other phone unmarked it right after
 
-        repository.requestInvalidation()
-        withTimeout(5_000) { while (shown(leite.id).status != 0) delay(10) }
+        repository.refresh()
 
+        assertEquals(0, shown(leite.id).status)
         assertEquals(2, shown(leite.id).lockVersion)
     }
 

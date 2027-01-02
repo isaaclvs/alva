@@ -5,17 +5,12 @@ import android.content.Intent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import org.junit.Rule
-import android.view.View
-import android.view.ViewGroup
-import android.widget.Button
-import android.widget.CheckBox
-import android.widget.EditText
-import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.*
 import net.ts.taild80ca0.atlas.twa.access.*
 import net.ts.taild80ca0.atlas.twa.online.*
+import net.ts.taild80ca0.atlas.twa.sync.SnapshotFixtures
 import net.ts.taild80ca0.atlas.twa.ui.InMemoryHouseholdBinding
 import org.junit.After
 import org.junit.Assert.*
@@ -24,11 +19,10 @@ import org.junit.Test
 class HabitualWidgetConfigurationTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var scenario: ActivityScenario<HabitualWidgetConfigureActivity>? = null
     private val widgetId = 867530
     @After fun cleanup() {
-        scenario?.close(); WidgetRuntime.resetForTests(context); AccessGraph.install(null); scope.cancel()
+        scenario?.close(); WidgetRuntime.resetForTests(context); AccessGraph.install(null)
         HabitualWidgetSettings.delete(context, widgetId)
         HabitualWidgetSettings.delete(context, widgetId + 1)
     }
@@ -42,13 +36,10 @@ class HabitualWidgetConfigurationTest {
             override suspend fun pair(password: String, deviceName: String, previousToken: String?): ApiResult<AccessCredential> = error("No pairing")
             override suspend fun identifyHousehold(credential: AccessCredential): ApiResult<HouseholdIdentity> = error("No HTTP")
         }, InMemoryHouseholdBinding())
-        val repository = OnlineRepository(OnlineAccess.of(access), house, house, scope, pause = {})
+        val repository = OnlineRepository(OnlineAccess.of(access), house, house, pause = {})
         AccessGraph.install(access, online = repository)
-        runBlocking {
-            repository.refresh()
-            repository.execute(CreateHabitual("Café"))
-            repository.execute(CreateHabitual("Leite"))
-        }
+        for (name in listOf("Café", "Leite")) house.habituals += SnapshotFixtures.habitual(java.util.UUID.randomUUID().toString(), name)
+        runBlocking { repository.refresh() }
         val snapshot = (repository.state.value as OnlineState.Ready).snapshot
         val coffee = snapshot.habitualItems.first { it.name == "Café" }.publicId
         val milk = snapshot.habitualItems.first { it.name == "Leite" }.publicId

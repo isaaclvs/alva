@@ -32,9 +32,6 @@ buildscript {
         classpath 'com.android.tools:r8:8.13.19'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}"
         classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:${kotlinVersion}"
-        // KSP has its own version since 2.3; it only runs Room's compiler in debug. 2.3.7 is the last
-        // one that accepts this AGP (2.3.8 asks for 8.10), and AGP 8.13 does not run on Gradle 9.6+.
-        classpath 'com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.7'
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files

@@ -19,7 +19,6 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
-    id 'com.google.devtools.ksp'
 }
 
 def twaManifest = [
@@ -220,31 +219,19 @@ android {
         release.res.srcDirs += 'src/online/res'
         if (project.hasProperty('alvaMinifiedCheck')) {
             minified.manifest.srcFile 'src/release/AndroidManifest.xml'
-            minified.java.srcDirs += ['src/online/java', 'src/release/java']
+            minified.java.srcDirs += 'src/online/java'
             // The debug network policy is what lets it reach the loopback.
             minified.res.srcDirs += ['src/online/res', 'src/debug/res']
         }
-        // Room schema history (one JSON per database version). The instrumented
-        // migration tests read it as assets, so a version bump without its
-        // schema file and migration fails.
-        androidTest.assets.srcDirs += files("$projectDir/schemas")
         // Scenarios shared by the JVM tests (in-memory storage) and the instrumented
-        // ones (real Keystore and Room): the same behavior must hold on both.
+        // ones (real Keystore): the same behavior must hold on both.
         testDebug.java.srcDirs += 'src/sharedTest/java'
         androidTest.java.srcDirs += 'src/sharedTest/java'
 
-        // The matching corpus shared with the Rails suite (TextNormalizer,
-        // ItemCategorizer, ItemNameSplitter, add rules): the JVM and instrumented
-        // tests read the very same file, test/fixtures/files/matching_corpus.json.
+        // The matching corpus shared with the Rails suite (TextNormalizer, ItemNameSplitter):
+        // the JVM tests read the very same file, test/fixtures/files/matching_corpus.json.
         test.resources.srcDirs += files("$rootDir/../test/fixtures/files")
-        androidTest.assets.srcDirs += files("$rootDir/../test/fixtures/files")
     }
-}
-
-// Room's compiler exports the schema of every database version here (kept in Git).
-ksp {
-    arg('room.schemaLocation', "$projectDir/schemas")
-    arg('room.generateKotlin', 'true')
 }
 
 // Keep Java and Kotlin bytecode targets aligned with compileOptions above.
@@ -259,7 +246,7 @@ dependencies {
 
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
 
-    // Native online UI shared by debug and the signed production app.
+    // The native screens: the password, the widget configuration and the quick panel.
     implementation platform('androidx.compose:compose-bom:2025.05.01')
     implementation 'androidx.activity:activity-compose:1.10.1'
     implementation 'androidx.core:core-ktx:1.16.0'
@@ -268,21 +255,12 @@ dependencies {
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.ui:ui-tooling-preview'
 
-    // The paused offline implementation remains debug-only. Production has no Room. See
-    // docs/plans/android-local-persistence.md.
-    debugImplementation 'androidx.room:room-runtime:2.8.5'
-    debugImplementation 'androidx.room:room-ktx:2.8.5'
-    kspDebug 'androidx.room:room-compiler:2.8.5'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
-
-    // Persistent synchronization belongs only to the native development client.
-    debugImplementation 'androidx.work:work-runtime-ktx:2.12.0'
 
     // The Rails pages as the app's screens (docs/adr/0002-android-hibrido-com-hotwire-native.md).
     implementation 'dev.hotwire:core:1.5.0'
     implementation 'dev.hotwire:navigation-fragments:1.5.0'
     implementation 'com.squareup.okhttp3:okhttp:5.3.2'
-    androidTestImplementation 'androidx.work:work-testing:2.12.0'
 
     testImplementation 'junit:junit:4.13.2'
     // Real org.json for JVM tests (the android.jar one is a stub).
@@ -291,7 +269,6 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
-    androidTestImplementation 'androidx.room:room-testing:2.8.5'
     androidTestImplementation platform('androidx.compose:compose-bom:2025.05.01')
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     // The empty ComponentActivity that createComposeRule() hosts a single composable in (debug only).
@@ -393,32 +370,8 @@ androidComponents {
     }
 }
 
-// The paused offline implementation stays in debug; production is strictly online.
-tasks.register('verifyReleaseHasNoLocalPersistence') {
-    def releaseGroups = provider {
-        configurations.releaseRuntimeClasspath.incoming.resolutionResult.allComponents
-            .collect { it.moduleVersion?.group }.findAll { it != null }.toSet()
-    }
-    def debugGroups = provider {
-        configurations.debugRuntimeClasspath.incoming.resolutionResult.allComponents
-            .collect { it.moduleVersion?.group }.findAll { it != null }.toSet()
-    }
-    doLast {
-        def banned = ['androidx.room', 'androidx.work']
-        banned.each { group ->
-            if (releaseGroups.get().any { it.startsWith(group) }) {
-                throw new GradleException("Release runtime classpath must not contain ${group}")
-            }
-        }
-        if (!debugGroups.get().contains('androidx.room')) {
-            throw new GradleException('Debug runtime classpath is expected to contain Room')
-        }
-    }
-}
-
 tasks.register('verifyVariants') {
-    dependsOn 'verifyDebugManifest', 'verifyReleaseManifest', 'verifyReleaseHasNoLocalPersistence',
-        'verifyDebugAccessPolicy', 'verifyReleaseAccessPolicy'
+    dependsOn 'verifyDebugManifest', 'verifyReleaseManifest', 'verifyDebugAccessPolicy', 'verifyReleaseAccessPolicy'
 }
 
 tasks.named('check') {

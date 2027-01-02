@@ -19,7 +19,7 @@ import org.json.JSONObject
  * list, a revision and the **ledger of command ids** the real server keeps (a UUID it already holds is answered
  * `duplicate`, never applied twice), and it fails on demand. Nothing here is the production code under test.
  */
-class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
+class FakeHouse : SnapshotTransport, CommandTransport {
     class Row(
         val id: String, var name: String, var status: String, var lock: Int, var purchasedAt: String? = null,
         var category: String? = SnapshotFixtures.DAIRY,
@@ -44,19 +44,11 @@ class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
     }
 
     val rows = ArrayList<Row>()
-    val trips = LinkedHashMap<String, List<Row>>()
-    /** When each trip of [trips] was finished (ISO 8601 UTC), for the history page. */
-    val tripFinishedAt = HashMap<String, String>()
     val habituals = ArrayList<JSONObject>()
-    var buyAgain: List<JSONObject> = emptyList()
     var categories: List<JSONObject> = CATEGORIES.mapIndexed { index, (id, name) -> SnapshotFixtures.category(id, name, if (name == "Outros") 99 else index + 1) }
     var revision = 840L
 
-    /** The server's dictionary revision and what it has learned from `correct_item` (normalized name → category). */
-    var dictionaryRevision = 12L
-    val learned = HashMap<String, String>()
     private val ledger = HashMap<String, CommandReceipt>()
-    private val removed = HashMap<String, Row>()
 
     /** Every document received, with the command id, in order (lost answers and retries included). */
     val sent = ArrayList<Pair<String, String>>()
@@ -80,9 +72,9 @@ class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
     ): Row =
         Row(id, name, status, lock, if (status == "purchased") "2026-11-10T12:00:00.000000Z" else null, category).also { rows += it }
 
-    /** The dictionary: "Leite" is known (and anything a correction taught); every other name falls to "Outros". */
+    /** The dictionary: "Leite" is known; every other name falls to "Outros". */
     private fun categorize(name: String): String =
-        learned[name.lowercase()] ?: if (name.equals("Leite", true)) SnapshotFixtures.DAIRY else SnapshotFixtures.OTHERS
+        if (name.equals("Leite", true)) SnapshotFixtures.DAIRY else SnapshotFixtures.OTHERS
 
     fun named(name: String) = rows.filter { it.name == name }
 
@@ -105,64 +97,10 @@ class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
                 normalizedName = row.name.lowercase(),
             )
         }
-        val recommendations = JSONArray(buyAgain.filter { entry -> rows.none { it.name.equals(entry.getString("name"), true) } })
-        val parsed = SnapshotParser.parse(SnapshotFixtures.bytes(SnapshotFixtures.snapshot(revision = revision, dictionaryRevision = dictionaryRevision, items = items, categories = categories, habituals = habituals,
-            trips = trips.keys.map { SnapshotFixtures.trip(it) },
-            archived = trips.flatMap { (trip, rows) -> rows.map { row -> SnapshotFixtures.item(row.id, row.name, status = row.status, category = row.category, lockVersion = row.lock, purchasedAt = row.purchasedAt, trip = trip) } })
-            .put("buy_again", recommendations)))
+        val parsed = SnapshotParser.parse(SnapshotFixtures.bytes(SnapshotFixtures.snapshot(revision = revision, items = items, categories = categories, habituals = habituals)))
         check(parsed is SnapshotParse.Valid) { "Fake snapshot invalid: $parsed" }
         lastServed = parsed.snapshot
         return SnapshotOutcome.Received(parsed.snapshot)
-    }
-
-    // ---- history -------------------------------------------------------------------------------------------
-
-    /** Requests the history transport answered, so a test can prove the screen asked for one page. */
-    val historyRequests = ArrayList<String?>()
-    val historySteps = ArrayDeque<Step>()
-
-    /** Holds a history read until completed, to leave the screen in the middle of it. */
-    @Volatile var historyGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
-
-    /**
-     * Reads one page of the history like `GET /api/v1/history` does: the month asked for when it has a trip,
-     * otherwise the newest one. The trips are built from [trips], so a seeded trip shows its items here too.
-     */
-    override suspend fun fetch(credential: AccessCredential, month: String?): HistoryRead {
-        historyRequests += month
-        historyGate?.await()
-        when (val step = historySteps.removeFirstOrNull()) {
-            Step.NetworkDown, Step.LostAnswer -> return HistoryRead.Transient(offline = true)
-            Step.ServerError -> return HistoryRead.Transient(offline = false)
-            Step.Unauthorized -> return HistoryRead.Unauthorized
-            is Step.Refuse -> return if (step.status == 401 || step.status == 403) HistoryRead.Unauthorized
-                else HistoryRead.Transient(offline = false)
-            Step.Stale, null -> Unit
-        }
-        val byMonth = trips.keys.groupBy { (tripFinishedAt[it] ?: SnapshotFixtures.EARLY).substring(0, 7) }
-            .toSortedMap(compareByDescending { it })
-        val selected = month?.takeIf { byMonth.containsKey(it) } ?: byMonth.keys.firstOrNull()
-        val document = JSONObject()
-            .put("month", selected ?: JSONObject.NULL)
-            .put("months", JSONArray(byMonth.map { (key, ids) -> JSONObject().put("key", key).put("trip_count", ids.size) }))
-            .put("older_month", selected?.let { key -> byMonth.keys.firstOrNull { it < key } } ?: JSONObject.NULL)
-            .put("newer_month", selected?.let { key -> byMonth.keys.lastOrNull { it > key } } ?: JSONObject.NULL)
-            .put("trips", JSONArray((selected?.let { byMonth[it] } ?: emptyList()).map { tripJson(it) }))
-        return when (val parsed = HistoryParser.parse(document.toString().toByteArray())) {
-            is HistoryParse.Valid -> HistoryRead.Received(parsed.page)
-            is HistoryParse.Invalid -> HistoryRead.Invalid(parsed.problem)
-        }
-    }
-
-    /** A trip as the API writes it, with the categories sorted by position like the server's. */
-    private fun tripJson(id: String): JSONObject {
-        val archived = (trips[id] ?: emptyList()).sortedWith(compareBy({ categories.indexOfFirst { entry -> entry.getString("public_id") == it.category }.let { it + 1 } }, { it.name.lowercase() }))
-        return JSONObject().put("public_id", id).put("finished_at", tripFinishedAt[id] ?: SnapshotFixtures.EARLY)
-            .put("items_count", archived.size)
-            .put("items", JSONArray(archived.map {
-                JSONObject().put("public_id", it.id).put("name", it.name)
-                    .put("category_public_id", it.category ?: JSONObject.NULL)
-            }))
     }
 
     // ---- commands ------------------------------------------------------------------------------------------
@@ -185,12 +123,6 @@ class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
         ledger[id]?.let { return it.copy(status = ReceiptStatus.DUPLICATE, originalStatus = it.status) }
         val receipt = when (command.getString("type")) {
             in unsupportedTypes -> receipt(id, ReceiptStatus.REJECTED, error = "unsupported_command")
-            "create_habitual" -> createHabitual(id, command.getJSONObject("payload").getString("name"))
-            "remove_habitual" -> {
-                habituals.removeAll { it.getString("public_id") == command.getJSONObject("payload").getString("public_id") }
-                revision++
-                receipt(id, ReceiptStatus.APPLIED)
-            }
             "add_habituals" -> {
                 val payload = command.getJSONObject("payload")
                 val ids = payload.optJSONArray("public_ids")
@@ -206,53 +138,14 @@ class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
                     }
                 }))
             }
-            "finish_shopping" -> finishShopping(id, command)
-            "undo_shopping" -> undoShopping(id, command)
             "add_items" -> addItems(id, command.getJSONObject("payload").getJSONArray("items"))
             "set_item_state" -> setItemState(id, command)
-            "correct_item" -> correctItem(id, command)
             "undo_item_state" -> undoItemState(id, command)
             "remove_item" -> removeItem(id, command)
-            "undo_remove" -> undoRemove(id, command)
             else -> receipt(id, ReceiptStatus.REJECTED, error = "unsupported_command")
         }
         if (receipt.status.recordedByServer) ledger[id] = receipt
         return receipt
-    }
-
-    private fun finishShopping(id: String, command: JSONObject): CommandReceipt {
-        val entries = command.getJSONObject("payload").getJSONArray("items")
-        val observed = (0 until entries.length()).map { entries.getJSONObject(it) }
-        val bought = observed.map { entry -> rows.firstOrNull { it.id == entry.getString("public_id") } }
-        if (bought.any { it == null }) return receipt(id, ReceiptStatus.REJECTED, error = "gone")
-        if (bought.zip(observed).any { (row, entry) -> row!!.status != "purchased" || row.lock != entry.getInt("lock_version") })
-            return receipt(id, ReceiptStatus.CONFLICT, error = "precondition_failed")
-        val trip = java.util.UUID.randomUUID().toString()
-        val archived = bought.filterNotNull()
-        rows.removeAll(archived.toSet())
-        archived.forEach { it.lock++ }
-        trips[trip] = archived
-        tripFinishedAt[trip] = SnapshotFixtures.EARLY
-        revision++
-        return receipt(id, ReceiptStatus.APPLIED, data = JSONObject().put("trip", JSONObject().put("public_id", trip)))
-    }
-
-    private fun undoShopping(id: String, command: JSONObject): CommandReceipt {
-        val trip = command.getJSONObject("payload").getString("trip_public_id")
-        val archived = trips[trip] ?: return receipt(id, ReceiptStatus.REJECTED, error = "gone")
-        if (trips.keys.last() != trip) return receipt(id, ReceiptStatus.CONFLICT, error = "precondition_failed")
-        archived.filter { archivedRow -> rows.none { it.name.equals(archivedRow.name, true) } }.forEach { it.lock++; rows.add(it) }
-        trips.remove(trip)
-        tripFinishedAt.remove(trip)
-        revision++
-        return receipt(id, ReceiptStatus.APPLIED)
-    }
-
-    private fun createHabitual(id: String, name: String): CommandReceipt {
-        val existing = habituals.firstOrNull { it.getString("name").equals(name, true) }
-        val item = existing ?: SnapshotFixtures.habitual(java.util.UUID.randomUUID().toString(), name).also { habituals.add(it); revision++ }
-        return receipt(id, if (existing == null) ReceiptStatus.APPLIED else ReceiptStatus.NOOP,
-            data = JSONObject().put("outcome", if (existing == null) "created" else "duplicate").put("item", item))
     }
 
     private fun addItems(id: String, items: JSONArray): CommandReceipt {
@@ -306,26 +199,6 @@ class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
         return receipt(id, ReceiptStatus.APPLIED, data = JSONObject().put("item", itemJson(row)))
     }
 
-    /** `correct_item`: the category chosen by hand goes on the item and teaches the dictionary (`learned`). */
-    private fun correctItem(id: String, command: JSONObject): CommandReceipt {
-        val payload = command.getJSONObject("payload")
-        val preconditions = command.getJSONObject("preconditions")
-        val row = rows.firstOrNull { it.id == payload.getString("public_id") } ?: return receipt(id, ReceiptStatus.REJECTED, error = "not_found")
-        if (preconditions.optInt("lock_version", row.lock) != row.lock) return receipt(id, ReceiptStatus.CONFLICT, error = "precondition_failed")
-        val category = if (payload.isNull("category_id")) null else payload.getString("category_id")
-        var changed = false
-        val name = payload.getString("name").trim()
-        if (name.isBlank()) return receipt(id, ReceiptStatus.REJECTED, error = "invalid_name")
-        if (rows.any { it.id != row.id && it.status == "pending" && it.name.equals(name, true) }) return receipt(id, ReceiptStatus.CONFLICT, error = "precondition_failed")
-        if (row.name != name) { row.name = name; changed = true; if (category == null) row.category = categorize(name) }
-        if (category != null && row.category != category) { row.category = category; changed = true }
-        if (category != null && learned[row.name.lowercase()] != category && preconditions.getLong("dictionary_revision") == dictionaryRevision) {
-            learned[row.name.lowercase()] = category; dictionaryRevision++; changed = true
-        }
-        if (changed) { row.lock++; revision++ }
-        return receipt(id, if (changed) ReceiptStatus.APPLIED else ReceiptStatus.NOOP, data = JSONObject().put("item", itemJson(row)))
-    }
-
     /** `undo_item_state`: restores the given state while the item is still at the version the mark left. */
     private fun undoItemState(id: String, command: JSONObject): CommandReceipt {
         val payload = command.getJSONObject("payload")
@@ -346,20 +219,9 @@ class FakeHouse : SnapshotTransport, CommandTransport, HistoryTransport {
             ?: return receipt(id, ReceiptStatus.REJECTED, error = "gone")
         if (row.lock != command.getJSONObject("preconditions").getInt("lock_version"))
             return receipt(id, ReceiptStatus.CONFLICT, error = "precondition_failed")
-        removed[id] = row
         rows.remove(row)
         revision++
         return receipt(id, ReceiptStatus.APPLIED, data = JSONObject().put("item", itemJson(row)))
-    }
-
-    private fun undoRemove(id: String, command: JSONObject): CommandReceipt {
-        val original = removed[command.getString("depends_on")]
-            ?: return receipt(id, ReceiptStatus.REJECTED, error = "invalid_removal")
-        if (rows.any { it.id == original.id || (it.status == "pending" && it.name.equals(original.name, true)) })
-            return receipt(id, ReceiptStatus.CONFLICT, error = "precondition_failed")
-        rows += Row(original.id, original.name, original.status, original.lock + 1, original.purchasedAt, original.category)
-        revision++
-        return receipt(id, ReceiptStatus.APPLIED)
     }
 
     private fun itemJson(row: Row) =

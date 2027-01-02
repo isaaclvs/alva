@@ -199,7 +199,7 @@ jobs:
           if-no-files-found: ignore
 
   android-instrumented:
-    name: Android Room tests on an emulator
+    name: Android instrumented tests on an emulator
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     if: github.event_name != 'schedule'
@@ -256,7 +256,7 @@ jobs:
           working-directory: android
           script: echo "Generated AVD snapshot for caching."
 
-      # Real SQLite on a real Android: atomic queueing, reopening, ordering and migrations.
+      # The real Keystore, widgets, quick panel and entry screen on a real Android.
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -318,8 +318,8 @@ jobs:
           GRADLE_CMD: ./gradlew --no-daemon
         run: script/android_rails_transport_check
 
-  android-rails-sync:
-    name: Android sync cycle on an emulator against real Rails
+  android-rails-emulator:
+    name: Android app on an emulator against real Rails
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     if: github.event_name != 'schedule'
@@ -378,11 +378,9 @@ jobs:
           disable-animations: false
           script: echo "Generated AVD snapshot for caching."
 
-      # Two devices with their own Room files and the emulator's HTTP stack, syncing through an isolated
-      # RAILS_ENV=test server (throwaway SQLite, fixtures only) reached with `adb reverse`.
-      # The online client (two OnlineRepository phones, no database) runs against its own isolated Rails right after,
-      # on the same emulator.
-      - name: Run the sync cycle and the online client against an isolated Rails
+      # Each script starts its own isolated RAILS_ENV=test server (throwaway SQLite, fixtures only), reached with
+      # `adb reverse`: the client of the widgets on two phones, the Hotwire Native shell, and the shrunk release.
+      - name: Run the app against an isolated Rails
         uses: reactivecircus/android-emulator-runner@v2
         env:
           GRADLE_CMD: ./gradlew --no-daemon
@@ -394,7 +392,6 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            script/android_rails_sync_check
             script/android_rails_online_check
             script/android_rails_shell_check
             script/android_rails_release_check

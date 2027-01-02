@@ -1,10 +1,6 @@
 package net.ts.taild80ca0.atlas.twa.online
 
 import java.util.concurrent.atomic.AtomicReference
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.ts.taild80ca0.atlas.twa.access.AccessCredential
 import net.ts.taild80ca0.atlas.twa.access.ServerEndpoint
@@ -36,7 +32,7 @@ import org.junit.Test
  * ~11 ms), nor are idle timeouts (a connection the server dropped costs a new handshake on the next mark).
  *
  * Before connections were reused (`HttpExchange` sent `Connection: close`), with RTT = 100 ms: a mark with the
- * connection open took 634 ms (2 requests × 3 round trips), 894 ms with a live signal during it, and the first mark
+ * connection open took 634 ms (2 requests × 3 round trips), and the first mark
  * after opening the app ~900 ms (3 requests × 3). The numbers asserted below are the ones after.
  */
 class MarkLatencyTest {
@@ -45,9 +41,6 @@ class MarkLatencyTest {
     private lateinit var proxy: LatencyProxy
     private val status = AtomicReference("pending")
     private val order = java.util.Collections.synchronizedList(ArrayList<String>())
-
-    /** Called when the server has committed a command, like the ActionCable broadcast that follows a commit. */
-    @Volatile private var afterCommit: () -> Unit = {}
 
     @Before fun start() {
         upstream = MockWebServer().apply {
@@ -58,7 +51,6 @@ class MarkLatencyTest {
                         "/api/v1/snapshot" -> MockResponse().setBody(snapshotJson())
                         else -> {
                             status.set("purchased")
-                            afterCommit()
                             val commandId = JSONObject(request.body.readUtf8()).getJSONArray("commands").getJSONObject(0).getString("id")
                             MockResponse().setBody(receiptJson(commandId))
                         }
@@ -84,13 +76,13 @@ class MarkLatencyTest {
         """{"revision":841,"snapshot_required":false,"results":[{"id":"$commandId","status":"applied","revision":841,"data":{"item":""" +
             """{"public_id":"$id","canonical_public_id":"$id","name":"Leite","status":"purchased","lock_version":1}}}]}"""
 
-    private fun repository(scope: CoroutineScope = CoroutineScope(Dispatchers.Default)): OnlineRepository {
+    private fun repository(): OnlineRepository {
         val endpoint = ServerEndpoint.parse("http://127.0.0.1:${proxy.port}")
         val access = object : OnlineAccess {
             override suspend fun credential() = AccessCredential(1, "test-only")
             override suspend fun reportUnauthorized(credential: AccessCredential) = Unit
         }
-        return OnlineRepository(access, HttpSnapshotTransport(endpoint), HttpCommandTransport(endpoint), scope)
+        return OnlineRepository(access, HttpSnapshotTransport(endpoint), HttpCommandTransport(endpoint))
     }
 
     @Test fun aMarkOnAnOpenConnectionPaysTwoRoundTripsNotSix() = runBlocking {
@@ -104,7 +96,7 @@ class MarkLatencyTest {
         val tapToConfirmedList = (System.nanoTime() - started) / 1_000_000
 
         assertTrue("result=$result order=$order", result is ActionResult.Success)
-        assertEquals(ItemStatus.PURCHASED, (repository.state.value as OnlineState.Ready).snapshot.liveItems().single().status)
+        assertEquals(ItemStatus.PURCHASED.code, (repository.state.value as OnlineState.Ready).snapshot.listItems.single().status)
         println("LATENCY rtt=${RTT}ms open connection: tap->confirmed-on-screen=${tapToConfirmedList}ms " +
             "requests=$order new-connections=${proxy.connections.get() - connectionsBefore}")
 
@@ -131,22 +123,6 @@ class MarkLatencyTest {
         // 2 setup + 3 requests = 5 round trips (a connection per request made it 9).
         assertTrue("took only ${tapToConfirmedList}ms", tapToConfirmedList >= 4 * RTT)
         assertTrue("took ${tapToConfirmedList}ms, as much as with a connection per request", tapToConfirmedList < 8 * RTT)
-    }
-
-    @Test fun aLiveSignalThatLandsDuringTheMarkAddsAThirdSequentialRequest() = runBlocking {
-        val scope = CoroutineScope(Dispatchers.Default)
-        val repository = repository(scope)
-        repository.refresh()
-        order.clear()
-        // The broadcast of the commit reaches the open cable a little before the answer of the POST reaches the app.
-        afterCommit = { scope.launch { delay(RTT / 4); repository.requestInvalidation() } }
-
-        val started = System.nanoTime()
-        assertTrue(repository.execute(SetItemState(id, ItemStatus.PURCHASED)) is ActionResult.Success)
-        val tapToConfirmedList = (System.nanoTime() - started) / 1_000_000
-        println("LATENCY rtt=${RTT}ms with a live signal during the mark: tap->confirmed-on-screen=${tapToConfirmedList}ms requests=$order")
-
-        assertEquals(listOf("POST /api/v1/commands", "GET /api/v1/snapshot", "GET /api/v1/snapshot"), order)
     }
 
     private companion object {

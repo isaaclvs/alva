@@ -53,10 +53,10 @@ object Shortcuts {
         ShortcutDestination.ADD_ITEM -> Intent(context, QuickAddActivity::class.java)
             .putExtra(QuickAddActivity.EXTRA_OPEN_APP_WHEN_UNPAIRED, true)
         ShortcutDestination.LIST -> Intent(context, ShellActivity::class.java)
-            .putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_LIST)
+            .putExtra(ShellActivity.EXTRA_SCREEN, ShellActivity.SCREEN_LIST)
         ShortcutDestination.SHOPPING_MODE -> Intent(context, ShellActivity::class.java)
-            .putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_LIST)
-            .putExtra(MainActivity.EXTRA_START_SHOPPING, true)
+            .putExtra(ShellActivity.EXTRA_SCREEN, ShellActivity.SCREEN_LIST)
+            .putExtra(ShellActivity.EXTRA_START_SHOPPING, true)
         null -> null
     }
 }

@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /**
  * One thing the person asked for. [OnlineRepository.execute] gives it a new command UUID, asks it for its
- * document, sends that document and reloads the list. Adding an action (#97–#109) means adding one class that
+ * document, sends that document and reloads the list. Adding an action means adding one class that
  * implements this interface: the repository, the retries and the results do not change.
  */
 interface OnlineAction {
@@ -36,11 +36,11 @@ class PlanContext(
     fun newId(): String = ids()
 
     /** The envelope of contract v1 around [payload] and [preconditions], both already JSON. */
-    fun document(type: String, payload: String, preconditions: String = "{}", dependsOn: String? = null): String =
+    fun document(type: String, payload: String, preconditions: String = "{}"): String =
         buildString {
             append("""{"id":""").append(JSONObject.quote(commandId))
             append(""","type":""").append(JSONObject.quote(type))
-            append(""","depends_on":""").append(dependsOn?.let(JSONObject::quote) ?: "null")
+            append(""","depends_on":null""")
             append(""","observed_revision":""").append(snapshot.revision)
             append(""","preconditions":""").append(preconditions)
             append(""","payload":""").append(payload)
@@ -65,10 +65,7 @@ enum class InvalidAction {
 
     /** The item is not on the live list of the last snapshot. */
     ITEM_NOT_FOUND,
-    INVALID_NAME,
-    CATEGORY_NOT_FOUND,
     NO_HABITUALS,
-    NO_PURCHASED_ITEMS,
 }
 
 /** What happened to one action. The text for each case lives in [OnlineMessages]. */

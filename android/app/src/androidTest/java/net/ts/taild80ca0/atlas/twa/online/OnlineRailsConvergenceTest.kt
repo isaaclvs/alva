@@ -2,10 +2,7 @@ package net.ts.taild80ca0.atlas.twa.online
 
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.UUID
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -24,8 +21,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
-import org.json.JSONObject
-import org.json.JSONArray
 
 /**
  * Two phones — two [OnlineRepository] objects with their own credentials and no shared memory — talking to a
@@ -36,12 +31,11 @@ import org.json.JSONArray
  * `adb reverse` and passes `railsUrl`, `syncTokenA`, `syncTokenB` as instrumentation arguments; anywhere else it
  * is skipped (and the script refuses a skipped run).
  *
- * What it does not prove: the Compose screens (ShoppingScreensTest), a physical device, or a network that is not
+ * What it does not prove: a physical device, or a network that is not
  * loopback.
  */
 class OnlineRailsConvergenceTest {
     private val args = InstrumentationRegistry.getArguments()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val closeables = mutableListOf<AutoCloseable>()
     private lateinit var url: String
     private lateinit var tokenA: String
@@ -57,7 +51,6 @@ class OnlineRailsConvergenceTest {
 
     @After fun stop() {
         closeables.forEach { it.close() }
-        scope.cancel()
     }
 
     private class Phone(val repository: OnlineRepository, val unauthorized: MutableList<AccessCredential>) {
@@ -79,7 +72,6 @@ class OnlineRailsConvergenceTest {
             access,
             HttpSnapshotTransport(endpointOverride ?: endpoint(), 5_000, 30_000),
             HttpCommandTransport(endpointOverride ?: endpoint(commandsThrough), 5_000, 20_000),
-            scope,
             pause = { delay(100) },
         )
         return Phone(repository, unauthorized)
@@ -101,7 +93,7 @@ class OnlineRailsConvergenceTest {
             override suspend fun identifyHousehold(credential: AccessCredential): net.ts.taild80ca0.atlas.twa.access.ApiResult<net.ts.taild80ca0.atlas.twa.access.HouseholdIdentity> = error("No legacy HTTP")
         }
         val access = net.ts.taild80ca0.atlas.twa.access.HouseAccess(vault, api, net.ts.taild80ca0.atlas.twa.ui.InMemoryHouseholdBinding())
-        val repository = OnlineRepository(OnlineAccess.of(access), HttpSnapshotTransport(endpoint()), HttpCommandTransport(endpoint()), scope, pause = {})
+        val repository = OnlineRepository(OnlineAccess.of(access), HttpSnapshotTransport(endpoint()), HttpCommandTransport(endpoint()), pause = {})
         val models = androidx.lifecycle.ViewModelStore()
         val model = kotlinx.coroutines.withContext(Dispatchers.Main) {
             net.ts.taild80ca0.atlas.twa.QuickPanelModel(androidx.lifecycle.SavedStateHandle(), access, repository).also { models.put("panel", it); it.resume() }
@@ -112,7 +104,7 @@ class OnlineRailsConvergenceTest {
             val second = newName()
             kotlinx.coroutines.withContext(Dispatchers.Main) { model.edit("$first, $second"); model.submit() }
             val result = kotlinx.coroutines.withTimeout(10_000) { model.state.first { it.success != null || it.error != null } }
-            // A batch gets the shared summary of the Adicionar screen, without an undo.
+            // A batch gets the shared summary, without an undo.
             assertEquals("2 itens adicionados", result.success)
             val b = phone(tokenB)
             b.repository.refresh()
@@ -135,164 +127,30 @@ class OnlineRailsConvergenceTest {
         } finally { file.delete() }
     }
 
-    @Test fun finishAndUndoShareHistoryPreservePendingAndRefuseAStaleBatch() = runBlocking<Unit> {
+    @Test fun aHabitualAddedOnOnePhoneIsOnTheOthersList() = runBlocking<Unit> {
         val a = phone(tokenA)
         val b = phone(tokenB)
-        val milk = newName()
-        val eggs = newName()
-        val bread = newName()
         a.repository.refresh()
-        assertTrue(a.add(milk) is ActionResult.Success)
-        assertTrue(a.add(eggs) is ActionResult.Success)
-        assertTrue(a.add(bread) is ActionResult.Success)
-        assertTrue(a.mark(milk, ItemStatus.PURCHASED) is ActionResult.Success)
-        assertTrue(a.mark(eggs, ItemStatus.PURCHASED) is ActionResult.Success)
-        val observed = a.ready.snapshot.listItems.filter { it.name == milk || it.name == eggs }
+        val habit = a.ready.snapshot.habitualItems.first() // of the fixture house
+        assertTrue(a.repository.execute(AddHabituals(listOf(habit.publicId))) is ActionResult.Success)
         b.repository.refresh()
-        assertTrue(b.mark(milk, ItemStatus.PENDING) is ActionResult.Success)
-        assertEquals(ActionResult.Refused("precondition_failed"), a.repository.execute(FinishShopping(observed)))
-        assertTrue(a.item(eggs) != null)
-        assertTrue(a.mark(milk, ItemStatus.PURCHASED) is ActionResult.Success)
-        val finished = a.repository.execute(FinishShopping(a.ready.snapshot.listItems.filter { it.name == milk || it.name == eggs })) as ActionResult.Success
-        val trip = finished.receipt.shoppingTripPublicId()!!
-        b.repository.refresh()
-        assertTrue(b.item(milk) == null && b.item(eggs) == null)
-        assertTrue(b.item(bread) != null)
-        val archived = b.ready.snapshot.archivedItems.single { it.name == milk }
-        assertTrue(b.repository.execute(UndoShopping(trip)) is ActionResult.Success)
+        assertEquals(0, b.item(habit.name)!!.status)
+        assertTrue(b.mark(habit.name, ItemStatus.PURCHASED) is ActionResult.Success)
+        assertTrue(b.repository.execute(AddHabituals()) is ActionResult.Success)
         a.repository.refresh()
-        val restored = a.item(milk)!!
-        assertEquals(archived.categoryPublicId, restored.categoryPublicId)
-        assertEquals(archived.purchasedAtMicros, restored.purchasedAtMicros)
-        assertEquals(1, restored.status)
-        assertTrue(a.item(bread) != null)
-        val older = (a.repository.execute(FinishShopping(listOf(restored))) as ActionResult.Success).receipt.shoppingTripPublicId()!!
-        b.repository.refresh()
-        assertTrue(b.mark(bread, ItemStatus.PURCHASED) is ActionResult.Success)
-        assertTrue(b.repository.execute(FinishShopping(listOf(b.item(bread)!!))) is ActionResult.Success)
-        assertEquals(ActionResult.Refused("precondition_failed"), a.repository.execute(UndoShopping(older)))
+        assertEquals("the purchase came back", 0, a.item(habit.name)!!.status)
     }
 
-    @Test fun habitualsAreSharedAndRemovingOneDoesNotRemoveTheLiveItem() = runBlocking<Unit> {
+    @Test fun aRemovalReachesTheOtherPhone() = runBlocking<Unit> {
         val a = phone(tokenA)
         val b = phone(tokenB)
         val name = newName()
-        a.repository.refresh()
-        assertTrue(a.repository.execute(CreateHabitual(name)) is ActionResult.Success)
-        b.repository.refresh()
-        val habit = b.ready.snapshot.habitualItems.single { it.name == name }
-        val duplicate = b.repository.execute(CreateHabitual(name)) as ActionResult.Success
-        assertEquals("duplicate", JSONObject(duplicate.receipt.dataJson!!).getString("outcome"))
-        assertTrue(b.repository.execute(AddHabituals(listOf(habit.publicId))) is ActionResult.Success)
-        a.repository.refresh()
-        assertTrue(a.item(name) != null)
-        assertTrue(a.mark(name, ItemStatus.PURCHASED) is ActionResult.Success)
-        assertTrue(a.repository.execute(AddHabituals()) is ActionResult.Success)
-        assertEquals(0, a.item(name)!!.status)
-        assertTrue(a.repository.execute(RemoveHabitual(habit.publicId)) is ActionResult.Success)
-        b.repository.refresh()
-        assertTrue(b.ready.snapshot.habitualItems.none { it.publicId == habit.publicId })
-        assertTrue(b.item(name) != null)
-    }
-
-    @Test fun editingUsesTheObservedVersionAndTheChosenCategoryTeachesRails() = runBlocking<Unit> {
-        val a = phone(tokenA)
-        val b = phone(tokenB)
-        val originalName = newName()
-        val otherName = newName()
-        val draft = newName()
-        a.repository.refresh()
-        assertTrue(a.add(originalName) is ActionResult.Success)
-        val original = a.item(originalName)!!
-        b.repository.refresh()
-        assertTrue(b.repository.execute(CorrectItem(original.publicId, name = otherName, categoryPublicId = null)) is ActionResult.Success)
-        a.repository.refresh()
-        val refused = a.repository.execute(CorrectItem(original.publicId, name = draft, categoryPublicId = null,
-            observedLockVersion = original.lockVersion))
-        assertEquals(ActionResult.Refused("precondition_failed"), refused)
-        assertEquals(otherName, a.items.single { it.publicId == original.publicId }.name)
-        val category = a.ready.snapshot.categories.first { it.publicId != original.categoryPublicId }
-        assertTrue(a.repository.execute(CorrectItem(original.publicId, name = draft, categoryPublicId = category.publicId)) is ActionResult.Success)
-        b.repository.refresh()
-        assertEquals(category.publicId, b.item(draft)!!.categoryPublicId)
-        assertTrue(b.ready.snapshot.catalogItems.any { it.name == draft && it.learned && it.categoryPublicId == category.publicId })
-    }
-
-    @Test fun railsRecommendsAPastPurchaseAndAddingItRemovesTheShortcutOnBothPhones() = runBlocking<Unit> {
-        val a = phone(tokenA)
-        val b = phone(tokenB)
-        val name = newName()
-        a.repository.refresh()
         assertTrue(a.add(name) is ActionResult.Success)
-        assertTrue(a.mark(name, ItemStatus.PURCHASED) is ActionResult.Success)
-        val bought = a.item(name)!!
-        // Arrange real purchase history through the existing Rails command, not a fabricated snapshot.
-        val finish = object : OnlineAction {
-            override fun plan(context: PlanContext) = ActionPlan.Send(context.document("finish_shopping",
-                JSONObject().put("items", JSONArray().put(JSONObject().put("public_id", bought.publicId)
-                    .put("lock_version", bought.lockVersion))).toString()))
-        }
-        assertTrue(a.repository.execute(finish) is ActionResult.Success)
         b.repository.refresh()
-        val suggestion = b.ready.snapshot.buyAgain.single { it.name == name }
-        assertEquals(1L, suggestion.trips)
-        assertEquals(bought.categoryPublicId, suggestion.categoryPublicId)
-        assertTrue(suggestion.lastPurchasedAtMicros > 0)
-        assertTrue(b.add(name) is ActionResult.Success)
-        assertTrue(b.ready.snapshot.buyAgain.none { it.name == name })
-        a.repository.refresh()
-        assertTrue(a.ready.snapshot.buyAgain.none { it.name == name })
-    }
-
-    @Test fun removalAndUndoPreserveTheServersItemAndRefuseANamesake() = runBlocking<Unit> {
-        val a = phone(tokenA)
-        val b = phone(tokenB)
-        val name = newName()
-        a.repository.refresh()
-        assertTrue(a.add(name) is ActionResult.Success)
-        assertTrue(a.mark(name, ItemStatus.PURCHASED) is ActionResult.Success)
-        val before = a.item(name)!!
-        val removal = a.repository.execute(RemoveItem(before.publicId)) as ActionResult.Success
+        assertTrue(a.repository.execute(RemoveItem(a.item(name)!!.publicId)) is ActionResult.Success)
         assertEquals(null, a.item(name))
         b.repository.refresh()
         assertEquals(null, b.item(name))
-        assertTrue(a.repository.execute(UndoRemove(removal.receipt.commandId)) is ActionResult.Success)
-        val restored = a.item(name)!!
-        assertEquals(before.publicId, restored.publicId)
-        assertEquals(before.categoryPublicId, restored.categoryPublicId)
-        assertEquals(before.status, restored.status)
-        assertEquals(before.purchasedAtMicros, restored.purchasedAtMicros)
-        assertEquals(before.createdAtMicros, restored.createdAtMicros)
-        assertTrue(restored.lockVersion > before.lockVersion)
-        val second = a.repository.execute(RemoveItem(restored.publicId)) as ActionResult.Success
-        b.repository.refresh()
-        assertTrue(b.add(name) is ActionResult.Success)
-        assertEquals(ActionResult.Refused("precondition_failed"), a.repository.execute(UndoRemove(second.receipt.commandId)))
-        assertEquals(1, a.items.count { it.name == name })
-    }
-
-    @Test fun correctingARecentAddsCategoryTeachesRailsAndTheOtherPhoneSeesIt() = runBlocking<Unit> {
-        val a = phone(tokenA)
-        val b = phone(tokenB)
-        val name = newName()
-        a.repository.refresh()
-        assertTrue(a.add(name) is ActionResult.Success)
-        val original = a.item(name)!!
-        val category = a.ready.snapshot.categories.first { it.publicId != original.categoryPublicId }
-
-        val corrected = a.repository.execute(CorrectItem(original.publicId, categoryPublicId = category.publicId))
-
-        assertTrue("$corrected", corrected is ActionResult.Success)
-        assertEquals(category.publicId, a.item(name)!!.categoryPublicId)
-        b.repository.refresh()
-        assertEquals(category.publicId, b.item(name)!!.categoryPublicId)
-        assertTrue(b.ready.snapshot.dictionaryRevision > 0)
-        assertTrue(b.ready.snapshot.catalogItems.any { it.name == name && it.categoryPublicId == category.publicId && it.learned })
-        assertTrue(a.mark(name, ItemStatus.PURCHASED) is ActionResult.Success)
-        b.repository.refresh()
-        val revived = b.add(name) as ActionResult.Success
-        assertEquals(listOf(AddOutcome.REVIVED), revived.receipt.addedItems().map { it.outcome })
-        assertEquals(category.publicId, b.item(name)!!.categoryPublicId)
     }
 
     @Test fun aAddsAndMarksAndBSeesEachStepAndMarksBack() = runBlocking<Unit> {

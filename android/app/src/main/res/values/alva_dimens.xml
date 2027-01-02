@@ -26,18 +26,6 @@
     <dimen name="alva_space_xxxl">32dp</dimen>
     <dimen name="alva_space_huge">48dp</dimen>
 
-    <!-- Icon sizes, matching the CSS icon sizes. -->
-    <dimen name="alva_icon_inline">16dp</dimen>
-    <dimen name="alva_icon_bar">20dp</dimen>
-    <dimen name="alva_icon_action">24dp</dimen>
-
-    <!-- Sizes that are not spacing steps (the touch target is 48dp on Android;
-         the PWA asks for 44 CSS px). -->
+    <!-- The touch target is 48dp on Android; the PWA asks for 44 CSS px. -->
     <dimen name="alva_size_touch">48dp</dimen>
-    <dimen name="alva_size_check">22dp</dimen>
-    <dimen name="alva_size_check_shopping">28dp</dimen>
-    <dimen name="alva_size_chip">28dp</dimen>
-
-    <!-- The widget elevation, matching the CSS floating shadow (8dp in Compose). -->
-    <dimen name="alva_elevation_float">8dp</dimen>
 </resources>

@@ -13,8 +13,8 @@ internal object WidgetDisplayCache {
     private fun file(context: Context) = AtomicFile(File(context.noBackupFilesDir, "widget_display.json"))
     @Synchronized fun clear(context: Context) { file(context).delete() }
     @Synchronized fun write(context: Context, snapshot: ServerSnapshot, session: String) {
-        val json = JSONObject().put("session", session).put("house", snapshot.householdPublicId).put("name", snapshot.householdName)
-            .put("revision", snapshot.revision).put("dictionary", snapshot.dictionaryRevision)
+        val json = JSONObject().put("session", session).put("house", snapshot.householdPublicId)
+            .put("revision", snapshot.revision)
             .put("categories", JSONArray(snapshot.categories.map { JSONObject().put("id", it.publicId).put("name", it.name).put("position", it.position) }))
             .put("items", JSONArray(snapshot.listItems.map { JSONObject().put("id", it.publicId).put("name", it.name)
                 .put("normalized", it.normalizedName).put("category", it.categoryPublicId ?: JSONObject.NULL)
@@ -32,11 +32,11 @@ internal object WidgetDisplayCache {
             val json = JSONObject(file.openRead().bufferedReader().use { it.readText() })
             require(json.getString("session") == session)
             fun objects(key: String): List<JSONObject> = json.getJSONArray(key).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-            ServerSnapshot(1, json.getLong("revision"), json.getLong("dictionary"), json.getString("house"), json.getString("name"),
-                objects("categories").map { Category(it.getString("id"), it.getString("name"), it.getInt("position")) }, emptyList(),
+            ServerSnapshot(json.getLong("revision"), json.getString("house"),
+                objects("categories").map { Category(it.getString("id"), it.getString("name"), it.getInt("position")) },
                 objects("items").map { SnapshotItem(it.getString("id"), it.getString("name"), it.getString("normalized"),
-                    if (it.isNull("category")) null else it.getString("category"), it.getInt("status"), null, null, 0, 0, it.getInt("version"), null) },
-                emptyList(), emptyList(), objects("habituals").map { SnapshotHabitual(it.getString("id"), it.getString("name"), it.getString("normalized"), 0) }, emptyList())
+                    if (it.isNull("category")) null else it.getString("category"), it.getInt("status"), null, it.getInt("version")) },
+                objects("habituals").map { SnapshotHabitual(it.getString("id"), it.getString("name"), it.getString("normalized")) })
         }
     } catch (_: Exception) { null }
 }

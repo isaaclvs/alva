@@ -47,7 +47,6 @@ class FakeAlvaServer(
     @Volatile var redirectPairingTo: String? = null
     @Volatile var malformedPairingBody: String? = null
     private val snapshotStatuses = java.util.ArrayDeque<Int>() // statuses to answer before the real one
-    var snapshotRevision = 840
 
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
@@ -144,7 +143,7 @@ class FakeAlvaServer(
         snapshotStatuses.poll()?.let { status -> return json(status, """{"error":"internal_error"}""") }
         val document = JSONObject()
             .put("schema_version", 1)
-            .put("revision", snapshotRevision)
+            .put("revision", 840)
             .put("dictionary_revision", 12)
             .put("household", JSONObject().put("public_id", householdPublicId).put("name", "Casa"))
         return json(200, document.toString())
