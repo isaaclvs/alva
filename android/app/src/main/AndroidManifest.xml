@@ -24,6 +24,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The pages vibrate when an item is marked while shopping; a web view ignores them without this. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
 
 
