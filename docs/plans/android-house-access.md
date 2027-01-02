@@ -1,34 +1,23 @@
-# Acesso à casa no Android nativo — issue #44
+# Acesso à casa no Android
 
-Status: **implementado na variante debug**; a release (TWA) não inclui este
-módulo até a transição. Acompanhamento: [#33](https://github.com/isaaclvs/alva/issues/33).
-Regras de autenticação do servidor em
-[android-sync-contract-v1.md](android-sync-contract-v1.md#autenticação-e-autorização);
-este documento descreve o lado do aparelho.
-
-## Onde está o código
-
-`android/app/src/debug/java/net/ts/taild80ca0/atlas/twa/access/`. Sem dependência
-nova no app (Keystore, `HttpURLConnection`, Room e Compose já estavam em debug);
-`mockwebserver` entra só nos testes. A tarefa `verifyAccessPolicy` (parte de
-`verifyVariants`) garante que a política de backup e a regra de rede abaixo só
-existem na debug. Ao migrar a entrada padrão, o código e as regras sobem para
-`src/main`.
+Como o app guarda a senha da casa em forma de credencial e a usa sem pedi-la de
+novo. Regras do servidor:
+[contrato da API v1](android-sync-contract-v1.md#autenticação-e-autorização).
+Código no pacote `access`, igual na debug e na release; `verifyVariants` confere as
+regras de backup e de rede nas duas.
 
 ## Fluxo
 
-| Momento | O que acontece | Rede | Senha |
-| --- | --- | --- | --- |
-| Primeira configuração | `POST /api/v1/devices` com a senha → credencial `sync`; `GET /api/v1/snapshot` só para ler `household.public_id`; vínculo da casa; credencial guardada | sim | digitada uma vez, nunca guardada |
-| Abrir o app depois | lê o cofre local e abre | **não** | não |
-| Token recusado (revogado, senha rotacionada) | o aparelho passa a `NeedsReconnect`; banco e fila intactos | — | — |
-| Reconexão | mesmo `POST` com a senha **e** `previous_token` = segredo antigo; mesma casa | sim | digitada de novo |
+| Momento | O que acontece | Senha |
+| --- | --- | --- |
+| Primeira configuração | `POST /api/v1/devices` com a senha → credencial `sync`; `GET /api/v1/snapshot` para ler `household.public_id`; vínculo da casa; credencial guardada | digitada uma vez, nunca guardada |
+| Abrir o app depois | lê o cofre e [abre as páginas](android-hybrid-shell.md) | não |
+| Credencial recusada (revogada, senha trocada) | o aparelho passa a `NeedsReconnect` | — |
+| Reconexão | mesmo `POST`, com a senha **e** `previous_token` = segredo antigo; só a mesma casa | digitada de novo |
 
-`HouseAccess` serializa as chamadas (dois toques não pareiam duas vezes) e expõe
-`credentialForSync()` para o futuro remetente (#45); quando o servidor responder
-401/403 a um comando, o remetente chama `reportUnauthorized(credential)`. Só a
-credencial **em uso** é marcada: a resposta atrasada de uma credencial antiga não
-derruba a nova.
+`HouseAccess` serializa as chamadas (dois toques não pareiam duas vezes). Quem
+recebe 401/403 chama `reportUnauthorized(credential)`, e só a credencial **em uso** é
+marcada: a resposta atrasada de uma antiga não derruba a nova.
 
 ## Credencial: Keystore, sem backup, sem senha
 
@@ -48,35 +37,18 @@ derruba a nova.
   segredo, código HTTP ou detalhe interno.
 - O registro guarda `active`, `pending` e `needs_reconnect` (abaixo).
 
-### Política de backup (somente debug)
+### Backup
 
-| Dado | Backup / transferência |
-| --- | --- |
-| Cofre (`no_backup/`) | **excluído** (`dataExtractionRules` nas duas seções e `fullBackupContent`) |
-| Preferências cifradas do widget (`alva_quick_add.xml` e o keyset do `EncryptedSharedPreferences`) | **excluídas** na debug (texto cifrado sem a chave do Keystore é inútil) |
-| Banco Room (lista e fila) | **mantido**: é a única cópia de ações que nunca saíram do aparelho |
+O cofre (`no_backup/`) e as preferências cifradas do widget da 1.x ficam fora do
+backup e da transferência entre aparelhos. Uma restauração abre pedindo a senha:
+mesmo que o arquivo do cofre viesse junto, ele não decifra sem a chave do Keystore
+daquele aparelho e lê como `Lost`.
 
-Uma restauração traz o banco sem credencial: o app abre em "Reconectar à casa",
-só aceita a mesma casa e preserva a fila. Mesmo que um arquivo do cofre fosse
-restaurado, ele não decifra sem a chave do Keystore daquele aparelho e lê como
-`Lost`. `allowBackup` continua `true` (é o que permite restaurar o banco).
+## Vínculo com a casa
 
-**Release:** a política **não** foi alterada — a release é o TWA e o widget atual
-(`alva_quick_add`, token `add_only`) continua com as regras padrão. Um arquivo
-restaurado sem chave já falha com segurança (o widget pede nova conexão), mas
-excluí-lo do backup na release fica para a transição.
-
-## Casa: `sync_state.household_public_id`
-
-- O vínculo usa a coluna existente, sem migração Room. `RoomHouseholdBinding.bind`
-  é *compare-and-set* numa transação: grava se vazio, aceita a mesma casa, **recusa
-  outra** sem alterar nada (nem lista, nem fila, nem a linha).
-- `confirmed_revision` **não é tocado**: fica como estava (0 se a linha é nova). Ele
-  afirma que a lista inteira foi reconciliada, e identificar a casa não prova isso.
-  Só a reconciliação (#45) o move. O snapshot lido para identificar não é aplicado.
-- Se o servidor é de outra casa, a credencial recém-emitida é descartada (a que o
-  aparelho já tinha é mantida) e a UI diz que nada foi misturado nem apagado.
-  O servidor continua com um aparelho órfão: não há endpoint para o cliente revogar.
+`DeviceHouseholdBinding` guarda o `public_id` da primeira casa e recusa outra, sem
+alterar nada. Se o servidor é de outra casa, a credencial recém-emitida é
+descartada e a anterior é mantida.
 
 ## Reautorização sem perder a identidade
 
@@ -96,9 +68,7 @@ anterior como `previous_token`. Por isso:
    o cliente **não** cai em silêncio para uma identidade nova.
 
 Limite assumido (igual ao contrato): se o Keystore foi apagado e o segredo antigo se
-perdeu (`Lost`), só é possível uma linhagem nova. Comandos antigos da fila podem
-responder `idempotency_conflict`; cabe ao envio/reconciliação (#45) sincronizar,
-ver o que foi aplicado e reemitir o que faltar com UUIDs novos.
+perdeu (`Lost`), só é possível uma linhagem nova.
 
 ## Rede
 
@@ -112,50 +82,10 @@ testes falam com o servidor de teste. O endereço vem de `BuildConfig.SERVER_URL
 (padrão `https://atlas.taild80ca0.ts.net`; `-PalvaServerUrl=http://127.0.0.1:3000`
 para um Rails local).
 
-O snapshot é lido inteiro só para extrair o id da casa (limite de 32 MB, acima do
-ponto em que o contrato já manda reavaliar a v1); a leitura incremental fica para
-quando o envio (#45) o precisar.
-
-## Interface (debug)
-
-Uma tela mínima em `MainActivity`: "Conectar à casa" com o campo da senha (uma vez);
-"Reconectar à casa" quando o acesso foi recusado, com o aviso de que o que foi
-adicionado no aparelho foi mantido; e, conectado, "Conectado à casa" com
-"Verificar conexão". Textos em português, sem código HTTP, nome de campo ou
-exceção. As telas da lista são da #43.
-
 ## Testes
 
-- Cenários compartilhados (`sharedTest/.../HouseAccessScenarios`), executados **duas
-  vezes** contra um servidor HTTP real em loopback (`FakeAlvaServer`, MockWebServer
-  seguindo o contrato e os testes Rails): na JVM com armazenamento em memória e no
-  emulador com o Keystore e o Room reais. Cobrem: primeira configuração, abertura
-  local sem rede, senha errada/sem senha/limite/servidor/sem rede/resposta
-  malformada/redirecionamento, revogação, rotação, resposta perdida,
-  identificação interrompida, `previous_token` desconhecido, outra casa, concorrência,
-  armazenamento que falha ou ilegível e mensagens sem detalhe interno.
-- Instrumentados (`connectedDebugAndroidTest`): cofre no Keystore real (chave não
-  exportável, texto cifrado, IV novo, arquivo adulterado/truncado/sem chave,
-  escrita que falha), varredura de **todos** os arquivos do app procurando a senha e
-  o token, `RoomHouseholdBinding` (revisão preservada, outra casa recusada, corrida),
-  revogação→reconexão com fila real preservada, restauração do banco sem credencial,
-  política de backup e rede lida do manifesto **instalado**, e a tela no aparelho
-  (primeira abertura pede a senha, abertura seguinte não, revogado reconecta).
-- Validação manual em 10/11/2026 (emulador API 36, Rails de desenvolvimento real em
-  `127.0.0.1:3010` via `adb reverse`, APK debug com `-PalvaServerUrl`; não roda em CI):
-  senha errada → mensagem; configuração com a senha real; app reaberto **com o
-  servidor parado** abre direto; revogação no servidor → "Verificar conexão" oferece
-  reconectar (e continua oferecendo após reiniciar o app); reconexão cria um
-  aparelho novo na **mesma linhagem** (`lineage_id`); nem a senha nem o token
-  aparecem nos arquivos do app, e o `development.log` do Rails mostra
-  `password`/`previous_token` como `[FILTERED]`.
-- Backup real com `adb backup`/`adb restore` (app debuggable): o backup traz o banco
-  Room e **não** traz `no_backup/alva-access.bin`; após `uninstall` + `restore` o app
-  abre em "Reconectar à casa" (banco restaurado, credencial ausente). Observação
-  honesta: `no_backup/` já é excluído por padrão pelo Android; as regras explícitas
-  documentam e travam a intenção (e cobrem as preferências cifradas do widget, que
-  não existiam nesse teste). O `bmgr` com o `LocalTransport` do emulador falhou ao
-  restaurar (`PM agent has no metadata`), então não foi usado como evidência.
-- Não coberto: restauração por Auto Backup na nuvem / transferência entre aparelhos
-  reais (#59) e o endpoint de comandos (#39/#45): quando existir, o caso "token
-  recusado durante o envio" passa por `reportUnauthorized`.
+- Cenários compartilhados (`HouseAccessScenarios`), executados contra um servidor
+  HTTP em loopback (`FakeAlvaServer`) na JVM, com armazenamento em memória, e no
+  emulador, com o Keystore real.
+- Instrumentados: cofre no Keystore, varredura dos arquivos do app atrás da senha e
+  do token, e as regras de backup e rede do manifesto instalado.

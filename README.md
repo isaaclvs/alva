@@ -56,8 +56,8 @@ sugestões e a tela **Compras**, de onde uma compra inteira volta para a lista c
 - **Servidor e PWA:** Ruby on Rails, SQLite, Hotwire (Turbo e Stimulus),
   ActionCable e Tailwind CSS. Os testes usam Minitest e Capybara com navegador
   headless.
-- **App Android:** Kotlin e Jetpack Compose, em [`android/`](android), como
-  cliente online da API v1 do servidor.
+- **App Android:** as mesmas páginas numa casca Hotwire Native, com widgets e
+  painel rápido em Kotlin, em [`android/`](android).
 
 ## Desenvolvimento local
 

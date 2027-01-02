@@ -1,4 +1,4 @@
-# Widgets do Alva nativo online
+# Widgets do Alva
 
 Desenho aprovado em 12/11/2026: três widgets independentes no seletor do
 Android. O usuário pode instalar mais de uma instância, combinando os usos.
@@ -47,8 +47,7 @@ do servidor. Remover um habitual não o substitui automaticamente por outro.
   garantia de tempo real com o app fechado.
 - Última leitura eventualmente mantida serve apenas à apresentação, com
   indicação de desatualização. Perda de acesso oculta dados da casa.
-- Reutilizar `OnlineRepository` e as ações existentes, sem Room ou WorkManager
-  na release e sem ampliar o offline pausado.
+- Reutilizar `OnlineRepository` e as ações existentes, sem fila local.
 
 As dimensões são referências de grade; o tamanho efetivo depende do launcher,
 do espaço disponível e da escala de fonte.

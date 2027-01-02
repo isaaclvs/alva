@@ -1,7 +1,7 @@
 # Histórico de compras (somente leitura)
 
 Implementado na **#159**. Decisão do dono em 18/11/2026: o item saiu de fora de
-escopo e entrou na PWA e no app nativo.
+escopo e entrou na PWA. O app mostra essa mesma página.
 
 ## O que já existia
 
@@ -12,8 +12,7 @@ lista viva do histórico. Só faltava a visualização.
 
 ## A leitura (`ShoppingHistory`)
 
-`app/services/shopping_history.rb` é a única leitura do histórico. Ela serve a
-PWA e a API, então as duas mostram a mesma ordem e o mesmo conteúdo.
+`app/services/shopping_history.rb` é a única leitura do histórico.
 
 - **Uma página por mês.** O mês de uma viagem é o mês do `finished_at` no
   relógio da casa (America/Sao_Paulo), não em UTC: uma compra feita às 22:30 do
@@ -46,55 +45,8 @@ PWA e a API, então as duas mostram a mesma ordem e o mesmo conteúdo.
 - Alvos de toque da tela nova têm pelo menos 44 CSS px (cabeçalho, navegação de
   meses, resumo de cada viagem e o botão de repetir).
 
-## API (`GET /api/v1/history`)
-
-Aditiva na v1: um cliente antigo nunca a chama, e ela não grava nada (a revisão
-da casa não se move). Credencial `sync` no `Authorization`, como o snapshot; a
-casa vem só da credencial. `?month=YYYY-MM` escolhe a página; sem o parâmetro, ou
-com um mês sem viagem, vem a mais recente.
-
-```json
-{
-  "month": "2026-11",
-  "months": [ { "key": "2026-11", "trip_count": 2 } ],
-  "older_month": "2026-10",
-  "newer_month": null,
-  "trips": [
-    { "public_id": "…", "finished_at": "2026-11-12T21:30:00.000000Z", "items_count": 2,
-      "items": [ { "public_id": "…", "name": "Banana", "category_public_id": "…" } ] }
-  ]
-}
-```
-
-- `items` já vem na ordem de exibição (posição da categoria, depois nome sem
-  acento). `category_public_id` é `null` para item sem categoria.
-- `items_count` é o tamanho da lista; um corpo em que ele não bate com `items` é
-  rejeitado pelo cliente (não é o documento do servidor).
-- Sem histórico: `month` e os dois vizinhos `null`, `months` e `trips` vazios.
-- Erros: `401 unauthorized` e `403 forbidden_scope`, como o snapshot; sem sufixo
-  de formato e só `GET`.
-
-## Android
-
-- `HistoryTransport` / `HttpHistoryTransport` leem a página; `HistoryParser` é
-  estrito (corpo que não é o documento é rejeitado inteiro) e ignora campos
-  extras, como o resto da v1.
-- `OnlineRepository.history(month)` é separado de `state`: falha de histórico
-  nunca tira a lista da tela.
-- `OnlineRepository.readdHistory(trip)` repete a compra com o comando
-  `add_items` que já existia, em lotes de `AddItems.MAX_NAMES` (30). Não há
-  comando novo, então o APK 2.0.4 continua funcionando contra o mesmo servidor.
-- `HistoryScreen` (menu ⋯ → "Compras") usa o tema, os ícones de categoria e o
-  resumo de adicionar da PWA. O resumo de "Adicionar tudo de novo" aparece na
-  linha de feedback do Adicionar, como o de um add feito pelo campo.
-- As datas usam o relógio do aparelho (`HistoryDate`), que é o da casa.
-
 ## Testes
 
-- Rails: `test/models/shopping_history_test.rb`,
-  `test/controllers/shopping_history_controller_test.rb`,
-  `test/integration/sync_history_test.rb` e
-  `test/system/shopping_history_test.rb`.
-- Android: `HistoryParserTest`, `HistoryActionsTest`,
-  `HttpHistoryTransportTest`, `HistoryDisplayTest` (JVM) e
-  `HistoryScreenTest` (instrumentado).
+`test/models/shopping_history_test.rb`,
+`test/controllers/shopping_history_controller_test.rb` e
+`test/system/shopping_history_test.rb`.

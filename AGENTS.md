@@ -8,64 +8,42 @@ App Android de lista de compras compartilhada, para uso doméstico (2 usuários)
 Foco absoluto: adicionar um item que acabou em casa precisa ter **fricção zero**.
 Quando chega o dia de ir ao mercado, a lista já está organizada por categoria.
 
-Rastreamento de trabalho: o **Linear** (workspace **Alva**, time **ALV**,
-https://linear.app/alva-isaac/team/ALV/all) fica como **histórico** do MVP/PWA;
-referências SHO/ALV neste documento são decisões daquele período. O trabalho
-atual é acompanhado no **GitHub**; não duplicar a mesma task nos dois lugares. A
-migração para o app nativo online (#92) está concluída, e o offline
-([#33](https://github.com/isaaclvs/alva/issues/33)) está pausado. Antes de
-implementar, identifique se a mudança é no servidor/PWA, no app Android ou nos
+Rastreamento de trabalho: o **GitHub**. O **Linear** (workspace **Alva**, time
+**ALV**, https://linear.app/alva-isaac/team/ALV/all) fica como **histórico** do
+MVP/PWA; referências SHO/ALV neste documento são decisões daquele período. Antes de
+implementar, identifique se a mudança é no servidor/páginas, no app Android ou nos
 dois, e leia o documento correspondente.
 
-## Produto atual e destino nativo
+## Produto atual
 
-O que está **em uso hoje** e não pode quebrar: o **app Android nativo online**,
-em Kotlin/Compose, com widget e atalhos, e a **PWA** instalável, que continua
-disponível no mesmo endereço para quem não usa o APK. Os dois usam o mesmo
-servidor Rails, sem modo offline.
+O que está **em uso** e não pode quebrar: o **app Android híbrido** nos dois
+celulares e a **PWA** instalável, no mesmo endereço, para quem não usa o APK. Os
+dois usam o mesmo servidor Rails, sem modo offline.
 
-**Em migração para o app híbrido** (`docs/adr/0002-android-hibrido-com-hotwire-native.md`,
-decidido em 01/01/2027): as páginas do Rails substituem as telas Compose, numa casca
-Hotwire Native; widgets, painel rápido e pareamento continuam em Kotlin. **Mudança de
-interface é feita só na web**, mesmo onde este documento descreve um par no Android.
-As telas Compose só recebem correção do que impede o uso. O que os widgets, o painel
-rápido e o pareamento usam (cores, ícones, textos) continua igual nos dois lados, e os
-testes que comparam web e Android continuam valendo até as telas saírem. O código do debug e
-do release abre a casca (`docs/plans/android-hybrid-shell.md`), publicada na 3.0.0.
+O app abre as páginas do Rails numa casca Hotwire Native; widgets, painel rápido,
+pareamento e cofre da credencial são em Kotlin
+(`docs/adr/0002-android-hibrido-com-hotwire-native.md`). **Mudança de interface é
+feita só na web.** O que os widgets, o painel rápido e a tela de senha usam (cores,
+ícones, textos) continua igual nos dois lados, e testes comparam os dois.
 
-O app publicado tem paridade com a PWA (mesmas funcionalidades, temas, cores e
-fontes). O servidor é a fonte da verdade, sem fila local; o cliente usa a API v1.
-A versão publicada em `/downloads` é a 3.0.0 (código 15). Em 19/11/2026 o usuário
-aprovou o app nos dois celulares (#111), que passaram a usar só ele, e a #92 foi
-concluída. Ele instala por cima do antigo APK TWA 1.x, com o mesmo identificador e
-a mesma chave; os APKs TWA ficam em `/downloads` só como histórico. Build,
-assinatura e publicação: `docs/deployment/android-apk.md`.
+A versão publicada em `/downloads` é a 3.0.0 (código 15). O identificador, a chave de
+assinatura e os nomes dos componentes de widget e do ícone não podem mudar: é o que
+mantém a atualização por cima e os widgets na tela inicial. Build, assinatura e
+publicação: `docs/deployment/android-apk.md`.
 
-O **offline está pausado** (#33 e filhas, rótulo `pausado`): app nativo com
-Room e fila local, sincronizando com o Rails/SQLite. Kotlin e o desenho cliente
-novo/servidor existente foram aprovados em 10/11/2026; a sincronização da #45
-já está integrada na variante debug. O código fica no repositório, desligado da
-interface, e não deve ser ampliado sem o usuário retomar o offline. Os
-documentos abaixo continuam válidos para quando ele voltar.
+O **offline** (#33) foi pausado e o código dele saiu em 01/01/2027. Está na tag
+`android-offline-pausado`, com os planos; não retomar sem o usuário pedir.
 
-- Plano da paridade online: `docs/plans/android-online-parity.md`
-- Cliente online no Android (`OnlineRepository`, ações, como estender): `docs/plans/android-online-client.md`
+- Casca do app (abrir, sessão, sair, PDF, atalhos): `docs/plans/android-hybrid-shell.md`
+- Acesso à casa (senha uma vez, Keystore, backup, reconexão): `docs/plans/android-house-access.md`
+- Cliente da API (`OnlineRepository`, ações, como estender): `docs/plans/android-online-client.md`
+- Envio de comandos: `docs/plans/android-command-transport.md`
+- Widgets: `docs/plans/android-widgets.md`
+- Contrato da API v1: `docs/plans/android-sync-contract-v1.md`
+- Histórico de compras: `docs/plans/shopping-history.md`
 
-- Decisão do offline e consequências: `docs/adr/0001-android-offline-com-rails.md`
-- Plano e regras propostas: `docs/plans/android-offline.md`
-- Contrato de sincronização v1: `docs/plans/android-sync-contract-v1.md`
-- Inventário de paridade: `docs/plans/android-parity-inventory.md`
-- Persistência Android (Room, fila e migrações): `docs/plans/android-local-persistence.md`
-- Acesso à casa no Android (senha uma vez, Keystore, backup, reconexão): `docs/plans/android-house-access.md`
-- Envio de comandos no Android (uma tentativa, recibos, teste contra Rails real): `docs/plans/android-command-transport.md`
-- Ciclo de sincronização no Android (snapshot, fila ordenada, abrir/retomar, dois aparelhos, limites): `docs/plans/android-sync-cycle.md`
-- Histórico de compras (leitura por mês, "Adicionar tudo de novo", API e tela nativa): `docs/plans/shopping-history.md`
-
-Fluxo de entrega: branch curta criada da `main` atualizada e PR
-sempre para `main`, sem `staging`/`develop`/branch longa; commits
-pequenos e coerentes; uma entrega revisável por PR; dependência integrada à
-`main` antes do trabalho dependente, sem empilhar PRs entre feature branches;
-`Refs #issue` nos PRs intermediários e `Closes` só na conclusão da issue.
+Fluxo de entrega: commits pequenos e coerentes na `main`. **Não abra PR sem o
+usuário pedir**; envio para a `main` e deploy também dependem do ok dele.
 
 ## Stack
 
@@ -74,11 +52,9 @@ pequenos e coerentes; uma entrega revisável por PR; dependência integrada à
 - Turbo/Hotwire (Turbo Streams + ActionCable) para atualização em tempo real
 - Tailwind CSS
 - PWA (manifest + service worker mínimo, via `rails/pwa`) — instalável direto do
-  browser ("adicionar à tela inicial"). Decisão tomada na SHO-1 (histórico)
-  depois de avaliar Ruby Native (SaaS pago) e Hotwire Native (exige toolchain
-  Android/Kotlin).
-- App Android nativo em Kotlin + Jetpack Compose (`android/`), cliente online da
-  API v1, com widget e atalhos (ver "Produto atual e destino nativo")
+  browser ("adicionar à tela inicial")
+- App Android em Kotlin (`android/`): Hotwire Native para as páginas; widgets e
+  painel rápido pela API v1 (ver "Produto atual")
 - Minitest + Capybara para testes (padrão Rails)
 
 ## Decisões de produto já fechadas (não reabrir sem confirmar com o usuário)
@@ -89,8 +65,7 @@ pequenos e coerentes; uma entrega revisável por PR; dependência integrada à
   `docs/deployment/tailscale-funnel.md`. Decisão autorizada pelo usuário ao
   preparar o acesso sem VPN.
 - **Sem modo offline (produto atual).** Uso majoritariamente em casa via wifi.
-  Vale para a PWA e para o app nativo; o offline está pausado (ver "Produto
-  atual e destino nativo").
+  Vale para a PWA e para o app.
 - **Sem quantidade nos itens.** Só o nome (ex.: "Leite", não "2x Leite").
 - **Lista contínua.** Item comprado fica riscado mas visível, não vai para tela
   separada, e os itens pendentes sempre continuam na lista. O usuário pode
@@ -127,7 +102,7 @@ pequenos e coerentes; uma entrega revisável por PR; dependência integrada à
   celular, deslizar a linha para a esquerda também remove (`swipe_controller.js`,
   só toque e nunca em compras). Os dois passam pelo mesmo desfazer.
 - **Deploy self-hosted**, não é para publicar na Play Store agora — distribuição
-  é pelo APK nativo em `/downloads` e pela PWA (acesso remoto via Tailscale).
+  é pelo APK em `/downloads` e pela PWA (acesso remoto via Tailscale).
 - Modelagem já prevê `Household` (mesmo com 1 registro fixo hoje) para não
   exigir retrabalho se o app virar produto multi-usuário no futuro.
 
@@ -212,7 +187,7 @@ o texto digitado (PWA e Android, com o aviso "Cada nome pode ter até 100
 caracteres") e `Household#add_item_names` corta o que vem dos habituais e do
 histórico, para o mesmo nome cair na mesma linha dos dois lados. O comando
 `add_items` do sync **recusa** `invalid_name` / `reason: "too_long"` em vez de
-cortar, e `correct_item` faz o mesmo, então `ListItem#validates :name,
+cortar, então `ListItem#validates :name,
 length: { maximum: 100 }` (só quando o nome chega agora: um item salvo antes do
 limite continua marcável, categorizável e arquivável) é a última barreira do
 ledger.
@@ -226,9 +201,9 @@ Os atalhos são atualizados junto com a lista em `list_items/_refresh`. Cadênci
 intervalos entre dias de compra (um dia por viagem, no relógio da casa); quando
 `hoje − último dia > mediana` ele vem **primeiro** na lista e leva o rótulo
 "costuma acabar a cada ~N dias" com um "Agora não" que o esconde por 3 dias no
-aparelho. Atalho, rótulo e "Agora não" ficam na mesma linha, nos dois clientes, para
-cinco sugestões vencidas não empurrarem o campo para fora da tela (`buy_again_controller.js` no localStorage, `DevicePreferencesStore` no
-Android; nunca broadcast, nunca o servidor). O snapshot entrega `cadence_days` e
+aparelho. Atalho, rótulo e "Agora não" ficam na mesma linha, para cinco sugestões
+vencidas não empurrarem o campo para fora da tela (`buy_again_controller.js`, no
+localStorage; nunca broadcast, nunca o servidor). O snapshot entrega `cadence_days` e
 `due` de forma aditiva.
 
 **Itens em "Outros" ao adicionar vários:** quando o campo de Adicionar recebe 2+
@@ -238,7 +213,6 @@ contagem: "5 itens adicionados · coisa estranha ficou em Outros", "… · a e b
 ficaram em Outros" ou, de 3 em diante, "… · 3 ficaram em Outros"
 (`ListItemsHelper#add_items_notice` com `point_out_fallback`). Adição de um só
 item, histórico, habituais, widget e painel rápido não dizem nada sobre "Outros".
-Vale igual no Android.
 
 **Habituais:** `HabitualItem` guarda nomes escolhidos explicitamente por casa,
 com unicidade por `household_id` + `normalized_name`. Não é o dicionário nem o
@@ -249,7 +223,7 @@ da lista ou histórico. O refresh também atualiza `#habitual_items_list`; o
 formulário, o painel aberto e as seleções sobreviventes são preservados.
 A ação de destaque segue as caixas do aparelho: sem nada marcado é "Adicionar
 todos"; com N marcados passa a "Adicionar 1 selecionado"/"Adicionar N
-selecionados" (`habitual_selection_controller.js`; mesma regra no Android). Enviar
+selecionados" (`habitual_selection_controller.js`). Enviar
 sem marcar responde "Marque pelo menos um item."; marcados que já saíram da casa,
 "Os itens marcados não estão mais nos habituais."
 
@@ -261,8 +235,7 @@ compras: cabeçalho com busca visível e menu ⋯, resumo pendentes/comprados,
 Iniciar compras, categorias, edição, desfazer e Compra feita). O menu ⋯
 (`list_items/_menu`) reúne tema, cor, PDF (só na Lista), Compras e Sair. A navegação inferior ("Adicionar" e "Lista" com `#list_counter` de
 pendentes) troca de tela no cliente (`screen_controller.js`), sem request. No
-celular ela é a mesma cápsula flutuante do Android (`FloatingNavigation`,
-variante A): 16px das laterais, 8px acima da área segura, raio `--radius-capsule`
+celular ela é uma cápsula flutuante: 16px das laterais, 8px acima da área segura, raio `--radius-capsule`
 sobre `--color-surface` com a hairline de `--color-line`, `--shadow-float` e a
 aba atual numa pílula `--radius-pill` sobre `--color-accent-soft`; não há barra
 de borda a borda nem `backdrop-blur`. O que o conteúdo e o `#toast` deixam livre
@@ -284,10 +257,9 @@ em "Outros" tem o seletor destacado. Cada linha que o último add **criou** tem 
 "×" que remove pelo mesmo `DELETE list_items/:id` da Lista (`from=recent`): a
 linha sai daqui e o `#toast` de quem agiu oferece "Desfazer", que a reinsere
 (`POST /list_items/restore` com `from=recent`). Um nome **revivido** fica sem o
-"×": é um comprado que voltou, e removê-lo apagaria histórico em vez do add. No
-Android vale o mesmo (`AddScreenState#remove`, `RemoveItem`/`UndoRemove`, toast
-do host) e o painel rápido confirma com a categoria ("Leite adicionado em
-Laticínios") e oferece Desfazer por 3 s só para um nome criado. Na PWA a linha
+"×": é um comprado que voltou, e removê-lo apagaria histórico em vez do add. O
+painel rápido do app confirma com a categoria ("Leite adicionado em
+Laticínios") e oferece Desfazer por 3 s só para um nome criado. A linha
 acompanha a lista viva (`recent_adds_controller.js`): some quando o item é
 arquivado ou removido, inclusive por outro aparelho, e volta se isso for
 desfeito. Um "×" que ainda assim chegue tarde responde "Este item não está mais
@@ -322,15 +294,7 @@ Com o `#toast` na tela a lista deixa espaço sob a última linha
 (`--toast-clearance`), então nada que recebe foco com Tab fica atrás do
 "Desfazer".
 
-**O lugar na lista (Android):** a rolagem da Lista fica no host
-(`ShoppingScreens`), então ir para Adicionar ou para o histórico e voltar não a
-devolve ao topo; no modo compras, em janela baixa (menos de 360dp vezes a escala
-da fonte: teclado aberto, celular deitado, fonte grande) o cabeçalho vira o
-primeiro item da lista e só o rodapé fica fixo, com no máximo metade da altura
-(rola por dentro), sem tirar a busca do lugar; o toast de desfazer também
-reserva espaço sob a última linha.
-
-**Menu ⋯ e foco (PWA):** o menu fecha com Escape (o foco volta ao botão), ao sair
+**Menu ⋯ e foco:** o menu fecha com Escape (o foco volta ao botão), ao sair
 dele com Tab e com um toque fora, que só fecha e nunca marca o item de trás
 (`menu_controller.js`). O anel de foco é um só, na camada `base` de
 `application.css`; não repetir `focus-visible:outline-*` nas views.
@@ -367,15 +331,15 @@ aparelho suporta. Iniciar e sair só mudam a tela: nada é alterado nos itens ne
 finalizado. Compra feita mantém o modo. `screen#show` ignora trocas de tela
 enquanto o modo está ativo.
 
-**Comprados fora do caminho em compras:** como no Android (#143), o modo abre
+**Comprados fora do caminho em compras:** o modo abre
 mostrando só os pendentes. Com comprados na lista, o rodapé fixo é uma linha com
-"Mostrar comprados (N)", que alterna com "Ocultar comprados" na PWA, e "Compra
+"Mostrar comprados (N)", que alterna com "Ocultar comprados", e "Compra
 feita". Essa escolha e a busca aberta são atributos de `#list_screen`
 (`data-bought-shown`, `data-search-open`), fora dos fragments, então broadcasts não
 as perdem. Uma seção toda comprada mantém o título com "tudo pego" enquanto
 faltar algo em outra.
 
-**Fim da compra (PWA e Android):** em compras e sem texto na busca aparece uma só
+**Fim da compra:** em compras e sem texto na busca aparece uma só
 mensagem. Sem pendentes, com comprados escondidos ainda por finalizar: "Tudo pego.
 Toque em Compra feita para fechar." Lista esvaziada durante o modo: "Tudo
 comprado. A lista está limpa.", com o botão "Sair das compras"; o modo continua
@@ -387,8 +351,7 @@ a lista já vazia mantém o texto neutro.
 resposta (`mutation_controller.js`). O botão da linha (`_row`) troca de
 `aria-pressed` na hora, a linha ganha `data-mutation-in-flight` e `aria-busy` e
 fica a 60% de opacidade, e o `#mutation_progress` do layout anuncia "Marcado,
-enviando" ou "Desmarcado, enviando" — as mesmas palavras do `pendingStatus` do
-Android (`ui/ListScreen.kt`); a região fica fora da linha porque `aria-busy`
+enviando" ou "Desmarcado, enviando"; a região fica fora da linha porque `aria-busy`
 esconde as regiões vivas de dentro dela. Quem decide a aparência é o
 `aria-pressed` no CSS, então o desenho confirmado continua sendo o do servidor.
 Se a resposta falhar, o estado otimista é revertido antes do aviso. Um segundo
@@ -445,28 +408,21 @@ a resposta direta ao toque: check, riscado, opacidade do "enviando"), `--duratio
 `--duration-slow` (300ms, o movimento medido: barra de progresso das compras) e
 `--duration-switch` (150ms, "Só pendentes"); easings `--ease-standard`
 (`cubic-bezier(.2, 0, 0, 1)`, decelera) e `--ease-exit` (`(.4, 0, 1, 1)`, acelera
-na saída). No Android os mesmos números estão em `AlvaMotion`
-(`ui/theme/AlvaMotion.kt`, também via `AlvaTheme.motion`): `spec(enabled, …)` e
-`springSpec(enabled, …)` devolvem `snap()` quando `ANIMATOR_DURATION_SCALE` é 0,
-e as linhas da `LazyColumn` usam `animateItem` só com as specs quando o aparelho
-anima — é assim que o teste de Compose não espera animação. Na PWA todo
+na saída). Todo
 `transition`/`animation` novo entra também no bloco `prefers-reduced-motion` do
-fim de `application.css`. `MotionTokensTest` (Rails) e `PwaThemeParityTest`
-(Android) cobram as duas coisas: duração tokenizada, easing tokenizado e o
-desligamento nos dois lados.
+fim de `application.css`. `MotionTokensTest` cobra duração e easing tokenizados e
+o desligamento.
 
 **Compra feita, os textos:** na Lista, a ajuda do botão é "Guarda N itens no
 histórico para sugerir depois; pendentes continuam na lista." (ou "Guarda 1
-item…") e o toast, "Compra guardada no histórico", com Desfazer. Iguais no Android.
+item…") e o toast, "Compra guardada no histórico", com Desfazer.
 
 **Desfazer:** remover um item e "Compra feita" não pedem confirmação; em vez
 disso a resposta HTTP (nunca o broadcast, então só o aparelho que agiu) preenche
 o `#toast` por ~5 s com "Desfazer" (o tempo para enquanto o mouse está sobre ele
 ou o teclado está nele; se o teclado está no "Desfazer" quando o toast sai, o
 foco vai para o que voltou: a linha restaurada, "Compra feita" ou o campo de
-adicionar, via `data-toast-focus-value`; no Android o toast e os avisos de falha
-e de adicionar ficam o tempo que o sistema de acessibilidade recomenda, quando é
-maior que o padrão). Remoção: o toast leva um `ListItemSnapshot` assinado
+adicionar, via `data-toast-focus-value`). Remoção: o toast leva um `ListItemSnapshot` assinado
 (`message_verifier(:undo)`, expira em 1 minuto) que `POST /list_items/restore`
 reinsere com os atributos originais (`Household#restore_item`, ignora se já há
 um pendente com o mesmo nome). Compra: `DELETE /shopping_trips/:id`
@@ -495,7 +451,7 @@ acoplar o dicionário à lista viva.
   chave como estão (🍎 e 🥑 são itens diferentes). Mudou a regra da chave? As
   gravadas (`normalized_name`) precisam de migração, como em `RekeyItemNames`.
   No Android há um par Kotlin
-  (`android/.../data/matching`, usado por telas e widget); os dois lados são
+  (`android/.../data/matching`, usado pelo painel rápido e pelos widgets); os dois lados são
   verificados pelos mesmos exemplos em `test/fixtures/files/matching_corpus.json`.
   Mudou `TextNormalizer`, `ItemCategorizer`, `ItemNameSplitter` ou a regra de
   adicionar (`Household#add_one_item`)? Atualize o corpus e rode as duas suítes.
@@ -516,7 +472,7 @@ acoplar o dicionário à lista viva.
   da task (GitHub para o trabalho atual, Linear para o histórico) para escolher a cobertura.
 - **Escolha pelo impacto:** Rails → testes dos models/services/controllers afetados;
   UI web → testes de sistema do fluxo alterado; Android → testes JVM das regras
-  alteradas e testes instrumentados quando depender de Compose, Room, Keystore ou
+  alteradas e testes instrumentados quando depender da casca, Keystore ou
   APIs Android. Mudança só no Android não exige suítes Rails locais, e vice-versa.
 - **Integrações críticas:** sync/contrato/transporte → cenário pertinente contra
   Rails real; persistência/schema → testes de migração e preservação de dados;
@@ -525,9 +481,8 @@ acoplar o dicionário à lista viva.
   em outros fluxos.
 - **Documentação e comentários:** revise o diff e rode `git diff --check`.
   Comportamento inalterado dispensa suítes, build e emulador.
-- **Antes de entregar o PR:** testes focados aprovados e diff revisado bastam
-  para abrir o PR. As suítes completas ficam no CI existente e devem passar antes
-  do merge. Informe o que foi validado localmente e o que está pendente no CI.
+- **Antes de enviar:** testes focados aprovados e diff revisado bastam. As suítes
+  completas ficam no CI. Informe o que foi validado localmente e o que está pendente no CI.
 - **Ampliar localmente:** rode suítes completas quando o usuário pedir, houver
   mudança transversal sem cobertura focada suficiente ou falha indicar regressão
   além do escopo. Critérios específicos de uma entrega, como o aceite final da
@@ -540,7 +495,7 @@ acoplar o dicionário à lista viva.
 
 ## Fora de escopo do produto atual (não implementar sem pedido explícito)
 
-Para a PWA e o app Android nativo:
+Para a PWA e o app Android:
 
 - Múltiplas famílias/contas e cadastro de usuários
 - Quantidade por item
@@ -549,15 +504,13 @@ Para a PWA e o app Android nativo:
 - Notificações e integração com receitas
 - Publicação na Play Store
 
-O modo offline foi autorizado (ADR 0001), mas está pausado (#33): não ampliar sem
-o usuário retomar.
+O modo offline foi autorizado (ADR 0001), pausado (#33) e retirado do código: não
+retomar sem o usuário pedir.
 
 O **histórico de compras** saiu de fora de escopo por decisão do dono em
 18/11/2026 (issue #159): a tela "Compras" (menu ⋯, somente leitura, paginada por
 mês) lista o que cada "Compra feita" arquivou e oferece "Adicionar tudo de novo"
-reaproveitando `Household#add_items`; `GET /api/v1/history` entrega o mesmo
-conteúdo ao app nativo, e repetir a compra usa o comando `add_items` que já
-existia. Continuam fora de escopo editar o histórico e gerar gráficos a partir
+reaproveitando `Household#add_items`. Continuam fora de escopo editar o histórico e gerar gráficos a partir
 dele. Detalhes em `docs/plans/shopping-history.md`.
 
 **Histórico de compras:** `ShoppingHistory` lê as `ShoppingTrip` da casa, uma
@@ -566,6 +519,4 @@ mais recentes primeiro, e agrupa os itens de cada viagem por categoria como a
 lista viva. `GET /compras` (menu ⋯ mostra "Compras") renderiza a tela e
 `POST /compras/:id/adicionar` ("Adicionar tudo de novo") passa os nomes da
 viagem por `Household#add_item_names`, com o mesmo resumo de adicionar no
-`#history_feedback` do aparelho que agiu. Nada no histórico é editável. O app
-nativo lê `GET /api/v1/history` (credencial `sync`, formato aditivo em v1) e
-repete a compra pelo comando `add_items`, em lotes de 30 nomes.
+`#history_feedback` do aparelho que agiu. Nada no histórico é editável.

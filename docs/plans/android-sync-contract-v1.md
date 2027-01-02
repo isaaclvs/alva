@@ -1,43 +1,23 @@
-# Contrato de sincronização v1 (proposta)
+# Contrato da API v1
 
-Data: 10/11/2026. Status: **parcialmente implementado** — a direção
-arquitetural e a escolha de Kotlin estão aprovadas
-([ADR 0001](../adr/0001-android-offline-com-rails.md)). Pareamento, escopos e a
-barreira de autenticação da `/api/v1` foram implementados na issue #35;
-identidade pública, revisões e tombstones foram implementados na issue #36
-(migrações `AddPublicIds` e `AddSyncRevisions`); a persistência idempotente de
-comandos (ledger, linhagem do aparelho, ordem e retenção) foi implementada na
-issue #38 (migração `CreateSyncCommands`). O snapshot está implementado na
-issue #37. O endpoint de comandos, os executores `add_items` e
-`set_item_state` e os aliases foram implementados na issue #39 (migração
-`CreateSyncAliases`); `undo_item_state` (issue #96), `finish_shopping` e `undo_shopping` (issue #51) foram implementados para o app nativo online; os demais comandos e o cliente seguem propostos. O contrato dá um alvo versionado às tasks
-do GitHub
-([Alva nativo offline — #33](https://github.com/isaaclvs/alva/issues/33)), que
-podem refiná-lo com evidência de implementação.
+Como o app Android e o Rails conversam: pareamento, comandos, snapshot, UUIDs,
+revisões e erros. Quem usa a API são os widgets, o painel rápido, a abertura da
+sessão web e o PDF; as páginas do app são as da PWA
+([casca híbrida](android-hybrid-shell.md)).
 
-Este documento registra **como** o cliente Kotlin e o Rails conversam: comandos,
-snapshots, IDs, revisões, erros, dependências, deduplicação e autenticação. As
-regras de negócio (o que cada comando faz) continuam em
-[android-offline.md](android-offline.md); a cobertura funcional alvo está em
-[android-parity-inventory.md](android-parity-inventory.md).
+A v1 nasceu para o modo offline, pausado e depois removido. Por isso ela tem fila
+causal, aliases e tombstones: o servidor continua aceitando e testando essas
+regras, mas o app de hoje envia uma ação por vez e não guarda fila. O cliente
+offline e a especificação dele estão na tag `android-offline-pausado`.
 
 ## Escopo e versão
 
-- V1 cobre uma casa e dois aparelhos, com o produto atual preservado: adicionar,
-  marcar/desmarcar, corrigir, remover, desfazer, finalizar compras, habituais,
-  comprar de novo, busca e modo compras.
 - Transporte HTTPS/JSON. A versão vai na rota (`/api/v1/...`); mudanças
   incompatíveis exigem `/api/v2`, nunca reinterpretar um campo de v1.
 - SQLite continua sendo o banco do servidor. O servidor decide a ordem
   compartilhada; o relógio do aparelho nunca decide quem vence.
-- Sem CRDT, event sourcing ou backend novo. A fila local é uma fila de
-  operações, não um log de eventos.
 
 ## Autenticação e autorização
-
-Implementado na issue #35 para pareamento, escopos e a barreira de acesso da
-`/api/v1`; o snapshot está implementado na issue #37, o ledger e o processador na
-#38 e `POST /api/v1/commands` (com `add_items` e `set_item_state`) na #39.
 
 - Pareamento explícito de sync, online, com a senha compartilhada que já existe
   (`HouseholdAccess`): `POST /api/v1/devices` devolve `device_id` e o segredo em
@@ -45,15 +25,12 @@ Implementado na issue #35 para pareamento, escopos e a barreira de acesso da
   segredo é guardado só como digest no servidor e no aparelho sob Android
   Keystore; a senha nunca é embutida no APK. Cookie da PWA e token de aparelho
   não substituem a senha, e escopo enviado pelo cliente é ignorado.
-- O pareamento antigo do widget (`POST /api/android/devices`) continua emitindo
-  apenas `add_only`.
 - Toda requisição de sync usa `Authorization: Bearer <segredo>`, com parsing
   estrito (esquema `Bearer ` exato, sem espaços extras). A identidade e a casa
   vêm só do token; `household_id`, `device_id` e `scope` do payload nunca
   selecionam a casa nem elevam permissões.
-- Escopos: `add_only` (credencial do widget, limitada à inclusão, sem ampliação
-  silenciosa) e `sync` (leitura de snapshot e todos os comandos v1).
-  `quick_add` aceita os dois. Credencial `add_only` na base protegida responde
+- Escopos: só `sync` passa. `add_only` é o do widget da 1.x; nenhuma rota o emite
+  mais, e uma credencial antiga dessas responde
   403 `forbidden_scope`; ausente, malformada, desconhecida, revogada ou anterior
   à rotação responde 401 `unauthorized`, sem alterar dados.
 - Sem senha configurada, o pareamento de sync responde 403 `sync_unavailable`.
@@ -64,17 +41,13 @@ Implementado na issue #35 para pareamento, escopos e a barreira de acesso da
   atual, sem apagar dados locais nem a fila; uma nova emissão já funciona com o
   novo digest. Reconectar à mesma casa preserva ações pendentes.
 - Rate limit de pareamento: 5 tentativas por 15 minutos por rede (IPv6 por
-  /64), mais o teto geral de `PasswordAttempts` que soma o login; compartilhado
-  entre `/api/android/devices` e `/api/v1/devices`, com 429 `rate_limited` e
-  `Retry-After`. O contador fica em memória por processo; no Atlas há um único
+  /64), mais o teto geral de `PasswordAttempts` que soma o login, com 429
+  `rate_limited` e `Retry-After`. O contador fica em memória por processo; no Atlas há um único
   processo Puma e reiniciar o serviço zera a contagem. O IP segue as regras de
   proxy confiável do Rails (`request.remote_ip`).
 - Toda resposta de `/api/v1` usa `Cache-Control: no-store`.
-- Primeira carga exige rede. Depois a cópia local funciona offline. Não
-  restaurar credenciais cegamente por backup Android: reinstalar exige
-  reautorização e nova carga. O lado do aparelho (cofre no Keystore, regras de
-  backup, reconexão com `previous_token` e vínculo da casa) está implementado na
-  variante debug e descrito em [android-house-access.md](android-house-access.md).
+- O lado do aparelho (cofre no Keystore, backup, reconexão com `previous_token`)
+  está em [android-house-access.md](android-house-access.md).
 
 ### Emissão, revogação e rotação
 
@@ -190,27 +163,17 @@ Regras do envelope:
 
 ## Comandos v1
 
-`add_items` e `set_item_state` estão implementados (#39), assim como
-`correct_item`, `remove_item`, `undo_remove`, `undo_item_state` (#96), `finish_shopping` e `undo_shopping`
-(#51); os demais são o alvo das tasks seguintes. As lacunas de UUIDs e versões que a base Room registrou em
-[android-local-persistence.md](android-local-persistence.md#lacunas-observadas-no-contrato-v1-para-37383945)
-estão fechadas abaixo: o comando leva os UUIDs dos itens criados offline, um item
-ainda não visto é alcançado por `depends_on`, e a versão de cada passo da fila é
-herdada do resultado do passo anterior no servidor, sem reescrever o conteúdo de
-um comando já enviado.
+Os comandos que só as telas nativas usavam (`correct_item`, `undo_remove`,
+`finish_shopping`, `undo_shopping`, `create_habitual` e `remove_habitual`) saíram
+com elas: hoje respondem `rejected` / `unsupported_command`, e essas ações são
+feitas nas páginas.
 
 | `type` | `payload` | `preconditions` | Equivalente atual |
 | --- | --- | --- | --- |
 | `add_items` | `items: [{ public_id, name, revives? }]` (já separados no aparelho, de 1 a 30) | `revives` por item, só para trazer de volta uma compra | `Household#add_items` (`#add_item_for_sync`) |
 | `set_item_state` | `public_id`, `desired: "pending"\|"purchased"` | `lock_version` (herdado de `depends_on` quando este tocou o item) | `ListItem#toggle_purchased!` (estado desejado, nunca toggle) |
 | `undo_item_state` | `public_id`, `status`, `purchased_at` (estado a restaurar) | `lock_version` deixado pela marcação (herdado de `depends_on` quando este tocou o item) | `PurchaseUndo` / `ListItem#undo_purchase!` |
-| `correct_item` | `public_id`, `name`, `category_id?` (UUID público) | `lock_version` herdado de `depends_on` ou observado; `dictionary_revision` obrigatória com categoria manual | executor transacional + `ItemCategorizer.learn` condicional |
 | `remove_item` | `public_id` | `lock_version` (herdado de `depends_on` quando este tocou o item) | `Household#remove_item` |
-| `undo_remove` | vazio; `depends_on` referencia o comando de remoção | remoção original ainda vigente; sem pendente homônimo | compensação pelos atributos do ledger, sem token web |
-| `finish_shopping` | `items: [{ public_id, lock_version? }]` — só os comprados vistos neste aparelho (de 1 a 500) | cada `lock_version` (explícito ou herdado de `depends_on`); tudo ou nada | `Household#finish_shopping!(only:)` |
-| `undo_shopping` | `trip_public_id` (opcional com `depends_on`) | viagem da casa, ainda existente e a mais recente; `depends_on` referencia o `finish_shopping` original | `Household#undo_shopping!` |
-| `create_habitual` | `name` | — | `HabitualItemsController#create` (#104) |
-| `remove_habitual` | `public_id` | — | `HabitualItemsController#destroy` (#104) |
 | `add_habituals` | `public_ids: []` ou `all: true` | — | `#add_selected` / `#add_all` (#104) |
 
 ### `add_items`
@@ -261,9 +224,7 @@ um comando já enviado.
 - **O UUID do item é novo, o do comprado vai em `revives`.** O `public_id` de uma
   entrada que reativa é um UUID gerado pelo aparelho para aquela reivindicação (vira
   alias do comprado); nunca o UUID do próprio comprado, que o servidor já conhece e
-  trata como `duplicate` sem reviver. O cliente Android gera essa reivindicação uma
-  vez e a guarda no documento congelado (ver
-  [android-local-persistence.md](android-local-persistence.md)).
+  trata como `duplicate` sem reviver.
 - **Comprado não volta sozinho.** Se o nome casa com um item *comprado*, o
   servidor só o traz de volta quando o item diz qual compra o aparelho viu:
   `revives: { public_id, lock_version }`. O item tem de estar na lista, comprado,
@@ -284,7 +245,7 @@ um comando já enviado.
   `rejected` / `public_id_conflict`; a resposta é a mesma nos dois casos e não
   diz de quem é o UUID. UUID de item removido ou arquivado desta casa é
   `rejected` / `gone` (`data.reason`: `removed` ou `archived`); só um novo
-  `add_items` com **outro** UUID (ou `undo_remove`) coloca o nome de volta.
+  `add_items` com **outro** UUID coloca o nome de volta.
 
 Dois aparelhos que adicionam o mesmo nome: o primeiro comando cria o item, o
 segundo recebe `noop` com `duplicate` e o UUID dele como alias. Exemplo real do
@@ -407,67 +368,9 @@ Observações:
   `unknown`/estrangeiro responde `not_found`; arquivado/removido responde `gone`;
   versão divergente responde `conflict`. O ledger guarda `data.item` com UUID
   citado/canônico, nome, `category_public_id` (UUID ou nulo), `normalized_name`,
-  estado, `purchased_at`, `lock_version`, `created_at`, `updated_at` e `position`, usado por `undo_remove`, que referencia o
-  comando de remoção original. Esse recibo não é um token temporário da PWA.
-
-- Categorização automática e detecção de duplicados são feitas **localmente**
-  com a mesma normalização do Rails (`TextNormalizer`); o servidor é a
-  autoridade final e resolve divergências sem perder o nome digitado.
-- `correct_item` com categoria escolhida à mão grava aprendizado no dicionário
-  (`learned: true`) como hoje; o aprendizado concorrente usa precondição da
-  revisão do dicionário.
-- `finish_shopping` nunca arquiva "todos os comprados que existirem": envia
-  explicitamente os itens vistos e suas versões.
+  estado, `purchased_at`, `lock_version`, `created_at`, `updated_at` e `position`.
 - Comandos que a PWA já faz em lote (`update_all`) também incrementam a revisão
   (ver abaixo); o Android não depende de callbacks por item.
-
-### Desfazer remoção (`undo_remove`, issue #49)
-
-```json
-{
-  "id": "<novo UUID do comando de desfazer>",
-  "type": "undo_remove",
-  "depends_on": "<UUID do remove_item original>",
-  "payload": {}
-}
-```
-
-- `depends_on` é obrigatório e deve referenciar um `remove_item` aplicado da
-  mesma casa e linhagem. A dependência pode ter sido criada por uma credencial
-  anterior dessa linhagem. Dependência desconhecida, estrangeira ou de outra
-  linhagem responde `blocked/dependency_not_applied`, sem revelar o recibo;
-  dependência ausente responde `rejected/malformed_command`; outro tipo de
-  comando responde `rejected/invalid_removal`.
-- Os atributos vêm exclusivamente de `data.item` do ledger original; campos
-  enviados no payload não alteram a restauração. Não existe prazo no servidor
-  nem dependência do token assinado de um minuto usado pela PWA.
-- O UUID canônico deve continuar removido, com tombstone `ListItem` da casa e
-  revisão exatamente igual à revisão do recibo original. Item vivo responde
-  `conflict/precondition_failed`, razão `item_present`; arquivado,
-  `item_archived`; tombstone ausente ou de outra remoção, `removal_changed`.
-  Assim, restaurar e remover novamente (inclusive pela PWA) não permite que um
-  desfazer antigo compense a remoção nova.
-- Pendente homônimo pela normalização existente responde conflito
-  `duplicate_pending`. Categoria original não nula que deixou de existir
-  responde conflito `category_missing`. Esses conflitos não consomem o UUID
-  nem removem o tombstone; a intenção permanece para resolução no cliente.
-- Restaura o mesmo UUID canônico, aliases existentes, nome, categoria, estado,
-  `purchased_at`, `created_at`, `updated_at` e posição. A chave inteira interna
-  pode mudar. Não aprende nem recategoriza pelo dicionário atual, inclusive
-  quando a categoria original era nula.
-- A versão restaurada é a `lock_version` removida **mais um**, impedindo que
-  edições anteriores à remoção sobrescrevam a restauração. Comandos dependentes
-  de `undo_remove` herdam a versão nova pelo recibo, como os demais comandos.
-- Restauração, retirada do tombstone, incremento da revisão e novo ledger são
-  atômicos. Broadcasts Turbo e invalidações nativas só saem depois do commit.
-  Falha no ledger reverte tudo e permite tentar o mesmo comando novamente.
-- O resultado aplicado contém `data.removal_id` e `data.item` no formato de
-  `ItemData`, incluindo `category_public_id`. Reenviar os mesmos bytes e UUID
-  devolve `duplicate` com o recibo original, mesmo se o item mudou depois.
-  Outro UUID de desfazer passa novamente pelas precondições; não restaura duas
-  vezes nem sobrescreve o item que já voltou.
-- Esta rota é exclusiva de sync. A remoção e o desfazer web existentes mantêm
-  suas rotas, tokens e comportamento.
 
 ### Desfazer marcação (`undo_item_state`, issue #96)
 
@@ -522,180 +425,16 @@ interface, sem prazo no servidor).
 - A rota é exclusiva de sync: `POST /list_items/:id/undo_purchase` e o token
   assinado da PWA continuam como estão.
 
-### Finalizar compra (`finish_shopping`, issue #51)
+### Habituais (`add_habituals`)
+
+Põe na lista os habituais escolhidos, ou todos. Criar e remover habituais é feito
+nas páginas.
 
 ```json
-{
-  "id": "<uuid do comando>",
-  "type": "finish_shopping",
-  "depends_on": null,
-  "payload": {
-    "items": [
-      { "public_id": "<uuid do item ou alias>", "lock_version": 3 },
-      { "public_id": "<uuid>", "lock_version": 1 }
-    ]
-  }
-}
-```
-
-- **Só o que o aparelho viu.** `items` lista os itens comprados observados (de 1 a
-  500). O comando nunca arquiva "todos os comprados que existirem": item pendente,
-  item não listado e item que apareceu ou foi marcado depois em outro aparelho
-  ficam intactos na lista viva. Lista vazia, grande demais ou entrada malformada é
-  `rejected` / `malformed_command` com `data.field` (`payload.items`,
-  `payload.items[i]`, `payload.items[i].public_id`, `payload.items[i].lock_version`).
-- **Versão por item**, como em `set_item_state`: a maior entre `lock_version` da
-  entrada e a herdada do resultado de `depends_on` para o item canônico (um
-  `set_item_state` que o marcou). Sem nenhuma das duas, ou inválida, é
-  `malformed_command`. Duas entradas que resolvem para o mesmo item (UUID e alias)
-  são `malformed_command` (`data.reason` `repeated_item`).
-- **Tudo ou nada.** Todas as entradas são verificadas sob o lock da casa antes de
-  qualquer escrita. Se alguma falhar, nada é arquivado, nenhuma viagem é criada,
-  a revisão não se move e nada é registrado (o UUID não é consumido). O resultado
-  traz `data.problems`, **todas** as entradas a revisar na ordem do payload, cada uma com
-  `index`, `public_id`, `status` (`conflict` ou `rejected`), `error` e o detalhe: o
-  primeiro problema dá o `status`/`error` do comando e seus campos aparecem também
-  no topo de `data`. Causas:
-  - `conflict` / `precondition_failed`, `reason` `version_changed` (com
-    `expected_lock_version` e `current`) ou `not_purchased` (a versão confere, mas
-    o item está pendente);
-  - `rejected` / `gone` (`reason` `archived` ou `removed`, `canonical_public_id`):
-    já foi arquivado por outra viagem ou removido;
-  - `rejected` / `not_found`: UUID desconhecido ou de outra casa, resposta idêntica.
-- **Efetivo:** `applied`, uma revisão para o comando todo, uma só viagem
-  (`ShoppingTrip`), os itens arquivados sem tombstone e com nome, categoria,
-  `status` e `purchased_at` preservados; um único broadcast depois do commit. O
-  Rails soma um ao `lock_version` das linhas arquivadas (`update_all`). Resultado:
-  `data.trip` (`public_id`, `finished_at`) e `data.items`, uma entrada por item no
-  formato de `ItemData` mais `shopping_trip_public_id`.
-- **Replay e finalizações simultâneas.** Reenviar o mesmo UUID devolve `duplicate`
-  com o recibo original, mesmo depois de a viagem ser desfeita. Os mesmos itens com
-  **outro** UUID já estão arquivados: `rejected` / `gone`; nunca nasce viagem vazia
-  ou duplicada. Duas finalizações simultâneas sobre os mesmos itens são
-  serializadas pelo lock da casa: uma aplica e a outra recebe `gone`.
-- A rota é exclusiva de sync; `POST /shopping_trips` e o desfazer web continuam
-  como estão.
-
-### Desfazer compra (`undo_shopping`, issue #51)
-
-```json
-{
-  "id": "<uuid do comando de desfazer>",
-  "type": "undo_shopping",
-  "depends_on": "<UUID do finish_shopping original, opcional>",
-  "payload": { "trip_public_id": "<uuid da viagem>" }
-}
-```
-
-- A viagem é a do `trip_public_id` ou, com `depends_on`, a do recibo do
-  `finish_shopping` referenciado (`data.trip.public_id`); com ambos, devem ser a
-  mesma. `depends_on` precisa ser um `finish_shopping` aplicado da mesma linhagem
-  (outro tipo, ou `trip_public_id` divergente, é `malformed_command` com
-  `data.field` `depends_on` / `payload.trip_public_id`; sem nenhum dos dois,
-  `payload.trip_public_id`). Isso permite enfileirar finalizar → desfazer sem
-  conhecer o UUID da viagem.
-- **Precondições**, sob o lock da casa: a viagem existe nesta casa; é a **mais
-  recente** (maior `finished_at`, empate para o maior id). Viagem desconhecida ou
-  de outra casa é `rejected` / `not_found`, com a mesma resposta; viagem já
-  desfeita (tombstone) é `rejected` / `gone` (`data.reason` `undone`); viagem
-  antiga com outra mais nova é `conflict` / `precondition_failed` com `data.reason`
-  `not_latest` e `data.latest_trip_public_id`. Não há prazo: desfazer tarde vale
-  enquanto a viagem for a mais recente. Itens arquivados não mudam por comandos
-  (são `gone`), então não há precondição por item.
-- **Efetivo:** `applied`, uma revisão, um broadcast depois do commit. Os itens da
-  viagem voltam à lista viva como estavam (comprados, nome, categoria e
-  `purchased_at` intactos; `lock_version` mais um) e a viagem é apagada com
-  tombstone `shopping_trip`. `data`: `trip_public_id`, `finish_id` (o `depends_on`,
-  quando houve), `items` (formato de `ItemData`, o que voltou) e `dropped`.
-- **Duplicados.** Como na PWA, um item que foi digitado de novo na lista depois da
-  finalização permanece, e a cópia arquivada de mesmo nome é descartada (com
-  tombstone). Decisão desta task para os aliases: o UUID da cópia descartada e os
-  aliases que apontavam para ela passam a apontar para o item que ficou (novo
-  `SyncAlias` na mesma transação), então comandos que ainda citam essas
-  identidades alcançam o item vivo em vez de responder `gone`. `data.dropped` lista
-  `{ public_id, canonical_public_id }` de cada redirecionamento.
-- Reenviar o mesmo UUID devolve `duplicate` com o recibo; outro UUID para a mesma
-  viagem já desfeita é `gone`. Dois desfazer simultâneos: um aplica, o outro
-  recebe `gone`. Desfazer simultâneo a uma finalização mais nova: ou o desfazer
-  corre primeiro e aplica, ou a viagem deixa de ser a mais recente (`not_latest`).
-- A rota é exclusiva de sync; `DELETE /shopping_trips/:id` da PWA não muda.
-
-### Corrigir item (`correct_item`, issue #47)
-
-```json
-{
-  "id": "<uuid do comando>",
-  "type": "correct_item",
-  "depends_on": null,
-  "preconditions": { "lock_version": 2, "dictionary_revision": 4 },
-  "payload": {
-    "public_id": "<uuid do item ou alias>",
-    "name": "Leite integral",
-    "category_id": "<uuid público da categoria escolhida>"
-  }
-}
-```
-
-`name` é obrigatório, não vazio, e tem espaços normalizados. `category_id`
-(apesar do nome, sempre UUID público) ausente/nulo significa nenhuma escolha
-manual: renomear recategoriza automaticamente; nome inalterado mantém categoria.
-Categoria explícita, inclusive igual à atual, significa escolha manual para o
-nome informado e exige `dictionary_revision` inteiro não negativo.
-
-A versão do item segue a mesma regra de `set_item_state`: maior versão entre a
-explícita e a herdada do resultado de `depends_on` para o item canônico. Versão
-explícita malformada é recusada, mesmo havendo dependência válida. `lock_version`
-errada retorna `conflict/precondition_failed` com `reason: version_changed` e
-`current`. Renomear para outro pendente retorna `reason: duplicate_pending`, sem
-salvar nem aprender. Item arquivado/removido retorna `gone`; desconhecido e item
-de outra casa retornam o mesmo `not_found`. Campos inválidos retornam
-`malformed_command` com `data.field`; nome vazio ou acima de 100 caracteres
-(`reason: "too_long"`) retorna `invalid_name`.
-
-O item recebe a categoria manual mesmo quando a revisão do dicionário mudou.
-Nesse caso só o aprendizado é adiado: o resultado consumido (`applied`/`noop`)
-contém `learning_pending: { category_id, dictionary_revision }` para revisão
-explícita no cliente. O dicionário atual não é sobrescrito. A comparação da
-revisão e a escrita ocorrem sob o lock de escrita SQLite já adquirido pelo
-processador, serializando também correções em casas diferentes.
-
-`data.item` contém os campos comuns de recibo e `category_public_id` (ou nulo).
-`data.learned` indica se este comando mudou o dicionário; `data.dictionary_revision`
-informa a revisão resultante. Mudança só no dicionário também é `applied`, move a
-revisão da casa e publica a mudança; sem mudança no item nem no dicionário é
-`noop`. A entrada aprendida continua protegida contra seeds. O ledger guarda
-esse resultado integral: reenvio do mesmo comando retorna o recibo original,
-mesmo se outro aparelho já tiver alterado o item/dicionário depois.
-
-### Habituais (`create_habitual`, `remove_habitual`, `add_habituals`, issue #104)
-
-Servem ao app nativo online (#92). Equivalem ao `HabitualItemsController` da PWA,
-que não muda. Habituais não têm versão (só são criados e removidos) e o servidor
-dá o UUID: o aparelho o aprende em `data.item.public_id` ou pelo snapshot
-(`habitual_items`).
-
-```json
-{ "id": "<uuid>", "type": "create_habitual", "payload": { "name": "Café" } }
-{ "id": "<uuid>", "type": "remove_habitual", "payload": { "public_id": "<uuid do habitual>" } }
 { "id": "<uuid>", "type": "add_habituals", "payload": { "public_ids": ["<uuid>", "<uuid>"] } }
 { "id": "<uuid>", "type": "add_habituals", "payload": { "all": true } }
 ```
 
-- **`create_habitual`**: `name` é obrigatório, string, com espaços normalizados
-  (`squish`). Branco é `rejected` / `invalid_name` com `data.reason: "blank"`;
-  acima de 100 caracteres, `data.reason: "too_long"`. A identidade é o nome
-  normalizado (`TextNormalizer`), por casa: um nome já salvo (" cafe " para
-  "Café") é `noop` com `data.outcome: "duplicate"` e o habitual existente em
-  `data.item`, sem revisão nova. Salvo, é `applied` (uma revisão),
-  `data.outcome: "created"`. `data.item`:
-  `{ public_id, name, normalized_name, created_at }`.
-- **`remove_habitual`**: `payload.public_id` (UUID, qualquer caixa). Remove só o
-  habitual e grava tombstone `habitual_item`; itens da lista e o histórico não
-  mudam. `applied` com `data.outcome: "removed"` e `data.item`. Como em
-  `set_item_state`, o comando declara o estado final: um habitual que a casa já
-  removeu (tombstone desta casa) é `noop` com `data.outcome: "already_removed"`.
-  UUID desconhecido, de outra casa ou de outro tipo de registro é
-  `rejected` / `not_found` (mesma resposta nos três casos).
 - **`add_habituals`**: exatamente um entre `public_ids` (lista não vazia de
   UUIDs, repetidos contam uma vez) e `all: true`; qualquer outra forma é
   `rejected` / `malformed_command` com `data.field`. Os nomes vêm dos habituais
@@ -715,18 +454,13 @@ dá o UUID: o aparelho o aprende em `data.item.public_id` ou pelo snapshot
   `noop` se todos já estavam pendentes.
 - Cada comando é idempotente pelo UUID do comando como os demais: o reenvio dos
   mesmos bytes responde `duplicate` com o resultado original, mesmo que o estado
-  tenha mudado depois. Os broadcasts (seção de habituais na criação e remoção,
-  lista na inclusão) saem só depois do commit.
+  tenha mudado depois. O broadcast da lista sai só depois do commit.
 
 ## Idempotência e deduplicação
 
-Implementado na issue #38 (`SyncCommand`, `SyncCommandProcessor`) e ligado ao
-endpoint `POST /api/v1/commands` na #39. Os comandos de negócio registram seu
-executor em `SyncCommandProcessor::EXECUTORS` nas tasks que os introduzem; hoje
-são `add_items`, `set_item_state`, `undo_item_state`, `correct_item`, `remove_item`,
-`undo_remove`, `finish_shopping`, `undo_shopping`, `create_habitual`, `remove_habitual` e
-`add_habituals` (`app/services/sync_commands/`). Um tipo ainda
-não implementado responde `rejected` / `unsupported_command`.
+Implementado em `SyncCommand` e `SyncCommandProcessor`. Cada comando registra seu
+executor em `SyncCommandProcessor::EXECUTORS` (`app/services/sync_commands/`); um
+tipo desconhecido responde `rejected` / `unsupported_command`.
 
 ### O que é gravado, e quando
 
@@ -880,10 +614,6 @@ não pode ter anunciado algo que não existiu.
   em `add_items` responde `public_id_conflict`, sem dizer de quem é.
 - O alias aponta para o `public_id` canônico (texto, não chave estrangeira): se o
   item canônico for arquivado ou removido, o alias continua respondendo `gone`.
-  Desfazer compra (#51): o `undo_shopping` descarta duplicados e grava tombstones;
-  os aliases que apontavam para um duplicado descartado, e o próprio UUID dele,
-  são redirecionados para o item que ficou (ver "Desfazer compra"), em vez de
-  responderem `gone`.
 - Aliases são mantidos pelo mesmo critério dos UUIDs de operação: nunca são
   podados, pois pode haver comando em trânsito que os cite.
 
@@ -1034,50 +764,9 @@ dos habituais, do dicionário e dos tombstones que vêm junto. Coberto por
 depois de cada tabela enquanto outra conexão confirma mudanças em todas elas, e o
 documento tem de sair idêntico ao anterior.
 
-### Histórico de compras (`GET /api/v1/history`, issue #159)
-
-Endpoint aditivo para o app nativo online (#92): a tela "Compras" da PWA em
-JSON, somente leitura, uma página por mês. O serviço é o mesmo da PWA
-(`ShoppingHistory`), então ordem e conteúdo são os da tela.
-
-- `GET /api/v1/history` com `Authorization: Bearer <segredo>` de credencial
-  `sync`. A casa vem só da credencial. `?month=YYYY-MM` escolhe a página; sem o
-  parâmetro, ou com um mês sem viagem, vem o mês mais recente com histórico.
-  Só `GET` e sem sufixo de formato (`/history.json` e `POST` são 404).
-- Resposta `200`, `application/json`, `Cache-Control: no-store`, sem gravar
-  nada: a revisão da casa não se move.
-
-```json
-{
-  "month": "2026-11",
-  "months": [ { "key": "2026-11", "trip_count": 2 }, { "key": "2026-10", "trip_count": 1 } ],
-  "older_month": "2026-10",
-  "newer_month": null,
-  "trips": [
-    { "public_id": "…", "finished_at": "2026-11-12T21:30:00.000000Z", "items_count": 2,
-      "items": [ { "public_id": "…", "name": "Banana", "category_public_id": "…" } ] }
-  ]
-}
-```
-
-- `month` é o mês da página; `months` são todos os meses com viagem, mais
-  recentes primeiro, com a contagem de viagens; `older_month`/`newer_month` são
-  as páginas vizinhas (`null` quando não há). Sem histórico, tudo vazio e
-  `month` `null`.
-- O mês de uma viagem é o do `finished_at` no relógio da casa
-  (America/Sao_Paulo), não em UTC.
-- `trips` vêm mais recentes primeiro. `items` já vêm na ordem de exibição
-  (posição da categoria, depois nome sem acento/caixa); `category_public_id` é
-  `null` para item sem categoria. Datas em UTC ISO 8601 com microssegundos.
-- Repetir uma compra **não** tem comando novo: o cliente manda os nomes em
-  `add_items`, em lotes de até 30 (`ItemNameSplitter::MAX_NAMES`). Um APK antigo
-  continua funcionando, e o servidor resolve duplicados e compras que voltam.
-- Erros iguais aos do snapshot: `401 {"error":"unauthorized"}` e
-  `403 {"error":"forbidden_scope"}`.
-
 ### PDF da lista (`GET /api/v1/list.pdf`, issue #108)
 
-Endpoint aditivo para o app nativo online (#92): o mesmo PDF de `/lista.pdf` da
+O mesmo PDF de `/lista.pdf` da
 PWA (`ListPdf`: itens pendentes por categoria, em A4), autenticado pela
 credencial `sync` em vez do cookie.
 
@@ -1168,10 +857,6 @@ um item arquivado **não** gera tombstone.
   habitual, viagem) é removido localmente; comandos locais pendentes são
   reaplicados por cima na mesma transação local e a fila nunca é apagada por uma
   leitura.
-- Sinal de mudança: ActionCable entrega **dado/invalidação**, nunca HTML Turbo;
-  o app aberto dispara nova sincronização, e reconexão/retorno ao app sempre
-  verifica o servidor. Em segundo plano, WorkManager retenta; não prometer
-  atualização instantânea com o app fechado.
 
 ## Erros
 
@@ -1203,9 +888,7 @@ carrega o detalhe estruturado (`reason`, `index`, `public_id`, `field`,
 credencial.
 
 Todo erro definitivo em um comando marca seus dependentes como `blocked` e
-preserva o rascunho/intenção local. No fluxo normal de adicionar, nada disso
-vira modal: mostra-se "Salvo neste aparelho"/"Aguardando sincronização" e, para
-conflito persistente, um aviso recuperável.
+preserva o rascunho.
 
 ## Dependências causais e conflitos
 
@@ -1236,36 +919,6 @@ conflito persistente, um aviso recuperável.
    apresenta o estado atual para revisão; não sobrescreve nem remove uma versão
    desconhecida.
 7. **Ação sobre item removido ou arquivado.** `gone`; não recriar implicitamente.
-   Só `add_items`/`undo_remove` explícitos restauram.
-8. **Compra feita offline.** Envia IDs e versões dos comprados vistos neste
-   aparelho; nunca arquiva todos os comprados que existirem ao receber.
-9. **Um item dessa compra mudou enquanto isso.** Finalização atômica: se alguma
-   precondição falhar, nada é arquivado parcialmente; mostra-se os itens a
-   revisar e preserva-se o registro local da intenção.
-10. **Duas finalizações sobre os mesmos itens.** O primeiro comando válido
-    arquiva; repetir o mesmo UUID devolve resultado; outro UUID não cria viagem
-    vazia nem duplicada.
-11. **Desfazer remoção.** Compensa a operação identificada, sem duplicar um
-    pendente nem sobrescrever alterações posteriores.
-12. **Desfazer marcação.** Restaura status/`purchased_at` observados e a versão
-    de origem; rejeição mantém os dados e explica o motivo (janela curta só no
-    aparelho que agiu, mas funciona offline como comando compensatório).
-13. **Desfazer compra.** Só a viagem mais recente, como hoje, e com
-    precondições; rejeição mantém os dados e explica o motivo.
-14. **Habituais concorrentes.** Unicidade por nome normalizado; remover um
-    habitual não altera a lista nem o histórico.
-
-Exemplo completo: Ana conclui Leite e Pão sem sinal. Isaac adiciona Café e marca
-Ovos. Ao sincronizar a conclusão, Café e Ovos ficam na lista, pois não estavam
-entre os itens enviados. Se Isaac desmarcou o mesmo Leite antes, a conclusão
-recebe `precondition_failed` em vez de arquivar algo que agora está pendente.
-
-## Fora de escopo de v1
-
-- Cadastro público, múltiplas casas pela interface, iOS, cobrança.
-- Log incremental de eventos, CRDT, sincronização direta entre celulares.
-- Reescrita do widget para Compose (ele reusa provider/layout atuais e só troca
-  o envio online por gravação local).
-- PDF: o contrato não elimina a exportação; ela é inventariada em
-  [android-parity-inventory.md](android-parity-inventory.md) e resolvida na
-  task própria (#57), possivelmente a partir de dados locais.
+   Só `add_items` explícito traz de volta.
+8. **Desfazer marcação.** Restaura status/`purchased_at` observados e a versão
+   de origem; rejeição mantém os dados e explica o motivo.

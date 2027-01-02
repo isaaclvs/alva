@@ -17,8 +17,7 @@ mas perderia os widgets e o painel rápido.
 
 ## Consequências
 
-- **Telas novas e ajustes de interface são feitos só na web.** As telas Compose
-  recebem apenas correções do que impede o uso, até serem removidas.
+- **Telas novas e ajustes de interface são feitos só na web.**
 - Continuam iguais o `applicationId`, a chave de assinatura, o `versionCode`
   crescente e os nomes dos componentes de widget e de `QuickAddActivity`: o APK
   novo instala por cima do atual e os widgets na tela inicial seguem funcionando.
@@ -29,8 +28,8 @@ mas perderia os widgets e o painel rápido.
 - `minSdk` sobe de 24 para 28, exigência do Hotwire Native.
 - O app continua sem funcionar offline. Se escrever sem rede voltar a ser um
   objetivo, esta decisão precisa ser revista antes de retomar a #33.
-- O código offline pausado permanece no repositório até o usuário decidir o
-  contrário.
+- O código offline pausado saiu do repositório junto com as telas; está na tag
+  `android-offline-pausado`.
 
 ## Etapas
 
@@ -42,5 +41,5 @@ mas perderia os widgets e o painel rápido.
 4. Versão 3.0.0 nos dois celulares, com uso real e aceite do usuário.
 5. Remoção das telas Compose, dos seus testes e dos restos do TWA.
 
-A 3.0.0 está publicada e aguarda o aceite. Se for preciso voltar às telas Compose, uma
+Todas concluídas em 01/01/2027. Se for preciso voltar às telas Compose, uma
 correção da 2.0.9 parte do commit `4d476f1`, com `versionCode` maior que o da 3.0.0.

@@ -3,7 +3,7 @@ require "test_helper"
 # Runs the examples in test/fixtures/files/matching_corpus.json against the
 # Rails implementation. The Android client runs the same file against its Kotlin
 # port (MatchingCorpusTest), so a change in behavior on either side fails one of
-# the two suites. See docs/plans/android-local-persistence.md.
+# the two suites.
 class MatchingCorpusTest < ActiveSupport::TestCase
   CORPUS = JSON.parse(Rails.root.join("test/fixtures/files/matching_corpus.json").read)
 

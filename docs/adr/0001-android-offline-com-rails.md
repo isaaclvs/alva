@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded by ADR-0002
 ---
 
 # Android com dados locais e Rails preservado
+
+> O offline foi pausado e, em 01/01/2027, o código dele saiu do repositório. Está
+> inteiro na tag `android-offline-pausado`, junto com os planos.
 
 Em 10/11/2026, o usuário autorizou planejar a evolução do Alva para aplicativo
 Android nativo com widget e funcionamento offline, preservando o produto atual
@@ -25,8 +28,7 @@ esta etapa.
 O status aceito se refere à direção arquitetural e à escolha de Kotlin.
 As regras detalhadas de sincronização continuam propostas para validação na
 implementação; nenhuma funcionalidade nativa offline foi entregue nesta etapa.
-A especificação está em
-[android-offline.md](../plans/android-offline.md).
+A especificação está em `docs/plans/android-offline.md`, na tag.
 
 ## Consequências
 

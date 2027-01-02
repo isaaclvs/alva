@@ -2,7 +2,7 @@
 
 Como o app abre as páginas do Rails ([ADR 0002](../adr/0002-android-hibrido-com-hotwire-native.md)).
 Vale para o debug ("Alva Dev") e para o release, publicado em `/downloads` desde a 3.0.0.
-Código em `android/app/src/online/java/net/ts/taild80ca0/atlas/twa/shell/`.
+Código em `android/app/src/main/java/net/ts/taild80ca0/atlas/twa/shell/`.
 
 ## Peças
 
@@ -37,13 +37,9 @@ Não há pontes JavaScript: as páginas são as mesmas da PWA e não sabem que e
 ## Testar
 
 `script/android_rails_shell_check` roda `RailsShellTest` num emulador contra um Rails isolado; o CI o executa no job
-"Android sync cycle on an emulator against real Rails". No mesmo job, `script/android_rails_release_check` usa por fora
+"Android app on an emulator against real Rails". No mesmo job, `script/android_rails_release_check` usa por fora
 o release como o R8 o deixa: ícone, senha, lista, atalho de compras e nova abertura. No celular, `assembleDebug` instala o "Alva Dev" ao lado
 do Alva. O servidor precisa ter `POST /api/v1/web_session`.
 
 Só um celular responde: o teclado abre sozinho em Adicionar, a tela fica acesa e marcar vibra em compras, e quanto
 tempo leva para abrir.
-
-## Falta
-
-- O aceite da 3.0.0 nos dois celulares e a remoção das telas Compose (etapas 4 e 5 do ADR).
