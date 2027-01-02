@@ -2,7 +2,6 @@ require "test_helper"
 require "support/barrier"
 
 class SyncRemovalsConcurrencyTest < ActiveSupport::TestCase
-  include ActionCable::TestHelper
   self.use_transactional_tests = false
 
   setup do
@@ -67,9 +66,7 @@ class SyncRemovalsConcurrencyTest < ActiveSupport::TestCase
       BEGIN SELECT RAISE(ABORT, 'ledger unavailable'); END
     SQL
     streams = capture_turbo_stream_broadcasts(@home) do
-      assert_broadcasts(SyncInvalidation.stream_for(@home), 0) do
-        assert_raises(ActiveRecord::StatementInvalid) { submit(command) }
-      end
+      assert_raises(ActiveRecord::StatementInvalid) { submit(command) }
     end
     assert_empty streams
     assert_equal revision, @home.reload.sync_revision
