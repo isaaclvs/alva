@@ -126,10 +126,17 @@ object WidgetRuntime {
     }
 
     fun clear(context: Context) { data = null; undo = null; message = null; WidgetDisplayCache.clear(context) }
-    /** Detach graph observers when instrumentation replaces the dependency graph. */
-    @Synchronized fun resetForTests(context: Context) {
-        jobs.forEach { it.cancel() }; jobs.clear(); observing = null
-        clear(context); busy.clear()
+    /**
+     * Detach graph observers when instrumentation replaces the dependency graph, and wait for the work a closed
+     * screen left behind: a refresh that ends late would clear the data of the next graph, or observe the old one again.
+     * The wait is outside the lock, because that work may be in [bind].
+     */
+    fun resetForTests(context: Context) {
+        runBlocking { withTimeout(10_000) { scope.coroutineContext.job.children.toList().forEach { it.cancelAndJoin() } } }
+        synchronized(this) {
+            jobs.clear(); observing = null
+            clear(context); busy.clear()
+        }
     }
     fun updateAll(context: Context) {
         QuickAddWidgetProvider.refresh(context)

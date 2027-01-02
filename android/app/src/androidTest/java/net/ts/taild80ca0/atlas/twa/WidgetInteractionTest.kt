@@ -6,6 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.graphics.toArgb
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlinx.coroutines.*
 import net.ts.taild80ca0.atlas.twa.access.*
 import net.ts.taild80ca0.atlas.twa.online.*
@@ -27,7 +30,6 @@ class WidgetInteractionTest {
     private val widgetId = 9201
 
     private fun connect(): OnlineRepository {
-        WidgetRuntime.resetForTests(context)
         val vault = object : CredentialVault {
             override fun read() = VaultRead.Found(StoredAccess(AccessCredential(1, "widget-test-only")))
             override fun write(access: StoredAccess) = Unit
@@ -38,7 +40,9 @@ class WidgetInteractionTest {
         }
         val access = HouseAccess(vault, api, InMemoryHouseholdBinding())
         val repository = OnlineRepository(OnlineAccess.of(access), house, house, pause = {})
+        // The graph first: whatever starts after the reset already belongs to this test.
         AccessGraph.install(access, online = repository)
+        WidgetRuntime.resetForTests(context)
         WidgetRuntime.bind(context, repository)
         runBlocking { access.refresh(); repository.refresh() }
         await { WidgetRuntime.snapshot(context)?.habitualItems?.size == house.habituals.size }
@@ -121,6 +125,31 @@ class WidgetInteractionTest {
         assertEquals("pending", milk.status)
         assertNull(WidgetRuntime.undo)
         assertTrue(WidgetRuntime.status(context).orEmpty().contains("mudou"))
+    }
+
+    /** A closed screen asks for a refresh on its way out; it may still be running when the next graph is installed. */
+    @Test fun aRefreshLeftByAClosedScreenDoesNotEmptyTheNextWidget() {
+        val reading = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val vault = object : CredentialVault {
+            override fun read(): VaultRead { reading.countDown(); release.await(5, TimeUnit.SECONDS); return VaultRead.Empty }
+            override fun write(access: StoredAccess) = Unit
+        }
+        val api = object : HouseAccessApi {
+            override suspend fun pair(password: String, deviceName: String, previousToken: String?): ApiResult<AccessCredential> = error("No pairing")
+            override suspend fun identifyHousehold(credential: AccessCredential): ApiResult<HouseholdIdentity> = error("No access HTTP")
+        }
+        val unpaired = HouseAccess(vault, api, InMemoryHouseholdBinding())
+        AccessGraph.install(unpaired, online = OnlineRepository(OnlineAccess.of(unpaired), FakeHouse(), FakeHouse(), pause = {}))
+        WidgetRuntime.refresh(context)
+        assertTrue(reading.await(5, TimeUnit.SECONDS))
+        val late = thread { Thread.sleep(300); release.countDown() }
+
+        house.seed("Leite")
+        connect()
+        late.join()
+        Thread.sleep(300) // Time for a refresh that was not cancelled to do its damage.
+        assertEquals("Leite", WidgetRuntime.snapshot(context)?.listItems?.singleOrNull()?.name)
     }
 
     @Test fun failedMarkKeepsThePendingItemAndRevokedAccessClearsWidgetData() {
