@@ -25,6 +25,19 @@ class NavigationCapsuleTest < ApplicationSystemTestCase
     assert_equal "21px", geometry["tabRadius"]
   end
 
+  # A phone set to show more on the screen is wider than the old 448px column.
+  test "a wide phone uses its whole width, with no bands at the sides" do
+    page.current_window.resize_to(524, 1109)
+    visit_list
+
+    geometry = capsule_geometry
+    assert_in_delta 16, geometry["left"], 1
+    assert_in_delta 16, geometry["right"], 1
+    search = page.evaluate_script("(({ left, right }) => [left, innerWidth - right])(document.querySelector('#list_search').getBoundingClientRect())")
+    assert_in_delta 20, search.first, 1
+    assert_in_delta 20, search.last, 1
+  end
+
   test "the add screen keeps its controls above the capsule" do
     visit root_path
     form_bottom = page.evaluate_script("document.querySelector('#list_item_form').getBoundingClientRect().bottom")
