@@ -123,14 +123,14 @@ Instalações sem senha devem permanecer restritas à rede de confiança.
 
 ## APK Android
 
-O app nativo está na versão 2.0.9. Instale o
-[APK do Alva](https://atlas.taild80ca0.ts.net/downloads/Alva-2.0.9.apk)
+O app está na versão 3.0.0 e precisa do Android 9 ou superior. Instale o
+[APK do Alva](https://atlas.taild80ca0.ts.net/downloads/Alva-3.0.0.apk)
 diretamente no Android, sem Play Store. Ao abrir o arquivo, o Android pode pedir
 permissão para instalar aplicativos dessa origem. O app usa a mesma lista da PWA
 e pede a senha da casa uma vez; o Atlas deve continuar ligado e o celular
 conectado à internet.
 
-Quem tem uma versão 1.x (Trusted Web Activity) pode instalar por cima, sem
+Quem tem uma versão 2.x ou 1.x pode instalar por cima, sem
 desinstalar. Consulte o [guia do APK](docs/deployment/android-apk.md) para
 informações sobre build, assinatura e atualizações.
 

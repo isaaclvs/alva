@@ -42,5 +42,5 @@ mas perderia os widgets e o painel rápido.
 4. Versão 3.0.0 nos dois celulares, com uso real e aceite do usuário.
 5. Remoção das telas Compose, dos seus testes e dos restos do TWA.
 
-O código do release já abre a casca. Até a 3.0.0 ser aceita, a versão publicada é a
-2.0.9, com as telas Compose; uma correção urgente dela parte do commit `4d476f1`.
+A 3.0.0 está publicada e aguarda o aceite. Se for preciso voltar às telas Compose, uma
+correção da 2.0.9 parte do commit `4d476f1`, com `versionCode` maior que o da 3.0.0.

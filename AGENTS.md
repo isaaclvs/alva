@@ -31,11 +31,11 @@ interface é feita só na web**, mesmo onde este documento descreve um par no An
 As telas Compose só recebem correção do que impede o uso. O que os widgets, o painel
 rápido e o pareamento usam (cores, ícones, textos) continua igual nos dois lados, e os
 testes que comparam web e Android continuam valendo até as telas saírem. O código do debug e
-do release já abre a casca (`docs/plans/android-hybrid-shell.md`); a versão publicada ainda não.
+do release abre a casca (`docs/plans/android-hybrid-shell.md`), publicada na 3.0.0.
 
 O app publicado tem paridade com a PWA (mesmas funcionalidades, temas, cores e
 fontes). O servidor é a fonte da verdade, sem fila local; o cliente usa a API v1.
-A versão publicada em `/downloads` é a 2.0.9 (código 14). Em 19/11/2026 o usuário
+A versão publicada em `/downloads` é a 3.0.0 (código 15). Em 19/11/2026 o usuário
 aprovou o app nos dois celulares (#111), que passaram a usar só ele, e a #92 foi
 concluída. Ele instala por cima do antigo APK TWA 1.x, com o mesmo identificador e
 a mesma chave; os APKs TWA ficam em `/downloads` só como histórico. Build,

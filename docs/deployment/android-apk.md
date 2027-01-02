@@ -1,9 +1,11 @@
-# APK nativo do Alva
+# APK do Alva
 
-A versão 2.0.9 (código 14) é o cliente Android nativo online, em Kotlin/Compose.
-Instala como atualização das versões TWA 1.x: mantém o identificador
+A versão 3.0.0 (código 15) abre as páginas do Rails numa casca Hotwire Native
+([como funciona](../plans/android-hybrid-shell.md)); widgets, painel rápido e
+pareamento continuam em Kotlin. Exige Android 9 ou superior.
+Instala como atualização das versões 2.x (Compose) e TWA 1.x: mantém o identificador
 `net.ts.taild80ca0.atlas.twa` e a chave original de assinatura. Na primeira
-abertura do cliente nativo, informe a senha da casa uma vez; o app e o widget
+abertura, quem nunca usou uma 2.x informa a senha da casa uma vez; o app e o widget
 compartilham a credencial protegida pelo Android Keystore.
 
 O servidor continua sendo a fonte da verdade. A release não inclui Room,
@@ -61,9 +63,10 @@ O certificado SHA-256 deve continuar igual ao de `public/.well-known/assetlinks.
 
 ## Versão publicada
 
-A 2.0.9 (código 14) está em `/downloads`: `Alva-2.0.9.apk`, o `.sha256` e o
-`latest.json` (SHA-256 `5007173819ca2a1adecede34b2c96c65a56b2065dcc808380be8d9996cdefdec`).
+A 3.0.0 (código 15) está em `/downloads`: `Alva-3.0.0.apk`, o `.sha256` e o
+`latest.json` (SHA-256 `bdce880da7e3ce6049e657ad9ea39fcca998da3da25d436ac13948dccca7fe1b`).
+Saiu do commit `5ac647d` e ainda precisa do aceite do usuário nos dois celulares.
 Em 19/11/2026 o usuário aprovou o app nativo nos dois celulares (#111), que
 passaram a usar só ele. Os APKs TWA 1.x continuam em `/downloads` como
-histórico, junto com a 2.0.6, a 2.0.7 e a 2.0.8, e a PWA continua disponível no
+histórico, junto com as versões 2.0.6 a 2.0.9 (Compose), e a PWA continua disponível no
 mesmo endereço, para quem não usa o APK.

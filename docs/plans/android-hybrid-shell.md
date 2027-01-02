@@ -1,7 +1,7 @@
 # Casca híbrida do Android
 
 Como o app abre as páginas do Rails ([ADR 0002](../adr/0002-android-hibrido-com-hotwire-native.md)).
-Vale para o debug ("Alva Dev") e para o release; a versão publicada em `/downloads` só muda na 3.0.0.
+Vale para o debug ("Alva Dev") e para o release, publicado em `/downloads` desde a 3.0.0.
 Código em `android/app/src/online/java/net/ts/taild80ca0/atlas/twa/shell/`.
 
 ## Peças
@@ -31,6 +31,7 @@ Não há pontes JavaScript: as páginas são as mesmas da PWA e não sabem que e
   barra de status acompanha na hora.
 - **Ícone:** no release, o ícone entra por um `activity-alias` chamado `MainActivity`, o nome que ele tem desde a
   2.0. Com outro nome, a atualização poderia tirar da tela inicial o ícone que a pessoa colocou lá.
+- **Vibração:** a página chama `navigator.vibrate`, e o web view só obedece porque o app declara a permissão `VIBRATE`.
 - **Primeira abertura sobre o app Compose:** tema, cor e tela escolhidos lá viram cookies.
 
 ## Testar
@@ -45,4 +46,4 @@ tempo leva para abrir.
 
 ## Falta
 
-- Publicar a 3.0.0 depois do teste no celular e remover as telas Compose (etapas 4 e 5 do ADR).
+- O aceite da 3.0.0 nos dois celulares e a remoção das telas Compose (etapas 4 e 5 do ADR).
