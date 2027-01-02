@@ -100,6 +100,8 @@ class BuyAgainTest < ApplicationSystemTestCase
         box.("#{long} [data-buy-again-dismiss]")["y"] + box.("#{long} [data-buy-again-dismiss]")["height"] / 2, 2
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0
     end
+  ensure
+    page.current_window.resize_to(390, 844)
   end
 
   test "Agora não hides the due label on this device for a few days" do
